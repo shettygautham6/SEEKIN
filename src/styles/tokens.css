@@ -1,0 +1,97 @@
+/* SEEKIN Kinetic Minimalism Design Tokens (ref/DESIGN.md v1.0 + Dark Mode Amendment) */
+
+:root {
+  /* Light Palette */
+  --surface: #ffffff;
+  --canvas: #e4e4e4;
+  --soft-surface: #f7f7f9;
+  --lavender: #d2d1d9;
+  --ink: #161616;
+  --ink-inverse: #ffffff;
+  --muted-text: #595b63;
+  --subtle-border: #e1e2e6;
+  --control-border: #777982;
+
+  /* Accents & Swatches */
+  --energy-pink: #f04485;
+  --strong-accent: #b51e58;
+  --sky: #1eb2f8;
+  --amber: #efaa21;
+  --coral: #f56c64;
+  --violet: #a18af8;
+
+  /* Semantic Status & Focus */
+  --focus-ring: #2459c4;
+  --success: #176b43;
+  --error: #b42318;
+  --warning: #805400;
+
+  /* Shadows & Overlays */
+  --shadow-card: 0 4px 16px rgba(22, 22, 22, 0.06);
+  --shadow-elevated: 0 12px 32px rgba(22, 22, 22, 0.12);
+  --shadow-product: 0 16px 28px rgba(22, 22, 22, 0.14);
+  --backdrop-overlay: rgba(0, 0, 0, 0.4);
+
+  /* 4px Spacing Scale & Layout */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-20: 80px;
+  --space-24: 96px;
+  --max-content-width: 1440px;
+
+  /* Motion (DESIGN.md §10) */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-feedback: 140ms;
+  --duration-hover: 180ms;
+  --duration-gallery: 240ms;
+  --duration-drawer: 280ms;
+  --duration-reveal: 360ms;
+}
+
+[data-theme="dark"] {
+  --surface: #121215;
+  --canvas: #0b0b0d;
+  --soft-surface: #1b1b20;
+  --lavender: #272732;
+  --ink: #f5f5f7;
+  --ink-inverse: #121215;
+  --muted-text: #b4b6c0;
+  --subtle-border: #2c2d35;
+  --control-border: #7d808c;
+  --strong-accent: #ff6b9e;
+  --focus-ring: #6ea8fe;
+  --success: #3dd68c;
+  --error: #f97066;
+  --warning: #fdb022;
+  --shadow-card: 0 4px 16px rgba(0, 0, 0, 0.35);
+  --shadow-elevated: 0 12px 32px rgba(0, 0, 0, 0.5);
+  --shadow-product: 0 16px 28px rgba(0, 0, 0, 0.45);
+  --backdrop-overlay: rgba(0, 0, 0, 0.65);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-feedback: 0ms;
+    --duration-hover: 0ms;
+    --duration-gallery: 0ms;
+    --duration-drawer: 0ms;
+    --duration-reveal: 0ms;
+  }
+
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

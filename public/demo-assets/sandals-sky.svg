@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600">
+  <defs>
+    <radialGradient id="bg-sandals-sky" cx="50%" cy="42%" r="65%">
+      <stop offset="0%" stop-color="#F3FAFF"/>
+      <stop offset="100%" stop-color="#E1F2FE"/>
+    </radialGradient>
+    <linearGradient id="pri-sandals-sky" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#53C4FA"/>
+      <stop offset="55%" stop-color="#149CE0"/>
+      <stop offset="100%" stop-color="#0B6CA0"/>
+    </linearGradient>
+    <linearGradient id="sole-sandals-sky" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#D7D8DF"/>
+    </linearGradient>
+    <filter id="sh-sandals-sky" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="18" stdDeviation="14" flood-color="#161616" flood-opacity="0.16"/>
+    </filter>
+  </defs>
+  <rect width="600" height="600" rx="28" fill="url(#bg-sandals-sky)"/>
+  <circle cx="470" cy="135" r="135" fill="#FFFFFF" opacity="0.55"/>
+  <circle cx="130" cy="485" r="95" fill="#161616" opacity="0.06"/>
+  <ellipse cx="300" cy="428" rx="185" ry="17" fill="#161616" opacity="0.14"/>
+  <g transform="rotate(-6 300 315)" filter="url(#sh-sandals-sky)">
+    <!-- Contoured footbed -->
+    <path d="M98 338 C190 364, 378 364, 502 330 L506 358 C378 394, 188 392, 94 366 Z" fill="#0B6CA0"/>
+    <path d="M96 322 C192 346, 378 346, 502 314 L502 332 C378 364, 190 364, 98 338 Z" fill="url(#sole-sandals-sky)"/>
+    <!-- Front slide strap -->
+    <path d="M225 326 C235 232, 378 228, 412 316 C350 330, 280 332, 225 326 Z" fill="url(#pri-sandals-sky)"/>
+    <path d="M250 278 C295 264, 352 264, 392 282" fill="none" stroke="#161616" stroke-width="10" stroke-linecap="round"/>
+    <!-- Heel ankle strap -->
+    <path d="M108 324 C106 250, 148 226, 206 244 L196 276 C158 268, 138 286, 138 326 Z" fill="#149CE0"/>
+    <rect x="172" y="242" width="26" height="16" rx="4" fill="#161616"/>
+  </g>
+  <text x="36" y="52" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="700" fill="#161616" letter-spacing="3" opacity="0.82">SEEKIN STUDIO</text>
+  <text x="36" y="562" font-family="Inter,Arial,sans-serif" font-size="13" font-weight="600" fill="#595B63" letter-spacing="1.5">SANDALS • SKY BLUE</text>
+</svg>

@@ -1,0 +1,90 @@
+import { Heart, Star } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Badge } from "../ui/Primitives.jsx";
+import { formatInrFromPaise } from "../../lib/money.js";
+import { getDiscountPercent, resolveProductImage } from "../../lib/storefrontHelpers.js";
+import { useCustomer } from "../../app/CustomerContext.jsx";
+
+export function ProductCard({ product, wholesale = false }) {
+  const { isWishlisted, toggleWishlist } = useCustomer();
+  const saved = isWishlisted(product.id);
+  const productUrl = `/product/${product.slug}${wholesale ? "?mode=wholesale" : ""}`;
+  const imgSrc = resolveProductImage(product.image_path, product.product_type_slug);
+  const minPrice = Number(product.min_price_paise || 0);
+  const maxPrice = Number(product.max_price_paise || minPrice);
+  const maxMrp = Number(product.max_mrp_paise || minPrice);
+  const discountPct = getDiscountPercent(maxMrp, minPrice);
+  const soldOut = Number(product.total_available_qty || 0) <= 0;
+
+  return (
+    <article className="group relative flex flex-col rounded-2xl border border-[var(--subtle-border)] bg-[var(--surface)] p-3 transition-shadow duration-200 hover:shadow-[var(--shadow-card)]">
+      <div className="relative aspect-[4/5] w-full overflow-hidden rounded-xl bg-[var(--soft-surface)] flex items-center justify-center p-3">
+        <Link to={productUrl} className="block h-full w-full">
+          <img
+            src={imgSrc}
+            alt={product.image_alt || product.title}
+            loading="lazy"
+            className="h-full w-full object-contain transition-transform duration-200 ease-out group-hover:scale-[1.03]"
+          />
+        </Link>
+
+        <div className="absolute top-2.5 left-2.5 flex flex-wrap gap-1.5 pointer-events-none">
+          {soldOut ? (
+            <Badge tone="neutral">Sold out</Badge>
+          ) : discountPct > 0 ? (
+            <Badge tone="accent">-{discountPct}%</Badge>
+          ) : null}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => toggleWishlist(product.id)}
+          aria-label={saved ? `Remove ${product.title} from wishlist` : `Save ${product.title} to wishlist`}
+          aria-pressed={saved}
+          className="absolute top-2 right-2 inline-flex h-11 w-11 items-center justify-center rounded-full border border-[var(--subtle-border)] bg-[var(--surface)]/95 text-[var(--ink)] shadow-sm transition-colors hover:bg-[var(--soft-surface)] cursor-pointer"
+        >
+          <Heart
+            className={`h-4 w-4 ${saved ? "fill-[var(--energy-pink)] text-[var(--energy-pink)]" : ""}`}
+            aria-hidden="true"
+          />
+        </button>
+      </div>
+
+      <div className="mt-3 flex flex-1 flex-col justify-between gap-2 px-1">
+        <div>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--muted-text)]">
+            {product.brand_name} • {product.department}
+          </p>
+          <Link
+            to={productUrl}
+            className="mt-0.5 block text-base font-semibold leading-snug text-[var(--ink)] hover:underline line-clamp-2"
+          >
+            {product.title}
+          </Link>
+        </div>
+
+        <div className="flex items-baseline justify-between gap-2 pt-1">
+          <div className="flex flex-wrap items-baseline gap-1.5 tabular-nums">
+            <span className="text-base font-bold text-[var(--ink)]">
+              {formatInrFromPaise(minPrice)}
+            </span>
+            {maxPrice > minPrice ? (
+              <span className="text-xs text-[var(--muted-text)]">– {formatInrFromPaise(maxPrice)}</span>
+            ) : maxMrp > minPrice ? (
+              <span className="text-xs text-[var(--muted-text)] line-through">
+                {formatInrFromPaise(maxMrp)}
+              </span>
+            ) : null}
+          </div>
+
+          {Number(product.review_count || 0) > 0 ? (
+            <span className="inline-flex items-center gap-1 text-xs font-medium text-[var(--muted-text)] tabular-nums">
+              <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" aria-hidden="true" />
+              {product.avg_rating} ({product.review_count})
+            </span>
+          ) : null}
+        </div>
+      </div>
+    </article>
+  );
+}
