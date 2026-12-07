@@ -32,3 +32,59 @@ export function describeMediaFilename(filename) {
     .replace(/\s+/g, " ")
     .trim();
 }
+
+export const TARGET_GALLERY_COUNT = 6;
+
+export const MEDIA_CLASSIFICATIONS = Object.freeze([
+  { value: "genuine_licensed", label: "Genuine Licensed Photography" },
+  { value: "ai_demonstration", label: "AI Demonstration (Original Design)" },
+  { value: "demo_placeholder", label: "Synthetic Demo Illustration" },
+]);
+
+export function computeProductMediaStats(mediaItems = [], targetCount = TARGET_GALLERY_COUNT) {
+  const images = (Array.isArray(mediaItems) ? mediaItems : []).filter(
+    (m) => !m?.media_type || m.media_type === "image"
+  );
+  const count = images.length;
+  const clamped = Math.min(targetCount, count);
+  const percent = targetCount > 0 ? Math.round((clamped / targetCount) * 100) : 0;
+  return {
+    count,
+    target: targetCount,
+    missing: Math.max(0, targetCount - count),
+    percent,
+    status: count >= targetCount ? "complete" : count > 0 ? "partial" : "missing",
+  };
+}
+
+export function summarizeCatalogueMediaCompletion(products = [], allMedia = [], targetCount = TARGET_GALLERY_COUNT) {
+  const byProduct = new Map();
+  for (const item of allMedia || []) {
+    if (!item?.product_id || (item.media_type && item.media_type !== "image")) continue;
+    if (!byProduct.has(item.product_id)) byProduct.set(item.product_id, []);
+    byProduct.get(item.product_id).push(item);
+  }
+  let completeProducts = 0;
+  let partialProducts = 0;
+  let missingProducts = 0;
+  let totalImages = 0;
+  const totalProducts = products.length;
+  for (const p of products) {
+    const stats = computeProductMediaStats(byProduct.get(p.id) || [], targetCount);
+    totalImages += Math.min(targetCount, stats.count);
+    if (stats.status === "complete") completeProducts += 1;
+    else if (stats.status === "partial") partialProducts += 1;
+    else missingProducts += 1;
+  }
+  const targetImages = totalProducts * targetCount;
+  const overallPercent = targetImages > 0 ? Math.round((totalImages / targetImages) * 100) : 0;
+  return {
+    totalProducts,
+    completeProducts,
+    partialProducts,
+    missingProducts,
+    totalImages,
+    targetImages,
+    overallPercent,
+  };
+}

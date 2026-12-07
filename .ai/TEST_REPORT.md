@@ -1,5 +1,13 @@
 # SNEAKIN demo verification
 
+## Hybrid Product Photography verification run (2026-12-07, post-final source edit)
+
+- **ESLint (`pnpm.cmd lint`):** Passed (`0` errors, `0` warnings).
+- **Unit tests (`pnpm.cmd test`):** Passed **`50/50` tests across 8 files** (`759ms`), adding `computeProductMediaStats`, `summarizeCatalogueMediaCompletion`, `MEDIA_CLASSIFICATIONS`, `resolveCardMediaPaths`, and `mergeLocalHybridGallery` coverage in `tests/unit/product-media.test.js`.
+- **Production build (`pnpm.cmd build`):** Passed in `1.15s` (`dist/assets/index-Bc3RRpRK.js` `217.64 kB`; existing `model-viewer` `1,024.72 kB` chunk warning).
+- **Full Playwright + `axe-core` E2E (`SEEKIN_E2E_FIXTURES=1 pnpm.cmd test:e2e --workers 2`):** Passed **`38/38` tests across `desktop-chrome` (`1440px`) and `mobile-320` (`320px`) in `1.2m`**, including `6-image 1200x1200 studio WebP gallery, AI demonstration badge, thumbnail switch, and zoom lightbox load cleanly` on `/product/seekin-apex-runner-demo` (`naturalWidth === 1200`, `0` axe violations).
+- **Live Browser QA (`http://localhost:5173/`):** Verified `/`, `/shop`, and `/product/seekin-apex-runner-demo` (`HTTP 200`, 0 console/page errors, all 6 WebP gallery angles + thumbnail switcher + `Zoom 1.75x` lightbox functional).
+
 ## Step 8 verification run (Razorpay Gateway, GST & Production Configuration, post-final source edit)
 
 - **ESLint (`pnpm.cmd lint`):** Passed (`0` errors, `0` warnings).

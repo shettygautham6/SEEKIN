@@ -33,12 +33,8 @@ import {
   submitCustomerReview,
 } from "../../../services/storefrontApi.js";
 import { formatInrFromPaise } from "../../../lib/money.js";
-import {
-  getDiscountPercent,
-  resolveMatchingVariant,
-  WHOLESALE_MAX_LINE_QTY,
-  WHOLESALE_MIN_ORDER_QTY,
-} from "../../../lib/storefrontHelpers.js";
+import { getDiscountPercent, resolveMatchingVariant, WHOLESALE_MAX_LINE_QTY, WHOLESALE_MIN_ORDER_QTY } from "../../../lib/storefrontHelpers.js";
+import { mergeLocalHybridGallery } from "../../../lib/localProductMedia.js";
 import {
   FOOTWEAR_SIZE_CHART,
   convertFootwearSize,
@@ -78,6 +74,7 @@ export function ProductDetailPage() {
   const [reviewSort, setReviewSort] = useState("newest");
   const [bulkQty, setBulkQty] = useState(WHOLESALE_MIN_ORDER_QTY);
   const [zoomOpen, setZoomOpen] = useState(false);
+  const [zoomMagnified, setZoomMagnified] = useState(false);
   const [sizeChartOpen, setSizeChartOpen] = useState(false);
   const [selectionError, setSelectionError] = useState("");
   const [addedBanner, setAddedBanner] = useState("");
@@ -125,7 +122,7 @@ export function ProductDetailPage() {
   const data = pdpQuery.data;
   const product = data?.product || null;
   const variants = useMemo(() => data?.variants || [], [data]);
-  const media = useMemo(() => data?.media || [], [data]);
+  const media = useMemo(() => mergeLocalHybridGallery(product, data?.media || [], variants), [product, data, variants]);
 
   const colors = useMemo(() => {
     const map = new Map();
@@ -135,10 +132,21 @@ export function ProductDetailPage() {
     return [...map.entries()].map(([name, hex]) => ({ name, hex }));
   }, [variants]);
 
+  const defaultMatchedColor = useMemo(() => {
+    const matched = colors.find((c) =>
+      media.some(
+        (m) =>
+          (m.color_name && m.color_name.toLowerCase() === c.name.toLowerCase()) ||
+          variants.some((v) => v.color_name === c.name && v.id === m.variant_id && m.asset_classification === "ai_demonstration")
+      )
+    );
+    return matched?.name || colors[0]?.name || "";
+  }, [colors, media, variants]);
+
   const selectedColor =
     selectedColorRaw && colors.some((c) => c.name === selectedColorRaw)
       ? selectedColorRaw
-      : colors[0]?.name || "";
+      : defaultMatchedColor;
 
   const sizesForColor = useMemo(() => {
     const scoped = selectedColor ? variants.filter((v) => v.color_name === selectedColor) : variants;
@@ -227,22 +235,29 @@ export function ProductDetailPage() {
   const supportedMedia = media.filter((item) => ["image", "video"].includes(item.media_type));
   const model3dMedia = media.find((item) => item.media_type === "model_3d" && (!item.variant_id || colourIds.has(item.variant_id)));
   const spin360Media = media.filter((item) => item.media_type === "spin_360" && (!item.variant_id || colourIds.has(item.variant_id)));
+  const colourSpecificMedia = supportedMedia.filter((item) => colourIds.has(item.variant_id));
+  const colorExcluded = (item) =>
+    item.color_name && selectedColor && item.color_name.toLowerCase() !== selectedColor.toLowerCase();
+  const generalProductMedia = supportedMedia.filter((item) => !item.variant_id && !colorExcluded(item));
+  const otherAllowedMedia = supportedMedia.filter((item) => !colorExcluded(item));
+  const orderedPhotos =
+    colourSpecificMedia.length >= 2
+      ? [...colourSpecificMedia, ...generalProductMedia]
+      : [...colourSpecificMedia, ...generalProductMedia, ...otherAllowedMedia];
   const photos = [
-    ...new Map(
-      [
-        ...supportedMedia.filter((item) => colourIds.has(item.variant_id)),
-        ...supportedMedia.filter((item) => !item.variant_id),
-        ...supportedMedia.filter((item) => item.variant_id && !colourIds.has(item.variant_id)),
-      ].map((item) => [item.id || item.storage_path, item])
-    ).values(),
+    ...new Map(orderedPhotos.map((item) => [item.id || item.storage_path, item])).values(),
   ];
   const gallery = photos.length > 0
     ? photos.map((m) => ({
         src: getPublicMediaUrl(m.storage_path),
-        alt: m.alt_text || product.title,
+        alt: m.alt_text || `${product.title}${selectedColor ? ` - ${selectedColor}` : ""}${m.angle ? ` (${m.angle})` : ""}`,
         video: m.media_type === "video",
+        angle: m.angle || m.metadata_json?.angle || "",
+        isAiDemo:
+          m.asset_classification === "ai_demonstration" ||
+          m.metadata_json?.asset_classification === "ai_demonstration",
       }))
-    : [{ src: "", alt: product.title }];
+    : [{ src: "", alt: product.title, video: false, angle: "", isAiDemo: false }];
 
   const spinFrames =
     spin360Media.length > 0
@@ -448,7 +463,10 @@ export function ProductDetailPage() {
                 {model3dMedia ? "3D / 360° View" : "360° Interactive View"}
               </button>
             </div>
-            {model3dMedia ? <Badge tone="accent">GLB 3D Ready</Badge> : null}
+            <div className="flex items-center gap-2">
+              {currentSlide.isAiDemo ? <Badge tone="neutral">AI Demonstration</Badge> : null}
+              {model3dMedia ? <Badge tone="accent">GLB 3D Ready</Badge> : null}
+            </div>
           </div>
 
           {viewerMode === "interactive" ? (
@@ -494,7 +512,10 @@ export function ProductDetailPage() {
             {currentSlide.src && !currentSlide.video ? <button
               type="button"
               aria-label="Zoom product image"
-              onClick={() => setZoomOpen(true)}
+              onClick={() => {
+                setZoomMagnified(false);
+                setZoomOpen(true);
+              }}
               className="absolute top-3 right-3 inline-flex h-11 w-11 items-center justify-center rounded-full border border-[var(--subtle-border)] bg-[var(--surface)] shadow-sm cursor-pointer"
             >
               <ZoomIn className="h-4 w-4" />
@@ -1015,10 +1036,88 @@ export function ProductDetailPage() {
         </div>
       ) : null}
 
-      {/* Accessible Zoom Modal */}
-      <Modal open={zoomOpen} onClose={() => setZoomOpen(false)} title={product.title} maxWidth="max-w-3xl">
-        <div className="flex flex-col items-center gap-4">
-          <CatalogueImage priority src={currentSlide.src} alt={currentSlide.alt} className="max-h-[70vh] w-full object-contain rounded-xl bg-[var(--soft-surface)]" />
+      {/* Accessible Full-Screen Zoom & Gallery Lightbox */}
+      <Modal
+        open={zoomOpen}
+        onClose={() => {
+          setZoomOpen(false);
+          setZoomMagnified(false);
+        }}
+        title={`${product.title}${gallery.length > 1 ? ` (${activeMediaIdx + 1}/${gallery.length})` : ""}`}
+        maxWidth="max-w-5xl"
+      >
+        <div
+          className="flex flex-col items-center gap-4"
+          onKeyDown={(e) => {
+            if (gallery.length < 2) return;
+            if (e.key === "ArrowLeft") setActiveMediaIdx((idx) => (idx === 0 ? gallery.length - 1 : idx - 1));
+            if (e.key === "ArrowRight") setActiveMediaIdx((idx) => (idx + 1) % gallery.length);
+          }}
+        >
+          <div className="relative w-full overflow-auto rounded-xl bg-[var(--soft-surface)] flex items-center justify-center min-h-[55vh] max-h-[75vh] p-4">
+            <button
+              type="button"
+              onClick={() => setZoomMagnified((prev) => !prev)}
+              aria-label={zoomMagnified ? "Reset zoom level" : "Zoom in 2x"}
+              className={`block cursor-zoom-${zoomMagnified ? "out" : "in"} transition-transform duration-200 ${
+                zoomMagnified ? "scale-150 sm:scale-[1.75]" : "scale-100"
+              }`}
+            >
+              <CatalogueImage
+                priority
+                src={currentSlide.src}
+                alt={currentSlide.alt}
+                className="max-h-[68vh] w-full object-contain"
+              />
+            </button>
+            {gallery.length > 1 ? (
+              <>
+                <button
+                  type="button"
+                  aria-label="Previous zoomed image"
+                  onClick={() => setActiveMediaIdx((idx) => (idx === 0 ? gallery.length - 1 : idx - 1))}
+                  className="fixed sm:absolute left-4 top-1/2 -translate-y-1/2 inline-flex h-11 w-11 items-center justify-center rounded-full border border-[var(--subtle-border)] bg-[var(--surface)]/95 shadow-sm cursor-pointer"
+                >
+                  <ChevronLeft className="h-5 w-5" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Next zoomed image"
+                  onClick={() => setActiveMediaIdx((idx) => (idx + 1) % gallery.length)}
+                  className="fixed sm:absolute right-4 top-1/2 -translate-y-1/2 inline-flex h-11 w-11 items-center justify-center rounded-full border border-[var(--subtle-border)] bg-[var(--surface)]/95 shadow-sm cursor-pointer"
+                >
+                  <ChevronRight className="h-5 w-5" />
+                </button>
+              </>
+            ) : null}
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between w-full gap-3 text-xs">
+            <div className="flex items-center gap-2">
+              <Button type="button" size="sm" variant="secondary" onClick={() => setZoomMagnified((prev) => !prev)}>
+                {zoomMagnified ? "Zoom 1x (Fit)" : "Zoom 1.75x"}
+              </Button>
+              {currentSlide.isAiDemo ? <Badge tone="neutral">AI Demonstration</Badge> : null}
+              {currentSlide.angle ? <span className="text-[var(--muted-text)] uppercase">View: {currentSlide.angle}</span> : null}
+            </div>
+            {gallery.length > 1 ? (
+              <div className="flex gap-1.5 overflow-x-auto">
+                {gallery.map((g, idx) => (
+                  <button
+                    key={`lb-${idx}`}
+                    type="button"
+                    onClick={() => setActiveMediaIdx(idx)}
+                    aria-label={`Lightbox view ${idx + 1}`}
+                    className={`h-12 w-12 shrink-0 rounded-lg border-2 bg-[var(--soft-surface)] p-0.5 cursor-pointer ${
+                      idx === activeMediaIdx ? "border-[var(--ink)]" : "border-[var(--subtle-border)]"
+                    }`}
+                  >
+                    <CatalogueImage src={g.src} alt="" className="h-full w-full object-contain" />
+                  </button>
+                ))}
+              </div>
+            ) : null}
+          </div>
         </div>
       </Modal>
 

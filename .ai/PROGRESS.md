@@ -1,5 +1,12 @@
 # Catalogue media checkpoint — 2026-12-07 (IST)
 
+## Hybrid Product Photography Implementation — 2026-12-07
+
+- Extracted `sneakin-image-planning-kit.zip` into `product-media/` (`612` rows across `102` products).
+- Phase 1 (71 third-party branded products): Verified official model families/style codes for `67` products (`blocked_license` pending written manufacturer/supplier reuse permissions) and flagged `4` category mismatches (`demo-seed-p-073`/`082` Comet T-Shirts; `demo-seed-p-074`/`083` Gully Labs T-Shirts). See [BRANDED_MODEL_IDENTIFICATION.md](BRANDED_MODEL_IDENTIFICATION.md).
+- Phase 3/4/5 (`31` fictional SEEKIN products): Generated and converted **`11` photorealistic `1200×1200` WebP studio images** (`seekin-apex-runner-demo` complete `6/6` angles + primary `01-side.webp` for `demo-seed-p-001`..`004` & `demo-seed-p-009`), colour-matched to variants via `localProductMedia.js` and `hybrid_product_photography_upgrade.sql` (`4.1.0-hybrid-product-photography`). Remaining `175` SEEKIN AI slots preserved in queue (`queued_quota_exhausted`) after `gemini-3.1-flash-image` hit `HTTP 429 RESOURCE_EXHAUSTED` (~2h20m reset).
+- Upgraded `ProductCard.jsx` (secondary hover photos), `ProductDetailPage.jsx` (full-screen 1.75x zoom lightbox + strict colourway isolation), `CataloguePage.jsx` (`X/6` completion metrics, image replacement, asset classification & source URL tracking).
+
 ## Step 8 — Payment Gateway, Razorpay, GST & Production Configuration — 2026-12-07
 
 - Implemented additive DB migration `step_8_payments_gst_prod.sql` (`4.0.0-step8-payments-gst`) plus four Supabase Edge Functions (`create-razorpay-order`, `verify-razorpay-payment`, `razorpay-webhook`, `admin-process-razorpay-refund`) with HMAC-SHA256 signature validation and atomic inventory/invoice commit RPCs.

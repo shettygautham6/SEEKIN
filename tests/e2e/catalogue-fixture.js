@@ -105,6 +105,30 @@ export async function installCatalogueFixture(page, identity, state = {}) {
         break;
       }
       case "storefront_get_product_detail": {
+        if (body.p_slug === "seekin-apex-runner-demo") {
+          result = {
+            product: {
+              id: "fixture-apex",
+              slug: "seekin-apex-runner-demo",
+              title: "SEEKIN Apex Runner (DEMO)",
+              subtitle: "Original studio runner demonstration",
+              brand_name: "SEEKIN",
+              brand_slug: "seekin",
+              department: "men",
+              product_type_name: "Sneakers",
+              product_type_slug: "sneakers",
+              requires_shoe_size: true,
+              is_demo_data: true,
+              size_chart: { name: "Size guide", rows: [{ size: "UK 8", cm: 26 }] },
+            },
+            media: [],
+            variants: [
+              { id: "apex-uk8", sku: "APEX-OBS-8", size_label: "UK 8", size_system: "UK", color_name: "Obsidian", color_hex: "#161616", mrp_paise: 499900, selling_price_paise: 399900, available_qty: 12 },
+            ],
+            wholesale_tiers: [],
+          };
+          break;
+        }
         const product = items.find((item) => item.slug === body.p_slug);
         result = product ? {
           product: { ...product, requires_shoe_size: true, size_chart: { name: "Size guide", rows: [{ size: "UK 8", cm: 26 }] } },

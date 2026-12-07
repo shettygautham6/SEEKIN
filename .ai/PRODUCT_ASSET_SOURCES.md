@@ -47,4 +47,7 @@ The Admin Catalogue media manager now stages multiple photos for local preview, 
 
 ## Blocker and next action
 
-The product identity guide and authorized upload path are ready locally, but replacing the live synthetic catalogue requires (1) a rights-cleared exact-SKU image set, and (2) owner-approved product records, size/colour variants, demonstration prices and inventory. The app's live catalogue source is Supabase; local code changes alone cannot replace those remote rows. Obtain an authorized asset pack and a reviewed demo catalogue import plan before changing the connected dataset. Do not present the current synthetic illustrations as branded product photographs.
+- **Hybrid Product Photography Update (`2026-12-07`):**
+  - Completed Phase 1 model verification & category audit across all `71` third-party branded products (`67` mapped to verified manufacturer families/style codes under `blocked_license`; `4` flagged `flagged_category_mismatch` — see [BRANDED_MODEL_IDENTIFICATION.md](BRANDED_MODEL_IDENTIFICATION.md)).
+  - Generated and converted **`11` `1200×1200` studio WebP** AI Demonstration images (`seekin-apex-runner-demo` complete `6/6` gallery + `01-side.webp` for `demo-seed-p-001`..`004`, `demo-seed-p-009`) under `public/product-media/` and `product-media/`. Remaining `175` SEEKIN AI slots are queued in `product-media/ai-photo-prompts.md` (`queued_quota_exhausted` after `gemini-3.1-flash-image` `HTTP 429` ~2h20m reset).
+  - Run [hybrid_product_photography_upgrade.sql](../hybrid_product_photography_upgrade.sql) in Supabase SQL Editor and upload assets to the `product-media` bucket when ready, after securing brand/supplier licenses for third-party branded SKUs.

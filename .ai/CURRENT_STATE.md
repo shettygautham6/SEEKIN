@@ -1,5 +1,15 @@
 # CURRENT_STATE.md — SEEKIN Resume Point
 
+## Hybrid Product Photography checkpoint — 2026-12-07
+
+- **Implemented & Verified Code Upgrades (`hybrid_product_photography_upgrade.sql` + UI):**
+  - Extracted `sneakin-image-planning-kit.zip` into `product-media/` (`612` rows across `102` products).
+  - Phase 1 model verification completed for all `71` third-party branded products (`67` mapped to verified manufacturer families/style references & marked `blocked_license` pending brand authorization; `4` flagged `flagged_category_mismatch` — `Comet` T-Shirts `demo-seed-p-073`/`082` & `Gully Labs` T-Shirts `demo-seed-p-074`/`083`). See [BRANDED_MODEL_IDENTIFICATION.md](BRANDED_MODEL_IDENTIFICATION.md).
+  - Phase 3/4/5: Generated & converted **`11` photorealistic `1200×1200` WebP studio images** into `product-media/products/` and `public/product-media/products/`: complete **6/6** gallery for `seekin-apex-runner-demo` (`01-side`..`06-outsole`) plus **5** primary `01-side.webp` images (`demo-seed-p-001`, `demo-seed-p-002`, `demo-seed-p-003`, `demo-seed-p-004`, `demo-seed-p-009`). Remaining **`175`** SEEKIN AI rows are preserved in `product-media/ai-photo-prompts.md` and `image-manifest.csv` (`queued_quota_exhausted`) after `gemini-3.1-flash-image` hit `HTTP 429 RESOURCE_EXHAUSTED` (~2h20m reset).
+  - Upgraded [ProductCard.jsx](../src/components/storefront/ProductCard.jsx) (secondary hover photo transition, responsive `sizes`, `AI Demo` badge), [ProductDetailPage.jsx](../src/features/storefront/product/ProductDetailPage.jsx) (full-screen 1.75x zoom lightbox with keyboard/thumbnail navigation, colour-specific galleries, `AI Demonstration` badge), [localProductMedia.js](../src/lib/localProductMedia.js), [CataloguePage.jsx](../src/features/admin/catalogue/CataloguePage.jsx) (catalogue `X/6` completion metrics & filter, asset classification, source URL, angle tag, image replace button), and [hybrid_product_photography_upgrade.sql](../hybrid_product_photography_upgrade.sql).
+- **Verified (post-final edit):** `pnpm.cmd lint` (`0` errors), `pnpm.cmd test` (`50/50` across `8` files in `759ms`), `pnpm.cmd build` (`1.15s`), Playwright + `axe-core` (`38/38` across `desktop-chrome` & `mobile-320` in `1.2m`), and live `http://localhost:5173/` browser QA (6/6 WebP studio gallery & lightbox verified visually on `/product/seekin-apex-runner-demo`).
+- **Pending Owner / External Gates:** Run [hybrid_product_photography_upgrade.sql](../hybrid_product_photography_upgrade.sql) in Supabase SQL Editor alongside [step_8_payments_gst_prod.sql](../step_8_payments_gst_prod.sql), resume queued SEEKIN AI batch generation after model quota resets, and obtain written brand/supplier image licenses for the 67 verified third-party branded products (plus resolve 4 flagged category mismatches).
+
 ## Step 8: Razorpay Gateway, GST & Production Configuration checkpoint — 2026-12-07
 
 - **Implemented:**

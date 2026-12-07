@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Archive, ArrowDown, ArrowUp, Download, Image as ImageIcon, Plus, Trash2, Upload } from "lucide-react";
+import { Archive, ArrowDown, ArrowUp, Download, Image as ImageIcon, Plus, RefreshCw, Trash2, Upload } from "lucide-react";
 import {
   Badge,
   Button,
@@ -24,7 +24,13 @@ import {
 import { formatInrFromPaise, inrToPaise, paiseToInr } from "../../../lib/money.js";
 import { downloadSafeCsv, parseCsvText } from "../../../lib/csv.js";
 import { brandSchema, categorySchema, productVariantSchema } from "../../../lib/validators.js";
-import { describeMediaFilename, inspectProductMediaFile } from "../../../lib/productMedia.js";
+import {
+  computeProductMediaStats,
+  describeMediaFilename,
+  inspectProductMediaFile,
+  MEDIA_CLASSIFICATIONS,
+  summarizeCatalogueMediaCompletion,
+} from "../../../lib/productMedia.js";
 import { useAuth } from "../../../app/AuthContext.jsx";
 
 export function CataloguePage() {
@@ -41,6 +47,10 @@ export function CataloguePage() {
   const [mediaKind, setMediaKind] = useState("product_photos");
   const [mediaVariantId, setMediaVariantId] = useState("");
   const [mediaSourceNote, setMediaSourceNote] = useState("");
+  const [mediaClassification, setMediaClassification] = useState("genuine_licensed");
+  const [mediaSourceUrl, setMediaSourceUrl] = useState("");
+  const [mediaAngle, setMediaAngle] = useState("side");
+  const [mediaCompletionFilter, setMediaCompletionFilter] = useState("all");
   const [mediaRightsConfirmed, setMediaRightsConfirmed] = useState(false);
   const [stagedPhotos, setStagedPhotos] = useState([]);
   const [pendingModalFile, setPendingModalFile] = useState(null);
@@ -102,9 +112,17 @@ export function CataloguePage() {
         alt_text: options.altText || describeMediaFilename(file.name),
         is_primary: resolvedType === "image" && existingCount === 0,
         sort_order: existingCount,
-        metadata_json: options.sourceNote
-          ? { asset_source_note: options.sourceNote, rights_confirmed: Boolean(options.rightsConfirmed) }
-          : {},
+        asset_classification: options.classification || "demo_placeholder",
+        angle: options.angle || null,
+        source_url: options.sourceUrl || null,
+        license_status: options.rightsConfirmed ? "confirmed" : "pending",
+        metadata_json: {
+          ...(options.sourceNote ? { asset_source_note: options.sourceNote } : {}),
+          ...(options.sourceUrl ? { source_url: options.sourceUrl } : {}),
+          ...(options.angle ? { angle: options.angle } : {}),
+          asset_classification: options.classification || "demo_placeholder",
+          rights_confirmed: Boolean(options.rightsConfirmed),
+        },
       })
     );
   }
@@ -228,20 +246,23 @@ export function CataloguePage() {
     const list = catQuery.data?.products || [];
     return list.filter((p) => {
       const matchesStatus = statusFilter === "all" || p.listing_status === statusFilter;
+      const stats = computeProductMediaStats(mediaByProduct.get(p.id) || []);
+      const matchesMedia = mediaCompletionFilter === "all" || stats.status === mediaCompletionFilter;
       const q = search.trim().toLowerCase();
       const matchesQ =
         !q ||
         p.title.toLowerCase().includes(q) ||
         p.slug.toLowerCase().includes(q) ||
         (p.brands?.name || "").toLowerCase().includes(q);
-      return matchesStatus && matchesQ;
+      return matchesStatus && matchesMedia && matchesQ;
     });
-  }, [catQuery.data, search, statusFilter]);
+  }, [catQuery.data, mediaByProduct, mediaCompletionFilter, search, statusFilter]);
 
   if (catQuery.isLoading) return <p className="text-sm text-[var(--muted-text)]">Loading catalogue...</p>;
   if (catQuery.isError) return <ErrorState message={catQuery.error.message} onRetry={catQuery.refetch} />;
 
   const { products, variants, brands, categories, productTypes, taxClasses, sizeCharts, media } = catQuery.data;
+  const mediaSummary = summarizeCatalogueMediaCompletion(products, media);
   const selectedProductVariants = variants.filter((variant) => variant.product_id === mediaProductId);
 
   function openNewProductModal() {
@@ -506,12 +527,16 @@ export function CataloguePage() {
           variantId: mediaVariantId || null,
           altText: photo.altText,
           sourceNote: mediaSourceNote.trim(),
+          classification: mediaClassification,
+          sourceUrl: mediaSourceUrl.trim(),
+          angle: photo.angle || mediaAngle,
           rightsConfirmed: mediaRightsConfirmed,
         });
       }
       for (const photo of stagedPhotos) URL.revokeObjectURL(photo.previewUrl);
       setStagedPhotos([]);
       setMediaSourceNote("");
+      setMediaSourceUrl("");
       setMediaRightsConfirmed(false);
       qc.invalidateQueries({ queryKey: ["admin-catalogue"] });
     } catch (err) {
@@ -546,12 +571,42 @@ export function CataloguePage() {
     }
   }
 
+  async function handleReplaceMedia(m, file) {
+    if (!file) return;
+    setOpError("");
+    setModalUploading(true);
+    try {
+      inspectProductMediaFile(file);
+      const newStoragePath = await uploadProductMediaFile(m.product_id, file);
+      const sb = requireClient();
+      await runQuery(
+        sb
+          .from("product_media")
+          .update({
+            storage_path: newStoragePath,
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", m.id)
+      );
+      if (m.storage_path && !m.storage_path.startsWith("/")) {
+        await removeProductMediaObject(m.storage_path).catch(() => null);
+      }
+      qc.invalidateQueries({ queryKey: ["admin-catalogue"] });
+    } catch (err) {
+      setOpError(err.message);
+    } finally {
+      setModalUploading(false);
+    }
+  }
+
   async function handleMediaDelete(m) {
     setOpError("");
     try {
       const sb = requireClient();
       await runQuery(sb.from("product_media").delete().eq("id", m.id));
-      await removeProductMediaObject(m.storage_path);
+      if (m.storage_path && !m.storage_path.startsWith("/")) {
+        await removeProductMediaObject(m.storage_path);
+      }
       qc.invalidateQueries({ queryKey: ["admin-catalogue"] });
     } catch (err) {
       setOpError(err.message);
@@ -599,6 +654,25 @@ export function CataloguePage() {
 
       {opError ? <ErrorState message={opError} /> : null}
 
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="rounded-xl border border-[var(--subtle-border)] bg-[var(--surface)] p-3">
+          <p className="text-[11px] font-semibold uppercase text-[var(--muted-text)]">Catalogue Completion</p>
+          <p className="text-xl font-bold tabular-nums mt-0.5">{mediaSummary.overallPercent}% ({mediaSummary.totalImages}/{mediaSummary.targetImages})</p>
+        </div>
+        <div className="rounded-xl border border-[var(--subtle-border)] bg-[var(--surface)] p-3">
+          <p className="text-[11px] font-semibold uppercase text-[var(--muted-text)]">Complete 6/6 Galleries</p>
+          <p className="text-xl font-bold text-[var(--success)] tabular-nums mt-0.5">{mediaSummary.completeProducts}</p>
+        </div>
+        <div className="rounded-xl border border-[var(--subtle-border)] bg-[var(--surface)] p-3">
+          <p className="text-[11px] font-semibold uppercase text-[var(--muted-text)]">Partial (1–5 Photos)</p>
+          <p className="text-xl font-bold text-[var(--warning)] tabular-nums mt-0.5">{mediaSummary.partialProducts}</p>
+        </div>
+        <div className="rounded-xl border border-[var(--subtle-border)] bg-[var(--surface)] p-3">
+          <p className="text-[11px] font-semibold uppercase text-[var(--muted-text)]">Missing Photos (0/6)</p>
+          <p className="text-xl font-bold text-[var(--error)] tabular-nums mt-0.5">{mediaSummary.missingProducts}</p>
+        </div>
+      </div>
+
       <div className="flex flex-wrap gap-2 border-b border-[var(--subtle-border)] pb-3">
         {[
           { id: "products", label: `Products (${products.length})` },
@@ -634,6 +708,12 @@ export function CataloguePage() {
               <option value="published">Published</option>
               <option value="archived">Archived</option>
             </Select>
+            <Select id="cat-media-completion" value={mediaCompletionFilter} onChange={(e) => setMediaCompletionFilter(e.target.value)}>
+              <option value="all">All Image States ({mediaSummary.totalProducts})</option>
+              <option value="complete">Complete 6/6 ({mediaSummary.completeProducts})</option>
+              <option value="partial">Partial 1–5/6 ({mediaSummary.partialProducts})</option>
+              <option value="missing">Missing 0/6 ({mediaSummary.missingProducts})</option>
+            </Select>
           </div>
 
           {filteredProducts.length === 0 ? (
@@ -653,6 +733,8 @@ export function CataloguePage() {
                 <tbody>
                   {filteredProducts.map((p) => {
                     const pVars = variants.filter((v) => v.product_id === p.id);
+                    const pMedia = mediaByProduct.get(p.id) || [];
+                    const mStats = computeProductMediaStats(pMedia);
                     const photo = resolveProductPhoto(p);
                     return (
                       <tr key={p.id} className="border-b border-[var(--subtle-border)]">
@@ -665,9 +747,12 @@ export function CataloguePage() {
                             />
                             <div className="min-w-0">
                               <p className="font-semibold truncate">{p.title}</p>
-                              <p className="text-xs font-mono text-[var(--muted-text)]">
-                                {p.slug} • {photo.count > 0 ? `${photo.count} photo(s)` : "Default preview"}
-                              </p>
+                              <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-[var(--muted-text)]">
+                                <span>{p.slug}</span>
+                                <Badge tone={mStats.status === "complete" ? "success" : mStats.status === "partial" ? "warning" : "neutral"}>
+                                  {mStats.count}/6 ({mStats.percent}%)
+                                </Badge>
+                              </div>
                             </div>
                           </div>
                         </td>
@@ -875,15 +960,27 @@ export function CataloguePage() {
           </div>
 
           {mediaKind === "product_photos" && <div className="mb-6 space-y-4 rounded-xl border border-[var(--subtle-border)] p-4">
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <Select id="media-variant" label="Colour / size variant (optional)" value={mediaVariantId} onChange={(e) => setMediaVariantId(e.target.value)}>
                 <option value="">All colour variants</option>
                 {selectedProductVariants.map((variant) => <option key={variant.id} value={variant.id}>
                   {variant.color_name} · {variant.size_label || "One size"} · {variant.sku}
                 </option>)}
               </Select>
+              <Select id="media-classification" label="Image Classification" value={mediaClassification} onChange={(e) => setMediaClassification(e.target.value)}>
+                {MEDIA_CLASSIFICATIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>{opt.label}</option>
+                ))}
+              </Select>
+              <Select id="media-angle" label="View / Angle" value={mediaAngle} onChange={(e) => setMediaAngle(e.target.value)}>
+                {["side", "three-quarter", "opposite-side", "rear", "top", "outsole", "front", "back", "neckline", "fabric-detail", "folded", "detail", "alternate-view"].map((ang) => (
+                  <option key={ang} value={ang}>{ang}</option>
+                ))}
+              </Select>
+              <Input id="media-source-url" label="Official Source / Licence URL" value={mediaSourceUrl}
+                onChange={(e) => setMediaSourceUrl(e.target.value)} placeholder="https://..." />
               <Input id="media-source-note" label="Asset source or permission reference" value={mediaSourceNote}
-                onChange={(e) => setMediaSourceNote(e.target.value)} placeholder="Supplier authorization, owner-provided, or licensed source reference" />
+                onChange={(e) => setMediaSourceNote(e.target.value)} placeholder="Supplier authorization, owner-provided, or AI demonstration" />
             </div>
             <label className="flex min-h-11 items-center gap-2 text-sm">
               <input type="checkbox" checked={mediaRightsConfirmed} onChange={(e) => setMediaRightsConfirmed(e.target.checked)} />
@@ -957,9 +1054,25 @@ export function CataloguePage() {
                           <ArrowDown className="h-3.5 w-3.5" />
                         </Button>
                       </div>
-                      <Button size="sm" variant="ghost" onClick={() => handleMediaDelete(m)} disabled={!auth.can("catalogue:write")}>
-                        <Trash2 className="h-3.5 w-3.5 text-[var(--error)]" />
-                      </Button>
+                      <div className="flex items-center gap-1">
+                        <label className="inline-flex h-8 w-8 items-center justify-center rounded-lg hover:bg-[var(--soft-surface)] cursor-pointer" title="Replace image">
+                          <RefreshCw className="h-3.5 w-3.5" />
+                          <input
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp,image/avif"
+                            className="sr-only"
+                            disabled={!auth.can("catalogue:write") || modalUploading}
+                            onChange={(e) => {
+                              const file = e.target.files?.[0];
+                              e.target.value = "";
+                              handleReplaceMedia(m, file);
+                            }}
+                          />
+                        </label>
+                        <Button size="sm" variant="ghost" aria-label="Delete media" onClick={() => handleMediaDelete(m)} disabled={!auth.can("catalogue:write")}>
+                          <Trash2 className="h-3.5 w-3.5 text-[var(--error)]" />
+                        </Button>
+                      </div>
                     </div>
                   </div>
                 ))}

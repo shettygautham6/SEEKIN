@@ -6,6 +6,7 @@ import { CatalogueImage } from "../../../components/storefront/CatalogueImage.js
 import { fetchProductDetail, browseProducts } from "../../../services/storefrontApi.js";
 import { formatInrFromPaise } from "../../../lib/money.js";
 import { getDiscountPercent, resolveProductImage } from "../../../lib/storefrontHelpers.js";
+import { resolveCardMediaPaths } from "../../../lib/localProductMedia.js";
 import { useCustomer } from "../../../app/CustomerContext.jsx";
 import { useQuery } from "@tanstack/react-query";
 
@@ -57,7 +58,7 @@ export function ComparePage() {
       sizes,
       colors,
       activities,
-      image: resolveProductImage(summary.image_path || detail?.media?.[0]?.storage_path),
+      image: resolveProductImage(resolveCardMediaPaths(summary).imagePath || detail?.media?.[0]?.storage_path),
     };
   });
 

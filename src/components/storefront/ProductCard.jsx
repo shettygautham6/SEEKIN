@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Badge } from "../ui/Primitives.jsx";
 import { formatInrFromPaise } from "../../lib/money.js";
 import { getPublicMediaUrl } from "../../services/adminApi.js";
+import { resolveCardMediaPaths } from "../../lib/localProductMedia.js";
 import { CatalogueImage } from "./CatalogueImage.jsx";
 import { useCustomer } from "../../app/CustomerContext.jsx";
 
@@ -11,22 +12,37 @@ export function ProductCard({ product, wholesale = false }) {
   const saved = isWishlisted(product.id);
   const compared = isCompared ? isCompared(product.id) : false;
   const productUrl = `/product/${product.slug}${wholesale ? "?mode=wholesale" : ""}`;
-  const resolved = getPublicMediaUrl(product.image_path);
+  const cardMedia = resolveCardMediaPaths(product);
+  const resolved = getPublicMediaUrl(cardMedia.imagePath);
   const imgSrc = resolved || "/demo-assets/sneakers-obsidian.svg";
+  const hoverResolved = getPublicMediaUrl(cardMedia.hoverPath);
+  const hoverSrc = hoverResolved && hoverResolved !== imgSrc ? hoverResolved : "";
   const minPrice = Number(product.min_price_paise || 0);
   const maxPrice = Number(product.max_price_paise || minPrice);
-  const demo = Boolean(product.is_demo_data || imgSrc.startsWith("/demo-assets/"));
+  const isAiDemo = cardMedia.isAiDemo;
+  const demo = Boolean(product.is_demo_data || imgSrc.startsWith("/demo-assets/") || isAiDemo);
   const soldOut = product.total_available_qty != null && Number(product.total_available_qty) <= 0;
 
   return (
     <article className="group relative flex h-full flex-col rounded-2xl border border-[var(--subtle-border)] bg-[var(--surface)] p-3 transition-shadow duration-200 hover:shadow-[var(--shadow-card)]">
       <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-[var(--soft-surface)] flex items-center justify-center p-4">
-        <Link to={productUrl} className="block h-full w-full">
+        <Link to={productUrl} className="relative block h-full w-full">
           <CatalogueImage
             src={imgSrc}
-            alt={product.image_alt || product.title}
-            className="h-full w-full object-contain transition-transform duration-200 ease-out group-hover:scale-[1.03]"
+            alt={cardMedia.imageAlt || product.title}
+            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+            className={`h-full w-full object-contain transition-all duration-300 ease-out ${
+              hoverSrc ? "group-hover:opacity-0 group-focus-within:opacity-0" : "group-hover:scale-[1.03]"
+            }`}
           />
+          {hoverSrc ? (
+            <CatalogueImage
+              src={hoverSrc}
+              alt={cardMedia.hoverAlt || `${product.title} alternate view`}
+              sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+              className="pointer-events-none absolute inset-0 h-full w-full object-contain opacity-0 transition-opacity duration-300 ease-out group-hover:opacity-100 group-focus-within:opacity-100"
+            />
+          ) : null}
         </Link>
 
         <div className="absolute top-2.5 left-2.5 flex flex-wrap gap-1.5 pointer-events-none">
@@ -34,6 +50,8 @@ export function ProductCard({ product, wholesale = false }) {
             <Badge tone="neutral">Sold out</Badge>
           ) : product.matched_discount > 0 ? (
             <Badge tone="accent">Up to {product.matched_discount}% off</Badge>
+          ) : isAiDemo ? (
+            <Badge tone="neutral">AI Demo</Badge>
           ) : demo ? (
             <Badge tone="neutral">Demo</Badge>
           ) : null}

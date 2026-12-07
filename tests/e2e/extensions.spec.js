@@ -81,3 +81,35 @@ test("PDP 360 viewer, UK/US/EU/CM size guide, intelligent search, and /compare u
   expect(axe.violations).toEqual([]);
   expect(pageErrors).toEqual([]);
 });
+
+test("6-image 1200x1200 studio WebP gallery, AI demonstration badge, thumbnail switch, and zoom lightbox load cleanly", async ({ page }) => {
+  test.skip(process.env.SEEKIN_E2E_FIXTURES !== "1", "Requires deterministic catalogue fixture");
+  await installCatalogueFixture(page, null);
+  const pageErrors = [];
+  page.on("pageerror", (err) => pageErrors.push(err.message));
+
+  await page.goto("/product/seekin-apex-runner-demo");
+  await expect(page.getByRole("button", { name: /Gallery \(6\)/i })).toBeVisible({ timeout: 10000 });
+  await expect(page.getByText(/AI Demonstration/i).first()).toBeVisible();
+
+  const gallery = page.getByRole("group", { name: "Product image gallery" });
+  const mainImg = gallery.locator("img").first();
+  await expect(mainImg).toHaveAttribute("src", /01-side\.webp/);
+  const loadedWidth = await mainImg.evaluate((el) => el.complete && el.naturalWidth);
+  expect(loadedWidth).toBe(1200);
+
+  await page.getByRole("button", { name: "View image 6" }).click();
+  await expect(mainImg).toHaveAttribute("src", /06-outsole\.webp/);
+  const outsoleWidth = await mainImg.evaluate((el) => el.complete && el.naturalWidth);
+  expect(outsoleWidth).toBe(1200);
+
+  await page.getByRole("button", { name: /Zoom product image/i }).click();
+  await expect(page.getByRole("button", { name: /Zoom 1\.75x/i })).toBeVisible();
+  await page.getByRole("button", { name: /Zoom 1\.75x/i }).click();
+  await expect(page.getByRole("button", { name: /Zoom 1x/i })).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  const axe = await new AxeBuilder({ page }).analyze();
+  expect(axe.violations).toEqual([]);
+  expect(pageErrors).toEqual([]);
+});
