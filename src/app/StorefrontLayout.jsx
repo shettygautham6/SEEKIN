@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Globe, Heart, Menu, Moon, Search, ShoppingBag, Sun, User, X } from "lucide-react";
 import { SeekinLogo } from "../components/ui/SeekinLogo.jsx";
 import { CartDrawer } from "../components/storefront/CartDrawer.jsx";
+import { CatalogueImage } from "../components/storefront/CatalogueImage.jsx";
 import { applyTheme, getStoredTheme } from "../lib/theme.js";
 import { SUPPORTED_LOCALES, useLocale } from "../lib/i18n.js";
 import { formatInrFromPaise } from "../lib/money.js";
@@ -23,6 +24,9 @@ export function StorefrontLayout() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchText, setSearchText] = useState("");
   const [debouncedQ, setDebouncedQ] = useState("");
+  const searchTrigger = useRef(null);
+  const menuTrigger = useRef(null);
+  const suggestions = useRef(null);
 
   useEffect(() => {
     applyTheme(theme);
@@ -39,6 +43,8 @@ export function StorefrontLayout() {
       if (e.key === "Escape") {
         setSearchOpen(false);
         setMobileOpen(false);
+        if (mobileOpen) menuTrigger.current?.focus();
+        else searchTrigger.current?.focus();
       }
     }
     window.addEventListener("keydown", onKey);
@@ -47,7 +53,7 @@ export function StorefrontLayout() {
 
   const suggestQuery = useQuery({
     queryKey: ["storefront-search-suggest", debouncedQ],
-    queryFn: () => browseProducts({ q: debouncedQ, page_size: 5 }),
+    queryFn: () => browseProducts({ q: debouncedQ, product_type: "sneakers", page_size: 5 }),
     enabled: searchOpen && debouncedQ.length >= 2,
   });
 
@@ -55,8 +61,7 @@ export function StorefrontLayout() {
     { to: "/shop", label: t("shop") },
     { to: "/departments/men", label: t("men") },
     { to: "/departments/women", label: t("women") },
-    { to: "/departments/kids", label: t("kids") },
-    { to: "/departments/accessories", label: t("accessories") },
+    { to: "/departments/unisex", label: "Unisex" },
     { to: "/offers", label: t("offers") },
   ];
 
@@ -79,20 +84,21 @@ export function StorefrontLayout() {
       {/* Main Header (72-80px desktop / 64px mobile) */}
       <header className="sticky top-0 z-30 border-b border-[var(--subtle-border)] bg-[var(--surface)]/95 backdrop-blur-md">
         <div className="border-b border-[var(--subtle-border)] bg-[var(--soft-surface)] px-4 py-1.5 text-center text-xs font-medium text-[var(--muted-text)]">
-          <span>SEEKIN — {t("brandTagline")} • {t("demoBadge")} • INR Storefront</span>
+          <span>SNEAKIN — {t("brandTagline")} • {t("demoBadge")} • INR Storefront</span>
         </div>
         <div className="mx-auto flex h-16 md:h-20 max-w-[1440px] items-center justify-between gap-2 px-3 sm:px-6 lg:px-12">
           <div className="flex items-center gap-1.5 min-w-0">
             <button
               type="button"
               aria-label="Open menu"
+              ref={menuTrigger}
               onClick={() => setMobileOpen(true)}
               className="lg:hidden inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg hover:bg-[var(--soft-surface)] cursor-pointer"
             >
               <Menu className="h-5 w-5" />
             </button>
 
-            <Link to="/" aria-label="SEEKIN Home" className="inline-flex items-center shrink-0">
+            <Link to="/" aria-label="SNEAKIN Home" className="inline-flex items-center shrink-0">
               <SeekinLogo className="h-6 sm:h-7 md:h-8 w-auto" />
             </Link>
           </div>
@@ -117,6 +123,7 @@ export function StorefrontLayout() {
             <button
               type="button"
               aria-label="Search catalogue"
+              ref={searchTrigger}
               onClick={() => setSearchOpen((v) => !v)}
               className="inline-flex h-11 w-11 items-center justify-center rounded-lg hover:bg-[var(--soft-surface)] cursor-pointer"
             >
@@ -195,9 +202,16 @@ export function StorefrontLayout() {
                   autoFocus
                   value={searchText}
                   onChange={(e) => setSearchText(e.target.value)}
+                  onKeyDown={(event) => {
+                    const first = suggestions.current?.querySelector("a");
+                    if (event.key === "ArrowDown" && first) {
+                      event.preventDefault();
+                      first.focus();
+                    }
+                  }}
                   placeholder={t("searchPlaceholder")}
                   aria-label={t("searchPlaceholder")}
-                  className="min-h-[48px] flex-1 rounded-lg border border-[var(--control-border)] bg-[var(--surface)] px-4 text-sm text-[var(--ink)]"
+                  className="min-h-[48px] min-w-0 flex-1 rounded-lg border border-[var(--control-border)] bg-[var(--surface)] px-4 text-sm text-[var(--ink)]"
                 />
                 <button
                   type="submit"
@@ -208,7 +222,7 @@ export function StorefrontLayout() {
                 <button
                   type="button"
                   aria-label="Close search"
-                  onClick={() => setSearchOpen(false)}
+                  onClick={() => { setSearchOpen(false); searchTrigger.current?.focus(); }}
                   className="inline-flex h-12 w-12 items-center justify-center rounded-lg border border-[var(--subtle-border)] cursor-pointer"
                 >
                   <X className="h-5 w-5" />
@@ -216,7 +230,7 @@ export function StorefrontLayout() {
               </form>
 
               {debouncedQ.length >= 2 && (suggestQuery.data?.items || []).length > 0 ? (
-                <ul className="mt-3 divide-y divide-[var(--subtle-border)] rounded-xl border border-[var(--subtle-border)] bg-[var(--surface)]">
+                <ul ref={suggestions} className="mt-3 divide-y divide-[var(--subtle-border)] rounded-xl border border-[var(--subtle-border)] bg-[var(--surface)]">
                   {suggestQuery.data.items.map((item) => (
                     <li key={item.id}>
                       <Link
@@ -225,9 +239,9 @@ export function StorefrontLayout() {
                         className="flex items-center justify-between gap-3 p-2.5 hover:bg-[var(--soft-surface)]"
                       >
                         <div className="flex items-center gap-3 min-w-0">
-                          <img
-                            src={resolveProductImage(item.image_path, item.product_type_slug)}
-                            alt={item.title}
+                          <CatalogueImage
+                            src={resolveProductImage(item.image_path)}
+                            alt=""
                             className="h-10 w-10 rounded-lg bg-[var(--soft-surface)] object-contain p-0.5"
                           />
                           <div className="min-w-0">
@@ -285,8 +299,8 @@ export function StorefrontLayout() {
               <Link to="/track-order" onClick={() => setMobileOpen(false)} className="flex min-h-[44px] items-center px-3 text-sm font-medium">
                 {t("trackOrder")}
               </Link>
-              <Link to="/b2b" onClick={() => setMobileOpen(false)} className="flex min-h-[44px] items-center px-3 text-sm font-medium">
-                {t("b2b")}
+              <Link to="/sneaker-guide" onClick={() => setMobileOpen(false)} className="flex min-h-[44px] items-center px-3 text-sm font-medium">
+                Sneaker reference guide
               </Link>
               <Link to="/help" onClick={() => setMobileOpen(false)} className="flex min-h-[44px] items-center px-3 text-sm font-medium">
                 {t("help")}
@@ -335,7 +349,7 @@ export function StorefrontLayout() {
           <div className="space-y-3">
             <SeekinLogo className="h-7 w-auto" showTagline />
             <p className="text-xs text-[var(--muted-text)] max-w-xs leading-relaxed">
-              Academic hybrid footwear, apparel & accessories demonstration platform built on SEEKIN Kinetic Minimalism.
+              A multi-brand sneaker store for everyday movement.
             </p>
           </div>
           <div className="space-y-2">
@@ -344,8 +358,7 @@ export function StorefrontLayout() {
               <li><Link to="/shop" className="hover:underline">All Products</Link></li>
               <li><Link to="/departments/men" className="hover:underline">Men</Link></li>
               <li><Link to="/departments/women" className="hover:underline">Women</Link></li>
-              <li><Link to="/departments/kids" className="hover:underline">Kids</Link></li>
-              <li><Link to="/departments/accessories" className="hover:underline">Accessories</Link></li>
+              <li><Link to="/departments/unisex" className="hover:underline">Unisex</Link></li>
             </ul>
           </div>
           <div className="space-y-2">
@@ -354,22 +367,22 @@ export function StorefrontLayout() {
               <li><Link to="/track-order" className="hover:underline">Track Guest Order</Link></li>
               <li><Link to="/account/orders" className="hover:underline">My Orders</Link></li>
               <li><Link to="/policies/shipping_policy" className="hover:underline">Shipping Policy</Link></li>
-              <li><Link to="/policies/returns_policy" className="hover:underline">7-Day Returns & Exchanges</Link></li>
+              <li><Link to="/policies/returns_policy" className="hover:underline">Returns & Exchanges</Link></li>
               <li><Link to="/help" className="hover:underline">FAQ & Help Centre</Link></li>
             </ul>
           </div>
           <div className="space-y-2">
             <h3 className="text-xs font-semibold uppercase tracking-[0.06em] text-[var(--muted-text)]">Platform</h3>
             <ul className="space-y-1.5">
-              <li><Link to="/policies/about_seekin" className="hover:underline">About SEEKIN</Link></li>
-              <li><Link to="/b2b" className="hover:underline">Wholesale B2B Enquiry</Link></li>
+              <li><Link to="/policies/about_seekin" className="hover:underline">About SNEAKIN</Link></li>
+              <li><Link to="/sneaker-guide" className="hover:underline">Sneaker reference guide</Link></li>
               <li><Link to="/offers" className="hover:underline">Offers & Drops</Link></li>
               <li><Link to="/admin/login" className="text-[var(--muted-text)] hover:underline">Owner / Staff Admin</Link></li>
             </ul>
           </div>
         </div>
         <div className="border-t border-[var(--subtle-border)] px-4 py-4 text-center text-xs text-[var(--muted-text)]">
-          SEEKIN — Best or Nothing • MCA Academic Demonstration Project (Not an active commercial store; all listed brand trademarks belong to their respective owners).
+          SNEAKIN — Best or Nothing • MCA Academic Demonstration Project (Not an active commercial store; all listed brand trademarks belong to their respective owners).
         </div>
       </footer>
 

@@ -34,7 +34,7 @@ export function CustomerOrdersListPage() {
       {orders.length === 0 ? (
         <EmptyState
           title="No orders yet"
-          description="Your completed or pending SEEKIN orders will appear here."
+          description="Your completed or pending SNEAKIN orders will appear here."
           action={<Button onClick={() => navigate("/shop")}>Start Shopping</Button>}
         />
       ) : (
@@ -134,6 +134,7 @@ export function CustomerOrderDetailPage() {
           </div>
         </div>
 
+        <Link to="/help" state={{ orderReference: order.order_number }} className="inline-flex min-h-11 items-center px-2 font-semibold underline">Get help with this order</Link>
         {invoices[0] ? (
           <Button variant="secondary" size="sm" onClick={() => setSelectedInvoice(invoices[0])}>
             <FileText className="h-4 w-4" aria-hidden="true" /> DEMO Invoice ({invoices[0].invoice_number})

@@ -1,24 +1,26 @@
-# PROGRESS.md — SEEKIN Phase 1 Progress
+# PROGRESS.md — SEEKIN Phase 1, Phase 2 & Phase 3 Progress
 
-**Status:** Phase 2 Storefront, Manual Razorpay UPI Workflow (Demo Mode), Admin Route Partition (`/admin/*`), Admin UPI Verification Queue & Paid-Revenue Guard Implemented; `PHASE_2_COMPLETION_REPORT.md` delivered. Awaiting local Playwright Chromium install (`pnpm test:e2e`), post-edit mobile `320px`/`375px` re-check, and Owner Settings confirmation in `/admin/settings` to complete live checkout E2E testing.
+**P0 continuation · SNEAKIN:** The public guide now documents 16 real manufacturer style and colourway references. The existing demo catalogue stays purchasable only within its stated demo context. Catalogue filters support multiple selections and use existing published catalogue and detail RPC data, including same-variant price, discount, size, colour and stock checks. No schema change was needed for the submission-size catalogue.
+
+**Submission milestone · SNEAKIN B2C:** The storefront uses retail checkout, legacy wholesale routes redirect, Marketplace and wholesale pricing controls are removed from the Admin UI, and a seven-model manufacturer reference guide is available. Recent views are stored in the customer's browser. Historical phase notes below remain evidence. See [TEST_REPORT.md](TEST_REPORT.md) for this submission's verification.
+
+**Last Updated:** 2026-12-06T16:45:00+05:30 (Asia/Kolkata)  
+**Overall Status:** Phase 1 Admin, Phase 2 Customer Storefront (+ Consumer/Wholesale checkout split & Pan-India PIN), and Phase 3 Staff Portal code/tests/docs complete (`pnpm lint`, `pnpm test` 25/25, `pnpm build` verified post-final edit). Pending Owner manual SQL execution of `wholesale_checkout_and_address_fix.sql` and `phase_3_staff_panel_upgrade.sql` + live authenticated Staff E2E QA.
 
 ## Task Milestone Summary
 | Task | Description | Status | Evidence / Gate |
 |---|---|---|---|
-| `A1` | Repository, `ref/`, `.ai/` & conflict audit + plan | `DONE` | Audit delivered; owner authorized `continue`. |
-| `A2` | Consolidated `database_setup.sql`, `DATABASE_SETUP_GUIDE.md` & React+Vite+JS setup | `DONE` | `pnpm lint` (0 err/warn), `pnpm test` (8/8), `pnpm build` (749ms). |
-| `A3` | **Manual Gate:** Owner executes `database_setup.sql` in Supabase & verifies | `DONE` | Schema columns (`profiles`, `roles.code`, `schema_versions`) confirmed matching `database_setup.sql`. |
-| `SEED-1` | Generate local SVG assets (`public/demo-assets/`) & standalone `demo_seed.sql` | `DONE` | 33 SVGs + `demo_seed.sql` generated; `pnpm lint`, `pnpm test` (8/8), `pnpm build` exit 0. |
-| `SEED-2` | **Manual Gate:** Owner executes `demo_seed.sql` & runs verification queries | `DONE` | `1A` counts (`102` demo products, `603` variants, `301` demo orders, `1081` movements) & `1B` (`0` negative balances, `0` stock mismatches) verified. |
-| `A4`–`A10` | Admin Modules A–H UI & RPC verification | `PARTIAL` | Code built & `/login` verified in browser; live Admin MFA/CRUD interactive verification ongoing (will preserve under `/admin/*` in Phase 2). |
-| `P2-01` | Phase 2 v2.0 Audit, QR/payment/reconciliation inspection & contracts | `DONE` | Audit delivered; Owner replied `continue` (`2026-12-04`). |
-| `P2-02` | **Manual Gate:** Phase 2 SQL contract (`database_phase2_storefront.sql`) & baseline sync | `PARTIAL` | Owner reported `done continue` and 6 storefront RPCs returned `HTTP 200` in live browser; Section 10 verification query outputs pending paste. |
-| `P2-03`–`P2-04` | Route partition (`/admin/*`), Storefront shell, i18n (`en`/`hi`/`kn`), Homepage, Catalogue & PDP | `DONE` | Verified live against Supabase RPCs (`storefront_get_home_payload`, `storefront_browse_products`, `storefront_get_product_detail`), Add to Bag drawer, and `/admin/login`. |
-| `P2-05`–`P2-07` & `P2-06B` | Auth/Account/Cart, Trusted Checkout, Manual UPI + Admin Verification/Reconciliation, Orders/Reviews | `PARTIAL` | All code, `storefront.test.js` (4/4), `/offers`, `/track-order`, `/help`, `/checkout` settings gate, and `dist/` QR/link leak checks pass; live order placement & Admin UPI verification await `/admin/settings` confirmation. |
-| `P2-08` | Final Lint/Unit/Build, Browser Smoke, E2E/a11y & `PHASE_2_COMPLETION_REPORT.md` | `PARTIAL` | `pnpm lint` (0), `pnpm test` (12/12), `pnpm build` (716ms) pass; `pnpm test:e2e` blocked on missing local Chromium binary and mobile re-check hit browser 429 quota. |
+| `A1`–`A3` | Phase 1 Audit, `database_setup.sql`, Owner Auth/MFA & DB schema verify | `DONE` | Verified live (`database_setup.sql` DO NOT RE-RUN on live DB). |
+| `SEED-1`–`SEED-2` | 33 local SVG assets & standalone `demo_seed.sql` (now without `Demo Residency` seed) | `DONE` | `102` products, `603` variants, `301` orders, `0` negative balances verified. |
+| `A4`–`A10` | Admin Modules A–H, Settings validation (`checkout_settings_fix.sql`) | `PARTIAL` | Admin `/admin/login`, `/admin/settings` (`ready: true`), `DashboardPage` paid GMV verified live; full interactive CRUD E2E on remaining tabs `NOT TESTED`. |
+| `P2-01`–`P2-07` | Storefront shell, EN/HI/KN, Catalogue, PDP, Checkout (`checkout` vs `b2b/checkout`), PIN/Map, Manual UPI Demo | `PARTIAL` | Consumer `/checkout` vs Wholesale `/b2b/checkout`, Pan-India PIN UI & `12/12` Playwright + `axe-core` passed (`2026-12-05`); `wholesale_checkout_and_address_fix.sql` Pan-India `place_of_supply_state` fix awaiting live confirmation. |
+| `P3-01`–`P3-02` | Phase 3 Audit, `PHASE_3_ROLE_PERMISSION_MATRIX.md`, `PHASE_3_SECURITY_AUDIT.md`, `ADR-009` | `DONE` | Owner authorized `continue`; RBAC unit suite (`3/3`) passing. |
+| `P3-03` | `phase_3_staff_panel_upgrade.sql` (`3.0.0-phase3`) & `PHASE_3_DATABASE_SETUP_GUIDE.md` | `GENERATED (EXECUTION PENDING)` | Fixed `42703` `avatar_url` + 6 schema alignment items + idempotent policies; ready for Owner SQL Editor run. |
+| `P3-04`–`P3-13` | `/staff/*` portal (`StaffLayout`, `StaffRoute`, Auth/MFA/Activate, Dashboard, Orders, Catalogue, Inventory, Customers, Support, Shipments/Returns, Tasks, Notifications, Activity, Reports, Profile) & `/admin/staff/*` | `IMPLEMENTED (LIVE DB PENDING)` | `pnpm lint` (`0`), `pnpm test` (`25/25`), `pnpm build` (`1.04s`) pass after final edit; `/account/orders/:id` order-specific ticket shortcut still optional/pending. |
+| `P3-14`–`P3-15` | Staff unit/E2E+axe specs, `PHASE_3_COMPLETION_REPORT.md` & Agent Handoff (`.ai/HANDOFF.md`, `KNOWN_ISSUES.md`, `AGENTS.md`) | `DONE` | All handoff documents created & synchronized cleanly (`2026-12-06`). |
 
-## Database & Verification Tracking (Separate Statuses per §7/§8)
-- **Consolidated SQL Baseline (`database_setup.sql`):** Synchronized with `2.0.0-phase2` for fresh installs (`DO NOT RE-RUN ON LIVE DB`).
-- **Demo Seed SQL (`demo_seed.sql`):** Executed & Verified (`1A` + `1B` `0` mismatches).
-- **Phase 2 Upgrade SQL (`database_phase2_storefront.sql`):** Owner confirmed & 6 public RPCs verified `HTTP 200` live; Section 10 SQL Editor query output not yet pasted.
-- **Storefront & Manual UPI Implementation (`P2-03`–`P2-08`):** Code & unit/build/smoke checks delivered (`PHASE_2_COMPLETION_REPORT.md`); authenticated checkout/UPI/E2E tests pending Owner Settings & local Chromium install.
+## Database & Verification Tracking (Strictly Separated)
+- **Baseline & Seed (`database_setup.sql`, `demo_seed.sql`):** Executed & Verified (`DO NOT RE-RUN`).
+- **Phase 2 & Settings (`database_phase2_storefront.sql`, `checkout_settings_fix.sql`):** Executed & Verified (`storefront_quote_checkout` HTTP `200`, `ready: true`).
+- **Pan-India & Wholesale Fix (`wholesale_checkout_and_address_fix.sql`):** Generated & updated with `place_of_supply_state` NULL fix — **Pending manual SQL Editor re-run**.
+- **Phase 3 Staff & Security Hardening (`phase_3_staff_panel_upgrade.sql`):** Generated & fixed (`avatar_url` + schema alignment + idempotent policies) — **Execution Pending**.

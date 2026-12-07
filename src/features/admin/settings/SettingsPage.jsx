@@ -55,25 +55,28 @@ export function SettingsPage() {
   const [bannerForm, setBannerForm] = useState({
     title: "",
     subtitle: "",
-    image_path: "/demo-banner",
+    image_path: "",
     alt_text: "",
     target_url: "/collections/sneakers",
     sort_order: 0,
     is_active: false,
   });
+  const [editingBannerId, setEditingBannerId] = useState(null);
+  const [contentDraft, setContentDraft] = useState(null);
 
   const opsQuery = useQuery({
     queryKey: ["admin-ops-settings"],
     queryFn: async () => {
       const sb = requireClient();
-      const [settings, pincodes, banners, notifications, auditLogs] = await Promise.all([
+      const [settings, pincodes, banners, notifications, auditLogs, contentSections] = await Promise.all([
         runQuery(sb.from("settings").select("*").order("key")),
         runQuery(sb.from("serviceable_pincodes").select("*").order("pincode")),
         runQuery(sb.from("banners").select("*").order("sort_order")),
         runQuery(sb.from("notifications").select("*").order("created_at", { ascending: false }).limit(50)),
         runQuery(sb.from("audit_logs").select("*, profiles(email)").order("created_at", { ascending: false }).limit(50)),
+        runQuery(sb.from("content_sections").select("id, section_key, title, body, is_published").order("section_key")),
       ]);
-      return { settings, pincodes, banners, notifications, auditLogs };
+      return { settings, pincodes, banners, notifications, auditLogs, contentSections };
     },
   });
 
@@ -109,7 +112,7 @@ export function SettingsPage() {
   const saveCommercialMutation = useMutation({
     mutationFn: async (currentDraft) => {
       if (!auth.isOwner || !auth.can("settings:write")) {
-        throw new Error("Only the Store Owner can update commercial commission rules.");
+        throw new Error("Only the Store Owner can update commercial rules.");
       }
       if (!auth.isMfaVerified) {
         throw new Error("TOTP MFA verification (aal2) is required.");
@@ -161,10 +164,13 @@ export function SettingsPage() {
     mutationFn: async (values) => {
       const parsed = bannerSchema.parse(values);
       const sb = requireClient();
-      return runQuery(sb.from("banners").insert(parsed));
+      return runQuery(editingBannerId
+        ? sb.from("banners").update(parsed).eq("id", editingBannerId).select("id").single()
+        : sb.from("banners").insert(parsed));
     },
     onSuccess: () => {
-      setBannerForm({ ...bannerForm, title: "", alt_text: "" });
+      setEditingBannerId(null);
+      setBannerForm({ title: "", subtitle: "", image_path: "", alt_text: "", target_url: "/collections/sneakers", sort_order: 0, is_active: false });
       qc.invalidateQueries({ queryKey: ["admin-ops-settings"] });
       qc.invalidateQueries({ queryKey: ["storefront-home"] });
     },
@@ -182,10 +188,26 @@ export function SettingsPage() {
     },
   });
 
+  const saveContentMutation = useMutation({
+    mutationFn: async ({ id, title, body, is_published }) => {
+      if (!title.trim() || !body.trim()) throw new Error("A title and content are required.");
+      return runQuery(requireClient().from("content_sections")
+        .update({ title: title.trim(), body: body.trim(), is_published, updated_at: new Date().toISOString() })
+        .eq("id", id).select("id").single());
+    },
+    onSuccess: () => {
+      setOpError("");
+      setContentDraft(null);
+      qc.invalidateQueries({ queryKey: ["admin-ops-settings"] });
+      qc.invalidateQueries({ queryKey: ["storefront-home"] });
+    },
+    onError: (error) => setOpError(formatSettingError(error)),
+  });
+
   if (opsQuery.isLoading) return <p className="text-sm text-[var(--muted-text)]">Loading settings & logs...</p>;
   if (opsQuery.isError) return <ErrorState message={opsQuery.error.message} onRetry={opsQuery.refetch} />;
 
-  const { settings, pincodes, banners, notifications, auditLogs } = opsQuery.data;
+  const { settings, pincodes, banners, notifications, auditLogs, contentSections } = opsQuery.data;
   const savedForm = hydrateSettingsFormFromDb(settings);
   const form = formDraft ?? savedForm;
   const readiness = inspectSettingsReadiness(settings);
@@ -608,30 +630,11 @@ export function SettingsPage() {
             </Card>
 
             {/* 4. Commercial Rules + Primary Save & Confirm CTA */}
-            <Card title="4. Marketplace & Commercial Confirmation">
+            <Card title="4. Retail Commercial Settings">
               <div className="space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
-                  <Input
-                    label="Default Seller Commission (%)"
-                    type="number"
-                    min="0"
-                    max="50"
-                    step="0.5"
-                    placeholder="Optional unless marketplace sellers active (e.g. 10)"
-                    value={form.default_seller_commission_percent}
-                    onChange={(e) => patchForm({ default_seller_commission_percent: e.target.value })}
-                  />
                   <div className="space-y-2 text-xs pb-1">
-                    <label className="flex items-center gap-2 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={form.b2b_enabled}
-                        onChange={(e) => patchForm({ b2b_enabled: e.target.checked })}
-                        className="h-4 w-4"
-                      />
-                      <span>Enable approved B2B wholesale tiered pricing</span>
-                    </label>
-                    <label className="flex items-center gap-2 cursor-pointer">
+<label className="flex items-center gap-2 cursor-pointer">
                       <input
                         type="checkbox"
                         checked={form.coupon_stacking}
@@ -748,6 +751,7 @@ export function SettingsPage() {
       ) : null}
 
       {tab === "content" ? (
+        <div className="space-y-5">
         <Card title="Homepage Banners & Safe Link Validation">
           <form
             onSubmit={(e) => {
@@ -757,21 +761,61 @@ export function SettingsPage() {
             className="mb-4 grid grid-cols-1 sm:grid-cols-4 gap-2 items-end"
           >
             <Input label="Title" value={bannerForm.title} onChange={(e) => setBannerForm({ ...bannerForm, title: e.target.value })} />
+            <Input label="Subtitle" value={bannerForm.subtitle} onChange={(e) => setBannerForm({ ...bannerForm, subtitle: e.target.value })} />
+            <Input label="Approved image path" value={bannerForm.image_path} onChange={(e) => setBannerForm({ ...bannerForm, image_path: e.target.value })} />
             <Input label="Alt Text" value={bannerForm.alt_text} onChange={(e) => setBannerForm({ ...bannerForm, alt_text: e.target.value })} />
             <Input label="Target URL (/ or https://)" value={bannerForm.target_url} onChange={(e) => setBannerForm({ ...bannerForm, target_url: e.target.value })} />
-            <Button type="submit" disabled={!auth.can("content:write")}>Add Banner</Button>
+            <Input label="Display order" type="number" min={0} value={bannerForm.sort_order} onChange={(e) => setBannerForm({ ...bannerForm, sort_order: e.target.value })} />
+            <label className="flex min-h-11 items-center gap-2">
+              <input type="checkbox" checked={bannerForm.is_active} onChange={(e) => setBannerForm({ ...bannerForm, is_active: e.target.checked })} /> Active
+            </label>
+            <Button type="submit" disabled={!auth.can("content:write") || addBannerMutation.isPending}>{editingBannerId ? "Save Banner" : "Add Banner"}</Button>
+            {editingBannerId && <Button type="button" variant="secondary" disabled={addBannerMutation.isPending} onClick={() => {
+              setEditingBannerId(null);
+              setBannerForm({ title: "", subtitle: "", image_path: "", alt_text: "", target_url: "/collections/sneakers", sort_order: 0, is_active: false });
+            }}>Cancel edit</Button>}
           </form>
           {banners.length === 0 ? <EmptyState title="No banners configured" /> : (
             <ul className="divide-y divide-[var(--subtle-border)] text-sm">
               {banners.map((b) => (
-                <li key={b.id} className="py-2 flex justify-between">
+                <li key={b.id} className="py-2 flex flex-wrap items-center justify-between gap-2">
                   <span>{b.title} ({b.target_url || "No link"})</span>
                   <Badge tone={b.is_active ? "success" : "neutral"}>{b.is_active ? "Active" : "Draft"}</Badge>
+                  <Button type="button" size="sm" variant="secondary" disabled={!auth.can("content:write") || addBannerMutation.isPending} onClick={() => {
+                    setEditingBannerId(b.id);
+                    setBannerForm({ title: b.title, subtitle: b.subtitle || "", image_path: b.image_path, alt_text: b.alt_text, target_url: b.target_url || "", sort_order: b.sort_order, is_active: b.is_active });
+                  }} aria-label={`Edit banner ${b.title}`}>Edit</Button>
                 </li>
               ))}
             </ul>
           )}
         </Card>
+        <Card title="Published information and policies">
+          {contentSections.length ? (
+            <Select label="Select a content section" value={contentDraft?.id || ""} disabled={!auth.can("content:write") || saveContentMutation.isPending}
+              onChange={(event) => setContentDraft(contentSections.find((section) => section.id === event.target.value) || null)}>
+              <option value="">Choose section</option>
+              {contentSections.map((section) => <option key={section.id} value={section.id}>{section.title}</option>)}
+            </Select>
+          ) : <EmptyState title="No content sections configured" />}
+          {contentDraft && <form className="mt-4 space-y-3" onSubmit={(event) => {
+            event.preventDefault();
+            if (auth.can("content:write") && !saveContentMutation.isPending) saveContentMutation.mutate(contentDraft);
+          }}>
+            <Input label="Section title" required value={contentDraft.title} onChange={(event) => setContentDraft({ ...contentDraft, title: event.target.value })} />
+            <label className="grid gap-2 text-sm font-semibold">
+              Section content
+              <textarea rows={6} required value={contentDraft.body} onChange={(event) => setContentDraft({ ...contentDraft, body: event.target.value })}
+                className="rounded-lg border border-[var(--control-border)] bg-[var(--surface)] p-3 font-normal" />
+            </label>
+            <label className="flex min-h-11 items-center gap-2">
+              <input type="checkbox" checked={contentDraft.is_published}
+                onChange={(event) => setContentDraft({ ...contentDraft, is_published: event.target.checked })} /> Published
+            </label>
+            <Button type="submit" disabled={saveContentMutation.isPending || !auth.can("content:write")}>Save section</Button>
+          </form>}
+        </Card>
+        </div>
       ) : null}
 
       {tab === "notifications" ? (

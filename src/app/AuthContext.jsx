@@ -2,6 +2,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { isSupabaseConfigured, supabase } from "../lib/supabase.js";
 import { fetchMyAdminAccess } from "../services/adminApi.js";
 
+import { isStaffEligibleRole } from "../lib/staffHelpers.js";
+
 const AuthContext = createContext(null);
 
 const ADMIN_ROLES = new Set([
@@ -101,18 +103,27 @@ export function AuthProvider({ children }) {
   const roles = useMemo(() => state.access?.roles || [], [state.access]);
   const permissions = useMemo(() => state.access?.permissions || [], [state.access]);
   const profile = state.access?.profile || null;
+  const staffProfile = state.access?.staff_profile || null;
+  const locations = useMemo(() => state.access?.locations || [], [state.access]);
   const isOwner = roles.includes("owner");
-  const isAdminStaff = roles.some((r) => ADMIN_ROLES.has(r));
+  const isAdminStaff = roles.some((r) => ADMIN_ROLES.has(r) || (r && !["customer", "seller", "b2b_buyer"].includes(r)));
+  const isStaffEligible = isStaffEligibleRole(roles);
   const isActive = Boolean(profile?.is_active);
+  const staffStatus = staffProfile?.status || (isOwner ? "active" : "active");
+  const isStaffActive =
+    isActive &&
+    isStaffEligible &&
+    (state.access?.staff_active !== undefined ? Boolean(state.access.staff_active) : isOwner || staffStatus === "active");
   const isMfaVerified = state.aal === "aal2";
 
   const can = useCallback(
     (permCode) => {
       if (!isActive || !isAdminStaff) return false;
       if (isOwner) return true;
+      if (staffProfile?.status && staffProfile.status !== "active") return false;
       return permissions.includes(permCode);
     },
-    [isActive, isAdminStaff, isOwner, permissions]
+    [isActive, isAdminStaff, isOwner, staffProfile, permissions]
   );
 
   return (
@@ -122,6 +133,11 @@ export function AuthProvider({ children }) {
         roles,
         permissions,
         profile,
+        staffProfile,
+        staffStatus,
+        isStaffActive,
+        isStaffEligible,
+        locations,
         isOwner,
         isAdminStaff,
         isActive,

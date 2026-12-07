@@ -1,15 +1,15 @@
 /**
- * Original SEEKIN vector brand mark inspired by ref/Dynamic Sneaker Logo Banner.png
- * (ribbon-S sneaker emblem + bold italic SEEKIN wordmark with #F04485 crimson-pink N accent).
+ * Original SNEAKIN vector brand mark inspired by ref/Dynamic Sneaker Logo Banner.png
+ * (ribbon-S sneaker emblem + bold italic SNEAKIN wordmark with #F04485 crimson-pink N accent).
  */
 export function SeekinLogo({ className = "h-8 w-auto", showTagline = false }) {
   return (
     <span className="inline-flex items-center gap-2.5 select-none">
       <svg
-        viewBox="0 0 210 56"
+        viewBox="0 0 226 56"
         className={className}
         role="img"
-        aria-label="SEEKIN — Best or Nothing"
+        aria-label="SNEAKIN — Best or Nothing"
       >
         <path
           d="M14 39 C22 39, 31 35, 34 29 C37 23, 27 21, 21 18 C15 15, 17 9, 27 9 L44 9 L39 15 L27 15 C23 15, 22 17, 26 19 C34 22, 43 25, 39 34 C36 41, 25 45, 10 45 Z"
@@ -33,7 +33,7 @@ export function SeekinLogo({ className = "h-8 w-auto", showTagline = false }) {
           fontStyle="italic"
           letterSpacing="1"
         >
-          SEEKI<tspan fill="var(--energy-pink)">N</tspan>
+          SNEAKI<tspan fill="var(--energy-pink)">N</tspan>
         </text>
         {showTagline ? (
           <text

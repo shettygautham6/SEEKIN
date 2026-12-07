@@ -79,7 +79,7 @@ export function LoginPage() {
             Private Owner & Staff Sign-In
           </div>
           <h1 className="font-display text-3xl font-bold uppercase text-[var(--ink)]">
-            SEEKIN Administration
+            SNEAKIN Administration
           </h1>
           <p className="text-xs text-[var(--muted-text)]">
             Protected by Supabase Auth, TOTP MFA (aal2), and Row Level Security.

@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 100 600 400" width="600" height="400">
+  <defs>
+    <radialGradient id="bg-sneakers-violet" cx="50%" cy="42%" r="65%">
+      <stop offset="0%" stop-color="#F8F5FF"/>
+      <stop offset="100%" stop-color="#EAE2FD"/>
+    </radialGradient>
+    <linearGradient id="pri-sneakers-violet" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#AA87F5"/>
+      <stop offset="55%" stop-color="#7D4CE0"/>
+      <stop offset="100%" stop-color="#4E29A3"/>
+    </linearGradient>
+    <linearGradient id="sole-sneakers-violet" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#D7D8DF"/>
+    </linearGradient>
+    <filter id="sh-sneakers-violet" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="18" stdDeviation="14" flood-color="#161616" flood-opacity="0.16"/>
+    </filter>
+  </defs>
+  <g transform="rotate(-11 300 305)" filter="url(#sh-sneakers-violet)">
+    <!-- Outsole tread -->
+    <path d="M84 366 C165 394, 365 398, 514 352 L520 368 C365 416, 165 412, 80 382 Z" fill="#4E29A3"/>
+    <!-- Sculpted midsole -->
+    <path d="M84 338 C165 362, 370 366, 516 322 L516 354 C370 398, 165 394, 84 366 Z" fill="url(#sole-sneakers-violet)"/>
+    <!-- Midsole air pod / kinetic stripe -->
+    <rect x="148" y="352" width="84" height="14" rx="7" fill="#161616"/>
+    <path d="M292 349 L448 334 L444 347 L292 360 Z" fill="#1EB2F8" opacity="0.9"/>
+    <!-- Main knit upper -->
+    <path d="M92 338 C100 245, 165 206, 232 232 C268 246, 326 202, 386 218 C452 235, 498 282, 514 324 C368 364, 166 362, 92 338 Z" fill="url(#pri-sneakers-violet)"/>
+    <!-- Heel stabilizer cage -->
+    <path d="M92 338 C98 272, 128 232, 174 222 L195 278 C168 308, 132 328, 92 338 Z" fill="#4E29A3" opacity="0.72"/>
+    <!-- Side kinetic swoosh / panel -->
+    <path d="M185 306 C260 286, 355 268, 456 276 C392 308, 286 324, 178 324 Z" fill="#161616" opacity="0.95"/>
+    <!-- Collar & tongue -->
+    <path d="M196 226 C225 248, 258 245, 294 214 L322 192 C336 208, 326 232, 285 256 C246 272, 210 264, 196 226 Z" fill="#4E29A3"/>
+    <!-- Laces -->
+    <g stroke="#FFFFFF" stroke-width="6.5" stroke-linecap="round">
+      <line x1="296" y1="224" x2="334" y2="212"/>
+      <line x1="316" y1="238" x2="354" y2="225"/>
+      <line x1="338" y1="252" x2="375" y2="239"/>
+      <line x1="362" y1="265" x2="396" y2="253"/>
+    </g>
+    <!-- Highlight sheen -->
+    <path d="M365 232 C425 245, 470 278, 488 308" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" opacity="0.32"/>
+  </g>
+</svg>

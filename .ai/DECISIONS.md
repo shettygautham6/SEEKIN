@@ -68,3 +68,22 @@ Append-only record. Supersede rather than silently overwrite prior decisions.
   4. **Zero Cost/Supplier Leakage:** Keep raw `variants` (`cost_paise`) and `inventory_balances` (`avg_cost_paise`) denied to `anon` and `customer`, serving public catalogue/search/PDP/cart data strictly via `SECURITY DEFINER` RPCs (`SET search_path = public, auth, extensions`).
   5. **Additive SQL Upgrade:** Ship standalone `database_phase2_storefront.sql` (`2.0.0-phase2`) for existing `1.0.0-phase1` Supabase projects and synchronize `database_setup.sql` for future fresh installs without re-running it on live data.
   6. **Dashboard Revenue Integrity:** Fix `DashboardPage.jsx` in `P2-06B` so `pending_payment`, unverified UPI, and demo records never inflate verified paid revenue.
+
+## ADR-009 — Phase 3 Staff Panel, Granular RBAC Overrides & Backend Security Hardening
+- **Date:** 2026-12-05
+- **Status:** Approved (Owner `continue` on Phase 3 Staff Panel prompt)
+- **Context:** Owner approved the Phase 3 repository & security audit (`P3-01`) extending SEEKIN with a dedicated Staff Panel (`/staff/*`), Admin Staff Management (`/admin/staff/*`), granular permissions + individual `allow`/`deny` overrides, operational task & support ticket workflows, and fixes for critical `FOR ALL` RLS, profile self-reactivation, and financial privilege leakage findings.
+- **Decision:**
+  1. **Three-Portal SPA Topology:** Extend existing SPA with `/staff/*` (`StaffLayout.jsx`, `StaffRoute.jsx`) and `/admin/staff/*` while preserving all `/` Customer Storefront and `/admin/*` Owner Admin routes.
+  2. **Secure Onboarding Without Browser `service_role`:** Owner generates invite/staff records in `/admin/staff/create` with SHA-256 hashed activation tokens (`/staff/activate`), paired with Supabase Dashboard Auth provisioning or an optional documented server-side Edge Function template (`PHASE_3_DATABASE_SETUP_GUIDE.md`); zero real emails sent in academic demo mode.
+  3. **Financial Segregation & Column Redaction:** Restrict `admin_verify_manual_payment` and `admin_record_refund` strictly to `finance:verify_payment` / `finance:refund` (owner-only by default), enforce unpaid-order dispatch block, mask customer PII without `customers:contact_read`, and hide `cost_paise`/`avg_cost_paise` without `catalogue:cost_read`.
+  4. **Customer Support Minimal Integration:** Add minimal support ticket submission in `/help` and `/account/orders/:id` reusing `support_tickets` / `support_ticket_messages` (with RLS-enforced separation between customer-visible replies and staff internal notes).
+
+## ADR-010 — Wholesale vs. Consumer Checkout Split, Pan-India PIN Fallback & Phase 3 Schema Alignment
+- **Date:** 2026-12-06
+- **Status:** Implemented (`wholesale_checkout_and_address_fix.sql` & `phase_3_staff_panel_upgrade.sql` pending confirmed live SQL run)
+- **Context:** Owner requested (1) removing all `Primary: Demo Residency` seeded addresses, (2) a separate Business Wholesale checkout (`/b2b/checkout`) with a 20-unit minimum while keeping Consumer `/checkout` clean of GST/GSTIN/MOQ UI, (3) always-editable manual address fields + pan-India 6-digit PIN serviceability (`576212`), and (4) fixing Phase 3 SQL column mismatches uncovered against live `database_setup.sql`.
+- **Decision:**
+  1. Keep `/checkout` strictly consumer (`retail` mode) and `/b2b/checkout` strictly wholesale (`wholesale` mode, min 20 total units, max 500/variant). Filter `Demo Residency` addresses in both client helpers and SQL purge script.
+  2. Default any valid 6-digit Indian PIN (`^[1-9][0-9]{5}$`) not explicitly blocked in `serviceable_pincodes` to pan-India serviceable, falling back to customer-entered state/`origin_state` for `place_of_supply_state`.
+  3. Add missing `profiles.avatar_url` and `roles.is_active` additively in `phase_3_staff_panel_upgrade.sql`, align SQL queries to existing `inventory_balances.low_stock_threshold`, `customers.status`, `purchases.notes`, and `inventory_movements.movement_type`, expand `notifications.category` check, and guard all `CREATE POLICY` statements with `DROP POLICY IF EXISTS` for safe re-runs.

@@ -86,12 +86,11 @@ export async function ensureCustomerAccount() {
 export async function fetchMyCustomerProfile(userId) {
   const sb = requireClient();
   await ensureCustomerAccount();
-  const [profile, customer, b2b] = await Promise.all([
+  const [profile, customer] = await Promise.all([
     runQuery(sb.from("profiles").select("*").eq("id", userId).single()),
     runQuery(sb.from("customers").select("*").eq("profile_id", userId).single()),
-    runQuery(sb.from("business_accounts").select("*").maybeSingle()),
   ]);
-  return { profile, customer, b2b };
+  return { profile, customer };
 }
 
 export async function updateMyCustomerProfile({ userId, customerId, fullName, phone, marketingConsent, preferredTheme, preferredLocale }) {

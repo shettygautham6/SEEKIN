@@ -28,7 +28,6 @@ export function PricingPage() {
     effective_from: "2026-12-01",
     effective_to: "",
   });
-  const [tierForm, setTierForm] = useState({ product_id: "", min_qty: 5, discount_percent: 10 });
   const [promoForm, setPromoForm] = useState({
     code: "",
     name: "",
@@ -48,14 +47,12 @@ export function PricingPage() {
     queryKey: ["admin-pricing"],
     queryFn: async () => {
       const sb = requireClient();
-      const [taxClasses, taxRates, tiers, promotions, products] = await Promise.all([
+      const [taxClasses, taxRates, promotions] = await Promise.all([
         runQuery(sb.from("tax_classes").select("*").order("code")),
         runQuery(sb.from("tax_rates").select("*, tax_classes(code)").order("effective_from", { ascending: false })),
-        runQuery(sb.from("price_tiers").select("*, products(title)").order("min_qty")),
         runQuery(sb.from("promotions").select("*").order("created_at", { ascending: false })),
-        runQuery(sb.from("products").select("id, title").order("title")),
       ]);
-      return { taxClasses, taxRates, tiers, promotions, products };
+      return { taxClasses, taxRates, promotions };
     },
   });
 
@@ -77,24 +74,6 @@ export function PricingPage() {
     onSuccess: () => {
       setOpError("");
       setTaxForm({ ...taxForm, description: "" });
-      qc.invalidateQueries({ queryKey: ["admin-pricing"] });
-    },
-    onError: (err) => setOpError(err.message),
-  });
-
-  const addTierMutation = useMutation({
-    mutationFn: async (values) => {
-      const sb = requireClient();
-      return runQuery(
-        sb.from("price_tiers").insert({
-          product_id: values.product_id,
-          min_qty: Number(values.min_qty),
-          discount_bps: Math.round(Number(values.discount_percent) * 100),
-        })
-      );
-    },
-    onSuccess: () => {
-      setOpError("");
       qc.invalidateQueries({ queryKey: ["admin-pricing"] });
     },
     onError: (err) => setOpError(err.message),
@@ -125,7 +104,7 @@ export function PricingPage() {
   if (pricingQuery.isLoading) return <p className="text-sm text-[var(--muted-text)]">Loading pricing & tax rules...</p>;
   if (pricingQuery.isError) return <ErrorState message={pricingQuery.error.message} onRetry={pricingQuery.refetch} />;
 
-  const { taxClasses, taxRates, tiers, promotions, products } = pricingQuery.data;
+  const { taxClasses, taxRates, promotions } = pricingQuery.data;
 
   const gstSample = calculateGstBreakdown({
     lineTotalPaise: inrToPaise(Number(calcAmount) || 0),
@@ -138,8 +117,8 @@ export function PricingPage() {
     <div className="space-y-6">
       <PageHeader
         breadcrumb="Module E • Pricing, Tax & Promotions"
-        title="B2B Tiers, Effective HSN GST & Promotions"
-        description="Configure effective-dated HSN GST rules, non-overlapping B2B tiers, and promotional campaigns. Stacking remains disabled until configured."
+        title="Retail Pricing, GST & Promotions"
+        description="Configure effective-dated HSN GST rules and promotional campaigns. Stacking remains disabled until configured."
       />
 
       {opError ? <ErrorState message={opError} /> : null}
@@ -198,32 +177,6 @@ export function PricingPage() {
       </Card>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <Card title="B2B Quantity Price Tiers (Overlap-Protected)">
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              addTierMutation.mutate(tierForm);
-            }}
-            className="mb-4 grid grid-cols-1 sm:grid-cols-4 gap-2 items-end"
-          >
-            <Select label="Product" value={tierForm.product_id} onChange={(e) => setTierForm({ ...tierForm, product_id: e.target.value })}>
-              <option value="">Select...</option>
-              {products.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
-            </Select>
-            <Input label="Min Qty" type="number" min={2} value={tierForm.min_qty} onChange={(e) => setTierForm({ ...tierForm, min_qty: e.target.value })} />
-            <Input label="Discount %" type="number" value={tierForm.discount_percent} onChange={(e) => setTierForm({ ...tierForm, discount_percent: e.target.value })} />
-            <Button type="submit" disabled={!auth.can("pricing:write")}>Add Tier</Button>
-          </form>
-          <ul className="divide-y divide-[var(--subtle-border)] text-sm">
-            {tiers.map((t) => (
-              <li key={t.id} className="py-2 flex justify-between">
-                <span>{t.products?.title} (MOQ {t.min_qty}+)</span>
-                <Badge tone="success">{(t.discount_bps / 100).toFixed(1)}% off</Badge>
-              </li>
-            ))}
-          </ul>
-        </Card>
-
         <Card title="Promotions & Coupons">
           <form
             onSubmit={(e) => {

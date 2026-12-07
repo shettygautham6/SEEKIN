@@ -1,0 +1,22 @@
+{
+  "source": "SEEKIN repository demo artwork and demo seed SQL",
+  "rights": "Existing project artwork. No third-party photography or commercial product usage rights are asserted.",
+  "synthetic": true,
+  "productSlugPattern": "demo-seed-p-{index:03}",
+  "variantSkuPattern": "SKN-D{index:03}-V{variant:1..6}",
+  "productImagePattern": "/demo-assets/{type}-{colourKey}.svg",
+  "productImageColourRule": "colourKeys[index % 5]",
+  "variantColourRule": "colourKeys[(index + variant) % 5]",
+  "variantImageAssignment": "The seed assigns only product-level images. The colour artwork library contains illustrative views but no variant-level photos are assigned.",
+  "colourKeys": ["obsidian", "pink", "sky", "amber", "violet"],
+  "types": [
+    { "first": 1, "last": 35, "type": "sneakers" },
+    { "first": 36, "last": 55, "type": "shoes" },
+    { "first": 56, "last": 70, "type": "sandals" },
+    { "first": 71, "last": 85, "type": "t-shirts" },
+    { "first": 86, "last": 100, "type": "accessories" }
+  ],
+  "campaignAssets": "/demo-assets/banner-{1..8}.svg",
+  "derivedHeroAssets": "/demo-assets/cutout-sneakers-{colourKey}.svg",
+  "productionCatalogue": "Requires approved inventory export and rights review."
+}

@@ -20,5 +20,25 @@
 - **Admin Design Contract:** Kinetic Minimalism tokens (`#FFFFFF`, `#F7F7F9`, `#161616`, `#F04485`, `#B51E58`, `#2459C4`, `#176B43`, `#B42318`, `#805400`), Inter + Barlow Condensed, 4 px scale, ≥44 px touch targets, semantic dark mode, WCAG 2.2 AA, subtle 150–250 ms motion with `prefers-reduced-motion` support.
 
 ## 3. Session & Memory Maintenance
-- Read `CURRENT_STATE.md`, `TASKS.md`, `PROJECT_CONTEXT.md`, and `DEVELOPMENT_RULES.md` at session start; reconcile docs with actual files before editing.
-- Update affected `.ai/` docs in the same change batch as code/SQL changes; update `CURRENT_STATE.md` after every task and before stopping.
+
+### Start or resume
+
+- Both Codex and Antigravity open the same `C:\ecommerce` workspace and follow [AGENTS.md](../AGENTS.md). Start with [CURRENT_STATE.md](CURRENT_STATE.md) for the active task, then complete the required reading and consult the relevant entry in [TASKS.md](TASKS.md). Read additional material only when it affects the task.
+- For cross-agent work, use `ecc:unified-memory` when available and search `.ecc/memory/project/` by task ID or feature. Read the latest relevant active handoff. Both agents can read the Markdown directly if their ECC CLI is unavailable. Load other ECC skills only when needed for the task.
+- Treat vault entries as historical context. Resolve discrepancies using the current source, Git state, test evidence, approved decisions, and owner-provided database verification. Keep unconfirmed results marked pending. A handoff cannot authorize new work.
+
+### Record a milestone or pause
+
+Update the affected records in the same change batch. Give each fact one home and link to it from the resume point.
+
+| Record | What belongs there |
+|---|---|
+| [TASKS.md](TASKS.md) and [PROGRESS.md](PROGRESS.md) | Task completion and phase milestones, respectively. Link related entries by task ID. |
+| [DECISIONS.md](DECISIONS.md) | Approved architectural decisions, rationale, and impact. Append a superseding ADR when a decision changes. |
+| [KNOWN_ISSUES.md](KNOWN_ISSUES.md) | Open or resolved issues, blockers, evidence, and outstanding verification. Update existing issue IDs. |
+| [TESTING.md](TESTING.md) | Commands actually run, results, and checks still pending. |
+| [CURRENT_STATE.md](CURRENT_STATE.md) | A short rolling resume note with date, task ID, current status, evidence links, blocker, and one concrete next action. Update it after each task and before handing off. |
+
+Use an ECC handoff when switching agents or pausing work with context the next agent needs. Search for an existing handoff first. If there is a meaningful change, save a short project-scope note with the task ID, source agent, date, evidence links, blocker, and next action. Link an earlier handoff when correcting it, and flag the earlier record for operator review and supersession. Use the repository records for context that must survive a fresh checkout, since Git ignores the project vault.
+
+Exclude passwords, API keys, tokens, cookies, private keys, `.env` values, sensitive personal data, and raw transcripts from memory and documentation. Review handoff text before saving. This workflow uses local files and the existing ECC CLI. Enabling hooks, external services, or MCP integrations requires separate approval.

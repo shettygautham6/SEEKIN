@@ -1,5 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 
+const fixtures = process.env.SEEKIN_E2E_FIXTURES === "1";
+const baseURL = fixtures ? "http://localhost:5174" : "http://localhost:5173";
+
 export default defineConfig({
   testDir: "./tests/e2e",
   fullyParallel: true,
@@ -7,7 +10,7 @@ export default defineConfig({
   retries: process.env.CI ? 2 : 0,
   reporter: "list",
   use: {
-    baseURL: "http://localhost:5173",
+    baseURL,
     trace: "on-first-retry",
   },
   projects: [

@@ -1,5 +1,15 @@
 # TASKS.md — SEEKIN Phase 1 Admin Panel & Database Backlog
 
+## Autonomous website completion
+
+| Task | Status | Evidence or dependency |
+|---|---|---|
+| Featured catalogue, homepage, navigation and shared image fallback | DONE locally | Existing data contracts, scoped motion and local UI regression suite. |
+| Media replacement | PARTIAL | Demo asset manifest and transparent cut-outs complete. Obtain an authorized production asset inventory for SKU and colourway review. |
+| Order support entry | DONE locally | Text order reference and corrected session handling. Structured order linking awaits separate SQL review. |
+| Admin banners and public content editing | IMPLEMENTED | Existing tables and policies. Authenticated Admin testing pending. |
+| Staff receiving | PARTIAL | Explicit warehouse selection locally. Scoped receiving and permission workflows still need a server contract and isolated QA. |
+
 Statuses: `TODO` | `IN_PROGRESS` | `BLOCKED` | `DONE` | `DEFERRED`  
 Rule: Never mark connected tasks `DONE` until `database_setup.sql` is executed and connected functionality is verified.
 
@@ -31,3 +41,14 @@ Rule: Never mark connected tasks `DONE` until `database_setup.sql` is executed a
 | `P2-06B` | Manual Razorpay UPI proof submission (demo mode), Admin verification queue, reconciliation UI & revenue fix | `P2-06` | Non-payable demo placeholder (no real QR/link), replay UTR block, MFA `aal2` queue, `DashboardPage` pending-payment fix. | `PARTIAL` | Implemented `ManualUpiPanel`, Admin Manual UPI Queue & Reconciliation tabs, `DashboardPage` pending-payment GMV fix + `dist/` guard (`0` QR/link leaks); interactive verification `NOT TESTED` |
 | `P2-07` | Order history/tracking, scoped guest lookup, DEMO invoices, self-cancel/7-day returns & reviews | `P2-06` | Scoped order/DEMO invoice reads, token-verified guest lookup, moderated pending reviews. | `PARTIAL` | Live browser verified `/offers`, `/track-order`, `/help`; authenticated order history/return/review mutations `NOT TESTED` live |
 | `P2-08` | Responsive (`320`–`1920`, 200%), axe WCAG 2.2 AA, RLS/replay security tests, Admin regression & Completion Report | `P2-06B`, `P2-07` | Unit + RLS + E2E/a11y + Admin regression pass; `PHASE_2_COMPLETION_REPORT.md`. | `PARTIAL` | `pnpm lint` (`0`), `pnpm test` (`12/12`), `pnpm build` (`716ms`) pass & `PHASE_2_COMPLETION_REPORT.md` written; `pnpm test:e2e` blocked on missing Chromium binary & mobile 375/320 re-check blocked on browser 429 |
+
+## Phase 3 — Staff Panel & Management System (`P3-01`–`P3-15`)
+| ID | Title | Deps | Acceptance Criteria | Status | Evidence / Notes |
+|---|---|---|---|---|---|
+| `P3-01` | Repository audit, RLS security assessment & plan | Phase 2 | Full code/SQL/doc inspection, `SEC-01`..`SEC-05` audit & owner approval gate. | `DONE` | Owner replied `continue` (`2026-12-05`) |
+| `P3-02` | Staff architecture, `PHASE_3_ROLE_PERMISSION_MATRIX.md` & `PHASE_3_SECURITY_AUDIT.md` | `P3-01` | Effective RBAC evaluation order, `allow`/`deny`/`inherit` matrix, financial separation. | `DONE` | Docs + `tests/unit/staff.test.js` (`3/3` pass) |
+| `P3-03` | Consolidated `phase_3_staff_panel_upgrade.sql` & `PHASE_3_DATABASE_SETUP_GUIDE.md` | `P3-02` | Phase 3 schema and backfill verification | `DONE` | Owner-provided Blocks A and B confirm `3.0.0-phase3`, 56 permissions, and no missing eligible staff profiles. |
+| `P3-03` access hardening | Apply and verify `phase_3_access_hardening.sql` | `P3-03` | Owner-only direct inventory and finance access, scoped proof reads, authenticated QA | `BLOCKED` | Manual execution conditionally approved. Awaiting confirmation of recoverable backup and rollback captures. Staging unavailable. |
+| `P3-03` Step 1 | Inventory, finance RPC, and proof access hardening | `P3-02` | Prepare the additive access migration, inspect owner and staff access paths, and record local checks. | `DONE` | `phase_3_access_hardening.sql` prepared. Local results in `TESTING.md`. Step 2 approval, owner SQL execution, and authenticated QA remain under `P3-03`. |
+| `P3-04`–`P3-13` | Staff auth/MFA/activation, Admin Staff Centre (`/admin/staff/*`) & `/staff/*` operational modules | `P3-03` | Dedicated UI/routes, task Kanban, support tickets, shipments, returns, reports, `/help` form. | `PARTIAL` | Code complete & builds cleanly; authenticated live-DB E2E pending `P3-03` SQL run |
+| `P3-14`–`P3-15` | Lint/unit/build/E2E+axe verification, `.ai/` sync & `PHASE_3_COMPLETION_REPORT.md` | `P3-04`–`P3-13` | `pnpm lint`, `pnpm test`, `pnpm build`, `pnpm test:e2e`, and handoff reports. | `DONE` | `pnpm lint` (`0`), `pnpm test` (`25/25`), `pnpm build` (`780ms`), `pnpm test:e2e` (`12/12`) pass |

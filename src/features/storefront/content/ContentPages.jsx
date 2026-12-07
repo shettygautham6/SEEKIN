@@ -1,8 +1,12 @@
-import { Link, useParams } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
-import { Badge, Card, EmptyState, ErrorState } from "../../../components/ui/Primitives.jsx";
+import { useState } from "react";
+import { Link, useLocation, useParams } from "react-router-dom";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { Badge, Button, Card, EmptyState, ErrorState, Input, Select } from "../../../components/ui/Primitives.jsx";
 import { formatInrFromPaise } from "../../../lib/money.js";
 import { fetchHomePayload, fetchPublicOffers } from "../../../services/storefrontApi.js";
+import { createStorefrontSupportTicket } from "../../../services/staffApi.js";
+import { TICKET_CATEGORIES } from "../../../lib/staffHelpers.js";
+import { useAuth } from "../../../app/AuthContext.jsx";
 
 export function OffersPage() {
   const offersQuery = useQuery({
@@ -66,7 +70,7 @@ export function PolicyPage({ sectionKey }) {
   return (
     <div className="mx-auto max-w-3xl px-4 py-12 space-y-6">
       {!doc ? (
-        <EmptyState title="Content section not published" description="Enable and publish this section inside Admin Settings." />
+        <EmptyState title="This information is currently unavailable" description="Contact customer support if you need help with an order or store policy." />
       ) : (
         <Card>
           <Badge tone="neutral">Admin-Managed Policy</Badge>
@@ -81,8 +85,29 @@ export function PolicyPage({ sectionKey }) {
 }
 
 export function HelpPage() {
+  const { session, loading } = useAuth();
+  const location = useLocation();
   const homeQuery = useQuery({ queryKey: ["storefront-home"], queryFn: fetchHomePayload });
   const sections = homeQuery.data?.content_sections || [];
+  const [subject, setSubject] = useState(() => {
+    const reference = location.state?.orderReference;
+    return typeof reference === "string" && /^[a-z0-9-]{1,60}$/i.test(reference) ? `Help with order ${reference}` : "";
+  });
+  const [category, setCategory] = useState("general_enquiry");
+  const [description, setDescription] = useState("");
+  const [ticketRef, setTicketRef] = useState("");
+  const [ticketErr, setTicketErr] = useState("");
+
+  const ticketMut = useMutation({
+    mutationFn: () => createStorefrontSupportTicket({ subject, category, description }),
+    onSuccess: (res) => {
+      setTicketErr("");
+      setTicketRef(res?.ticket_ref || "Created");
+      setSubject("");
+      setDescription("");
+    },
+    onError: (e) => setTicketErr(e.message),
+  });
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-12 space-y-6">
@@ -100,6 +125,37 @@ export function HelpPage() {
           </Card>
         ))}
       </div>
+
+      <Card title="Need Help? Submit a Support Request">
+        {loading ? <p role="status">Checking your session…</p> : !session ? (
+          <p className="text-xs text-[var(--muted-text)]">
+            Please <Link to="/login" className="font-semibold underline text-[var(--ink)]">sign in to your customer account</Link> to submit an enquiry to our support team.
+          </p>
+        ) : (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              ticketMut.mutate();
+            }}
+            className="space-y-3"
+          >
+            {ticketErr ? <ErrorState message={ticketErr} /> : null}
+            {ticketRef ? (
+              <p className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-[var(--success)]">
+                Support ticket <strong>{ticketRef}</strong> submitted. Our team will respond shortly.
+              </p>
+            ) : null}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <Input id="hp-sub" label="Subject" required value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="Order or product question" />
+              <Select id="hp-cat" label="Category" value={category} onChange={(e) => setCategory(e.target.value)}>
+                {TICKET_CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+              </Select>
+            </div>
+            <Input id="hp-desc" label="How can we help?" required value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Include any relevant details" />
+            <Button type="submit" disabled={ticketMut.isPending}>{ticketMut.isPending ? "Submitting..." : "Submit Support Request"}</Button>
+          </form>
+        )}
+      </Card>
     </div>
   );
 }

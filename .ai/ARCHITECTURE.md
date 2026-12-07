@@ -1,10 +1,10 @@
 # ARCHITECTURE.md — SEEKIN Phase 1 & Phase 2 Technical Architecture
 
-**Status:** React + Vite + JavaScript (JS/JSX) + Tailwind CSS + Supabase (`ADR-005`, extended for Phase 2 Storefront + Manual Razorpay UPI in `ADR-008`).
+**Status:** React + Vite + JavaScript (JS/JSX) + Tailwind CSS + Supabase (`ADR-005`, extended for Phase 2 Storefront in `ADR-008` and Phase 3 Staff Panel in `ADR-009`).
 
-## 1. System Topology (Storefront + Admin SPA + Supabase Backend)
-- **Frontend:** Single Vite SPA hosting the public/customer Storefront (`/`, `/shop`, `/product/:slug`, `/cart`, `/checkout`, `/account/*`) and Admin Panel (`/admin/*`, `/admin/login`, `/admin/mfa`) using React, React Router (`react-router-dom`), TanStack Query (`@tanstack/react-query`), React Hook Form + Zod, Lucide icons (`lucide-react`), Recharts, TanStack Table (`@tanstack/react-table`), Tailwind CSS (`src/styles/tokens.css` + `src/styles/globals.css`).
-- **Backend / Database:** Supabase Managed PostgreSQL + Auth + Storage (`product-media`, `private-documents`), provisioned cleanly via fresh baseline `database_setup.sql` or Phase 2 upgrade `database_phase2_storefront.sql` (`2.0.0-phase2`).
+## 1. System Topology (Storefront + Admin + Staff SPA + Supabase Backend)
+- **Frontend:** Single Vite SPA hosting three distinct experiences: Customer Storefront (`/`), Owner Admin Panel (`/admin/*`, `/admin/staff/*`), and Staff Operations Panel (`/staff/*`, `/staff/login`, `/staff/activate`, `/staff/mfa`) using React, React Router (`react-router-dom`), TanStack Query (`@tanstack/react-query`), React Hook Form + Zod, Lucide icons (`lucide-react`), Recharts, TanStack Table (`@tanstack/react-table`), Tailwind CSS (`src/styles/tokens.css` + `src/styles/globals.css`).
+- **Backend / Database:** Supabase Managed PostgreSQL + Auth + Storage (`product-media`, `private-documents`), upgraded via `database_phase2_storefront.sql`, `checkout_settings_fix.sql`, `wholesale_checkout_and_address_fix.sql`, and `phase_3_staff_panel_upgrade.sql` (`3.0.0-phase3`).
 - **Testing:** Vitest + Playwright & `@axe-core/playwright`.
 
 ## 2. Directory Layout

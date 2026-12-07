@@ -175,7 +175,7 @@ export function EmptyState({ title, description, action }) {
   );
 }
 
-export function Modal({ open, onClose, title, children, maxWidth = "max-w-2xl" }) {
+export function Modal({ open, onClose, title, children, footer, maxWidth = "max-w-2xl" }) {
   const closeRef = useRef(null);
   const openerRef = useRef(null);
 
@@ -215,7 +215,8 @@ export function Modal({ open, onClose, title, children, maxWidth = "max-w-2xl" }
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
-        <div className="overflow-y-auto p-5">{children}</div>
+        <div className="min-h-0 overflow-y-auto p-5">{children}</div>
+        {footer && <div className="shrink-0 border-t border-[var(--subtle-border)] px-5 py-3">{footer}</div>}
       </div>
     </div>
   );

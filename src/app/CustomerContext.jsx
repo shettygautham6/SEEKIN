@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "./AuthContext.jsx";
 import { resolveVariants, syncServerCart, syncServerWishlist } from "../services/storefrontApi.js";
-import { mergeCartLines, WHOLESALE_MAX_LINE_QTY } from "../lib/storefrontHelpers.js";
+import { mergeCartLines, RETAIL_MAX_LINE_QTY } from "../lib/storefrontHelpers.js";
 
 const CART_KEY = "seekin_guest_cart_v1";
 const WISHLIST_KEY = "seekin_guest_wishlist_v1";
@@ -123,8 +123,10 @@ export function CustomerProvider({ children }) {
   );
 
   const addToBag = useCallback(
-    async (variantId, qty = 1, availableQty = 50, openDrawer = true, maxCap = WHOLESALE_MAX_LINE_QTY) => {
-      if (!variantId) return false;
+    async (variantId, qty = 1, availableQty = RETAIL_MAX_LINE_QTY, openDrawer = true, maxCap = RETAIL_MAX_LINE_QTY) => {
+      if (!variantId || !Number.isInteger(qty) || qty <= 0) return false;
+      const previousQty = cartLines.find((line) => line.variant_id === variantId)?.qty ?? 0;
+      if (previousQty >= Math.min(availableQty, maxCap)) return false;
       const merged = mergeCartLines(cartLines, [{ variant_id: variantId, qty }], { [variantId]: availableQty }, maxCap);
       await commitCart(merged);
       setAnnouncement(`Updated bag (${merged.reduce((a, b) => a + b.qty, 0)} items)`);
@@ -135,7 +137,7 @@ export function CustomerProvider({ children }) {
   );
 
   const updateBagQty = useCallback(
-    async (variantId, qty, availableQty = 50, maxCap = WHOLESALE_MAX_LINE_QTY) => {
+    async (variantId, qty, availableQty = RETAIL_MAX_LINE_QTY, maxCap = RETAIL_MAX_LINE_QTY) => {
       const next =
         qty <= 0
           ? cartLines.filter((c) => c.variant_id !== variantId)

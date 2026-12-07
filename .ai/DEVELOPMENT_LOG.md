@@ -96,3 +96,10 @@ Append-only log. Record real executed actions, paths, commands, and results only
   - Created `wholesale_checkout_and_address_fix.sql` and synchronized `database_phase2_storefront.sql` and `database_setup.sql` (`storefront_quote_checkout`, `storefront_place_order`, `storefront_get_product_detail`, `storefront_sync_cart`, `cart_items` qty check).
   - Fixed missing `Link` import in `CatalogueBrowsePage.jsx` caught by Playwright E2E.
 - **Verified:** `pnpm lint` (0 errors), `pnpm test` (22/22 passed), `pnpm build` (786ms), `pnpm test:e2e` (10/10 passed in 10.0s across `desktop-chrome` & `mobile-320`).
+
+## 2026-12-05T12:18:00+05:30 — Phase 3 Staff Panel, Owner Staff Governance & RLS Hardening
+- **Completed:**
+  - Authored `PHASE_3_ROLE_PERMISSION_MATRIX.md`, `PHASE_3_SECURITY_AUDIT.md`, `PHASE_3_DATABASE_SETUP_GUIDE.md`, `PHASE_3_COMPLETION_REPORT.md`, and `ADR-009` in `.ai/DECISIONS.md`.
+  - Generated `phase_3_staff_panel_upgrade.sql` (`3.0.0-phase3`): 10 additive tables, 35 granular permissions, `profiles` column update guard, replacement of `*_admin_all` `FOR ALL` RLS policies with explicit `SELECT`/`INSERT`/`UPDATE`/`DELETE` policies, financial segregation (`finance:verify_payment`, `finance:refund`), and 30+ `SECURITY DEFINER` RPCs.
+  - Built `/staff/*` portal (`StaffLayout`, `StaffRoute`, `StaffAuthPages`, `StaffDashboardPage`, `StaffOrdersPages`, `StaffCataloguePages`, `StaffInventoryPages`, `StaffCustomersPages`, `StaffSupportPages`, `StaffShipmentsReturnsPages`, `StaffTasksNotificationsPages`, `StaffProfileActivityReportsPages`), `/admin/staff/*` (`AdminStaffPages`), and `/help` customer support form.
+  - Verified `pnpm lint` (`0`), `pnpm test` (`25/25`), `pnpm build` (`780ms`), `pnpm test:e2e` (`12/12` in `14.7s`).

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { NavLink, Outlet } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
   LayoutDashboard,
@@ -8,9 +8,9 @@ import {
   Tag,
   ShoppingBag,
   Users,
-  Store,
   Settings,
   ShieldCheck,
+  UserCog,
   Bell,
   Menu,
   X,
@@ -33,13 +33,14 @@ const NAV_ITEMS = [
   { to: "/admin/pricing", label: "Pricing, GST & Promos", icon: Tag, perm: "pricing:read" },
   { to: "/admin/orders", label: "Orders, Returns & Invoices", icon: ShoppingBag, perm: "orders:read" },
   { to: "/admin/customers", label: "Customers & Reviews", icon: Users, perm: "customers:read" },
-  { to: "/admin/marketplace", label: "Marketplace Sellers", icon: Store, perm: "sellers:read" },
   { to: "/admin/settings", label: "Content, Shipping & Settings", icon: Settings, perm: "settings:read" },
-  { to: "/admin/governance", label: "Staff & Governance", icon: ShieldCheck, perm: "governance:manage" },
+  { to: "/admin/staff", label: "Staff Management", icon: UserCog, perm: "staff:manage" },
+  { to: "/admin/governance", label: "Roles & Governance", icon: ShieldCheck, perm: "governance:manage" },
 ];
 
 export function AdminLayout() {
   const auth = useAuth();
+  const { pathname } = useLocation();
   const [theme, setTheme] = useState(() => getStoredTheme());
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -71,6 +72,10 @@ export function AdminLayout() {
   const unconfiguredSettings = settingsRows.filter((s) => !s.is_configured);
 
   const visibleNav = NAV_ITEMS.filter((item) => auth.can(item.perm) || auth.isOwner);
+  const modulePath = pathname.replace(/\/+$/, "");
+  const activeModule = NAV_ITEMS.find((item) => modulePath === item.to ||
+    (item.to !== "/admin" && modulePath.startsWith(`${item.to}/`)));
+  const canOpenModule = !activeModule || auth.can(activeModule.perm);
 
   const navContent = (
     <nav aria-label="Admin navigation" className="flex flex-col gap-1 p-3">
@@ -161,7 +166,7 @@ export function AdminLayout() {
               <Menu className="h-5 w-5" />
             </button>
             <span className="text-xs font-semibold uppercase tracking-[0.06em] text-[var(--muted-text)]">
-              SEEKIN Owner Administration • DEMO Mode
+              SNEAKIN Owner Administration • DEMO Mode
             </span>
           </div>
 
@@ -220,7 +225,13 @@ export function AdminLayout() {
         ) : null}
 
         <main id="admin-main" className="flex-1 p-4 md:p-6 lg:p-8 max-w-[1440px] w-full mx-auto">
-          <Outlet />
+          {canOpenModule ? <Outlet /> : (
+            <section aria-labelledby="admin-module-denied" className="space-y-3 p-6">
+              <h1 id="admin-module-denied" className="font-display text-3xl font-bold">Admin module unavailable</h1>
+              <p>Your role does not have access to this module.</p>
+              <Link to="/staff/dashboard" className="inline-flex min-h-11 items-center underline">Open staff workspace</Link>
+            </section>
+          )}
         </main>
       </div>
     </div>

@@ -1,5 +1,7 @@
 # DATABASE_SCHEMA.md — SEEKIN Consolidated PostgreSQL / Supabase Schema
 
+**SNEAKIN scope update:** The application is single-retailer B2C. This file documents the inherited schema, including historical seller and wholesale structures. The submission changes no database schema. The locally disabled wholesale interfaces do not prove server-side enforcement. Preserve historical records and review the direct quote, order and permission contracts before production.
+
 **Schema Version:** `1.0.0-phase1` (executed on dev Supabase); Phase 2 upgrade `2.0.0-phase2` generated in `database_phase2_storefront.sql` (`EXECUTION PENDING`) & synchronized into fresh baseline `database_setup.sql`.  
 **Execution Status:** Phase 1 `database_setup.sql` + `demo_seed.sql` executed & verified (`102` demo products, `603` variants, `301` demo orders, `0` negative/mismatch); `database_phase2_storefront.sql` generated, awaiting manual SQL Editor execution (`P2-02` Gate).
 **Money Convention:** All monetary values stored as `BIGINT` integer paise (`1 INR = 100 paise`).  
@@ -118,3 +120,8 @@ erDiagram
   - `public.admin_confirm_store_settings(p_payload JSONB)` — Owner-only (`app_has_role('owner')`) + `settings:write` + MFA `aal2` gated RPC that validates via `app_validate_store_settings`, persists normalized JSON, marks confirmed `is_configured = TRUE`, and logs `store_settings_confirmed` to `audit_logs`.
   - Upgraded `storefront_quote_checkout`, `storefront_place_order`, `storefront_check_pincode`, and `storefront_get_home_payload` to emit granular missing-configuration diagnostics, enforce `is_gst_registered = FALSE` (0% GST, no fake GSTIN) vs `TRUE` (DB `tax_rates`), apply saved shipping fees/free-shipping thresholds/ETA windows, and intersect PIN + store-level payment method toggles.
 - **Synchronized Baselines:** Also repaired `$`-quote corruption in `database_setup.sql` Section 17B (`5,417` lines total) and synchronized `database_phase2_storefront.sql`.
+
+## 9. Phase 3 Staff Panel & Security Hardening (`phase_3_staff_panel_upgrade.sql` -> `3.0.0-phase3`, `EXECUTION PENDING`)
+- **Additive Tables (`10`):** `staff_profiles`, `staff_invitations`, `staff_permission_overrides`, `staff_location_assignments`, `staff_order_assignments`, `staff_tasks`, `staff_task_history`, `support_tickets`, `support_ticket_messages` (`is_internal_note` separated via RLS), `support_ticket_history`.
+- **Extended Columns:** `notifications` (`recipient_user_id`, `is_read`, `read_at`, `action_url`); `shipments` (`dispatched_at`, `delivered_at`, `estimated_delivery_date`, `assigned_to`).
+- **Hardening:** Dropped all `*_admin_all` `FOR ALL` policies in favor of separated `SELECT`/`INSERT`/`UPDATE`/`DELETE` policies; added `protect_profile_privileged_columns` trigger + column-level `UPDATE` restriction on `profiles`; segregated `finance:verify_payment` & `finance:refund` strictly to `owner`; added override-aware `app_has_permission()` evaluator (`deny` > `allow` > `role_permissions`).

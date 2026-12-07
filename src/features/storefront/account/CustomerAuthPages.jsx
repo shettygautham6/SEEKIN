@@ -142,7 +142,7 @@ export function CustomerRegisterPage() {
 
   return (
     <div className="mx-auto max-w-md px-4 py-12">
-      <Card title="Create SEEKIN Account" subtitle="Standard customer account registration (never assigns staff or admin roles).">
+      <Card title="Create SNEAKIN Account" subtitle="Standard customer account registration (never assigns staff or admin roles).">
         {error ? <div className="mb-4"><ErrorState message={error} /></div> : null}
         {success ? (
           <p className="mb-4 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs font-medium text-[var(--success)]">

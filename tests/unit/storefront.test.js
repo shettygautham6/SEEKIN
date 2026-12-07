@@ -36,7 +36,7 @@ describe("storefront variant matching & pricing helpers", () => {
   it("computes discount percent and safe demo image fallback", () => {
     expect(getDiscountPercent(500000, 399900)).toBe(20);
     expect(getDiscountPercent(200000, 200000)).toBe(0);
-    expect(resolveProductImage("", "t-shirts")).toBe("/demo-assets/t-shirts-obsidian.svg");
+    expect(resolveProductImage("")).toBe("");
     expect(resolveProductImage("/demo-assets/sneakers-pink.svg", "sneakers")).toBe("/demo-assets/sneakers-pink.svg");
   });
 });

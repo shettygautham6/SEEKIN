@@ -1,13 +1,16 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { Link } from "react-router-dom";
 import { Download } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Badge, Button, Card, ErrorState, PageHeader, Select } from "../../../components/ui/Primitives.jsx";
 import { requireClient, runQuery } from "../../../services/adminApi.js";
 import { formatInrFromPaise, paiseToInr } from "../../../lib/money.js";
 import { downloadSafeCsv } from "../../../lib/csv.js";
+import { useAuth } from "../../../app/AuthContext.jsx";
 
 export function DashboardPage() {
+  const auth = useAuth();
   const [rangeDays, setRangeDays] = useState("30");
 
   const dashQuery = useQuery({
@@ -96,7 +99,7 @@ export function DashboardPage() {
       lowStockCount,
       pendingOrdersCount,
       pendingReturnsCount,
-      bestsellers: Array.from(skuMap.values()).slice(0, 6),
+      bestsellers: Array.from(skuMap.values()).sort((a, b) => b.revenueInr - a.revenueInr || a.sku.localeCompare(b.sku)).slice(0, 6),
       paymentBreakdown: Array.from(payMap.values()),
     };
   }, [dashQuery.data]);
@@ -130,7 +133,7 @@ export function DashboardPage() {
         description="Timezone: Asia/Kolkata (IST). Cancelled orders excluded from GMV. Profit displays only when all sold items have cost snapshots."
         actions={
           <>
-            <Select id="dash-range" value={rangeDays} onChange={(e) => setRangeDays(e.target.value)}>
+            <Select id="dash-range" aria-label="Reporting period" value={rangeDays} onChange={(e) => setRangeDays(e.target.value)}>
               <option value="7">Last 7 Days</option>
               <option value="30">Last 30 Days</option>
               <option value="90">Last 90 Days</option>
@@ -185,10 +188,12 @@ export function DashboardPage() {
         <Card>
           <p className="text-xs font-semibold uppercase text-[var(--muted-text)]">Low Stock Alerts</p>
           <p className="mt-1 text-2xl font-bold">{metrics.lowStockCount}</p>
+          {auth.can("inventory:read") && <Link to="/admin/inventory" className="inline-flex min-h-11 items-center text-sm font-semibold underline">Review inventory</Link>}
         </Card>
         <Card>
           <p className="text-xs font-semibold uppercase text-[var(--muted-text)]">Pending Orders / Returns</p>
           <p className="mt-1 text-2xl font-bold">{metrics.pendingOrdersCount} / {metrics.pendingReturnsCount}</p>
+          {auth.can("orders:read") && <Link to="/admin/orders" className="inline-flex min-h-11 items-center text-sm font-semibold underline">Review orders</Link>}
         </Card>
         <Card>
           <p className="text-xs font-semibold uppercase text-[var(--muted-text)]">Traffic, Conversion & Abandoned Carts</p>

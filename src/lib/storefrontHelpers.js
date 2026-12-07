@@ -1,10 +1,7 @@
 import { getPublicMediaUrl } from "../services/adminApi.js";
 
-export function resolveProductImage(imagePath, productTypeSlug = "sneakers") {
-  if (imagePath) return getPublicMediaUrl(imagePath);
-  const allowed = new Set(["sneakers", "shoes", "sandals", "t-shirts", "accessories"]);
-  const slug = allowed.has(productTypeSlug) ? productTypeSlug : "sneakers";
-  return `/demo-assets/${slug}-obsidian.svg`;
+export function resolveProductImage(imagePath) {
+  return getPublicMediaUrl(imagePath);
 }
 
 export function normalizeUtr(raw) {

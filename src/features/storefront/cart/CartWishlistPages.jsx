@@ -3,7 +3,8 @@ import { useQuery } from "@tanstack/react-query";
 import { Minus, Plus, Trash2 } from "lucide-react";
 import { Badge, Button, Card, EmptyState } from "../../../components/ui/Primitives.jsx";
 import { formatInrFromPaise } from "../../../lib/money.js";
-import { resolveProductImage } from "../../../lib/storefrontHelpers.js";
+import { resolveProductImage, RETAIL_MAX_LINE_QTY } from "../../../lib/storefrontHelpers.js";
+import { CatalogueImage } from "../../../components/storefront/CatalogueImage.jsx";
 import { useCustomer } from "../../../app/CustomerContext.jsx";
 import { useAuth } from "../../../app/AuthContext.jsx";
 import { browseProducts, syncServerWishlist } from "../../../services/storefrontApi.js";
@@ -51,7 +52,7 @@ export function CartPage() {
                   className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 rounded-2xl border border-[var(--subtle-border)] bg-[var(--surface)] p-4"
                 >
                   <div className="flex items-center gap-4 min-w-0">
-                    <img
+                    <CatalogueImage
                       src={resolveProductImage(d.image_path)}
                       alt={d.product_title}
                       className="h-20 w-20 shrink-0 rounded-xl bg-[var(--soft-surface)] object-contain p-1"
@@ -86,7 +87,7 @@ export function CartPage() {
                       <button
                         type="button"
                         aria-label={`Increase quantity for ${d.product_title}`}
-                        disabled={line.qty >= maxStock}
+                        disabled={line.qty >= Math.min(maxStock, RETAIL_MAX_LINE_QTY)}
                         onClick={() => updateBagQty(line.variant_id, line.qty + 1, maxStock)}
                         className="inline-flex h-11 w-10 items-center justify-center disabled:opacity-40 cursor-pointer"
                       >
@@ -173,7 +174,7 @@ export function WishlistPage() {
               <div key={pid} className="rounded-2xl border border-[var(--subtle-border)] p-4 flex flex-col justify-between gap-3">
                 <Link to={`/product/${item.slug}`} className="space-y-3">
                   <div className="aspect-[4/5] rounded-xl bg-[var(--soft-surface)] p-3 flex items-center justify-center">
-                    <img
+                    <CatalogueImage
                       src={resolveProductImage(item.image_path)}
                       alt={item.title}
                       className="h-full w-full object-contain"

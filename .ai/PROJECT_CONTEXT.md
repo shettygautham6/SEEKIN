@@ -1,7 +1,7 @@
 # PROJECT_CONTEXT.md — SEEKIN
 
-**Last updated:** 2026-12-04T14:38:00+05:30  
-**Current Mandate:** SEEKIN — Phase 2 Customer Website & Manual Razorpay Payment (`ADR-008`, supersedes Phase 1 storefront deferral).
+**Last updated:** 2026-12-05T12:52:00+05:30  
+**Current Mandate:** SEEKIN — Phase 3 Staff Panel & Management System (`ADR-009`, extending Phase 1 Admin + Phase 2 Customer Storefront).
 
 ## 1. Verified Reference Inventory (`ref/` — Read-Only)
 | Path | Size / Dimensions | Version | Coverage & Notes |

@@ -114,21 +114,10 @@ export function ProfilePage() {
   if (profileQuery.isLoading) return <p className="text-sm text-[var(--muted-text)]">Loading profile...</p>;
   if (profileQuery.isError) return <ErrorState message={profileQuery.error.message} onRetry={profileQuery.refetch} />;
 
-  const { customer, b2b } = profileQuery.data;
-
   return (
-    <Card title="Profile & Preferences" subtitle="Customer personal settings and wholesale account status.">
+    <Card title="Profile & Preferences" subtitle="Manage your personal settings.">
       {errMsg ? <div className="mb-4"><ErrorState message={errMsg} /></div> : null}
       {savedMsg ? <p className="mb-4 text-xs font-semibold text-[var(--success)]">{savedMsg}</p> : null}
-
-      <div className="mb-5 flex flex-wrap gap-2">
-        <Badge tone="neutral">Account: {customer?.customer_type}</Badge>
-        {b2b ? (
-          <Badge tone={b2b.verification_status === "approved" ? "success" : "warning"}>
-            B2B {b2b.company_name}: {b2b.verification_status}
-          </Badge>
-        ) : null}
-      </div>
 
       <form
         onSubmit={(e) => {

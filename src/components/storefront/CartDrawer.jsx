@@ -3,7 +3,8 @@ import { Minus, Plus, ShoppingBag, Trash2, X } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "../ui/Primitives.jsx";
 import { formatInrFromPaise } from "../../lib/money.js";
-import { resolveProductImage } from "../../lib/storefrontHelpers.js";
+import { resolveProductImage, RETAIL_MAX_LINE_QTY } from "../../lib/storefrontHelpers.js";
+import { CatalogueImage } from "./CatalogueImage.jsx";
 import { useCustomer } from "../../app/CustomerContext.jsx";
 import { useLocale } from "../../lib/i18n.js";
 
@@ -79,13 +80,13 @@ export function CartDrawer() {
               const d = line.detail;
               if (!d) return null;
               const imgSrc = resolveProductImage(d.image_path);
-              const maxStock = Math.max(1, d.available_qty || 0);
+              const maxStock = Math.min(RETAIL_MAX_LINE_QTY, Math.max(1, d.available_qty || 0));
               return (
                 <div
                   key={line.variant_id}
                   className="flex gap-3 rounded-xl border border-[var(--subtle-border)] p-3"
                 >
-                  <img
+                  <CatalogueImage
                     src={imgSrc}
                     alt={d.product_title}
                     className="h-20 w-20 shrink-0 rounded-lg bg-[var(--soft-surface)] object-contain p-1"

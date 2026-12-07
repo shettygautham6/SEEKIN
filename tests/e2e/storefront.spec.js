@@ -1,9 +1,14 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { installCatalogueFixture } from "./catalogue-fixture.js";
+
+test.beforeEach(async ({ page }) => {
+  if (process.env.SEEKIN_E2E_FIXTURES === "1") await installCatalogueFixture(page);
+});
 
 test("storefront home renders with zero horizontal overflow, passes axe-core, and excludes live merchant QR/link", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("link", { name: /SEEKIN Home/i })).toBeVisible();
+  await expect(page.getByRole("link", { name: /SNEAKIN Home/i })).toBeVisible();
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible({ timeout: 10000 });
 
   const html = await page.content();
@@ -88,37 +93,88 @@ test("browse -> product detail -> variant select -> add to bag works if seeded R
   await page.getByRole("button", { name: /Cancel/i }).click();
 });
 
-test("wholesale /b2b/checkout enforces minimum 20 units and exposes business GSTIN fields", async ({ page }) => {
-  await page.goto("/b2b");
-  await expect(page.getByRole("link", { name: /Open Business Checkout/i })).toBeVisible({ timeout: 10000 });
-  await expect(page.getByText(/minimum 20 total units/i)).toBeVisible();
+test("legacy wholesale entry points redirect to retail and old deep links cannot enable bulk checkout", async ({ page }) => {
+  for (const path of ["/b2b", "/b2b/checkout"]) {
+    await page.goto(path);
+    await expect(page).toHaveURL(/\/shop$/);
+  }
+  const product = page.locator('a[href^="/product/"]').first();
+  await expect(product).toBeVisible();
+  const href = await product.getAttribute("href");
+  await page.goto(href + "?mode=wholesale");
+  await expect(page.getByRole("button", { name: "Add to Bag", exact: true }).first()).toBeVisible();
+  await expect(page.getByText(/Business Checkout/)).toHaveCount(0);
+});
 
-  // Open first wholesale product -> should preserve ?mode=wholesale
-  const firstCard = page.locator('a[href*="/product/"]').first();
-  await firstCard.waitFor({ state: "visible", timeout: 10000 });
-  await firstCard.click();
-  await expect(page).toHaveURL(/\/product\/.+\?mode=wholesale/);
+test("manufacturer references stay separate from purchasable demo items", async ({ page }) => {
+  await page.goto("/sneaker-guide");
+  await expect(page.getByRole("heading", { name: "Sneaker reference guide" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Official / })).toHaveCount(16);
+  await expect(page.getByRole("button", { name: /buy|add to bag/i })).toHaveCount(0);
+});
 
-  const sizeBtn = page
-    .getByRole("main")
-    .getByRole("button", { name: /^(UK .+|US .+|EU .+|One Size|ONE SIZE|ONE_SIZE|S|M|L|XL|XXL)$/i })
-    .first();
-  await sizeBtn.waitFor({ state: "visible", timeout: 10000 });
-  await sizeBtn.click();
-  await expect(sizeBtn).toHaveAttribute("aria-pressed", "true");
+test("size, colour and stock filters share a variant and persist in the URL", async ({ page }) => {
+  test.skip(process.env.SEEKIN_E2E_FIXTURES !== "1", "Requires deterministic stock fixtures");
+  await page.goto("/shop?size=UK+9&color=Blue&in_stock=1");
+  await expect(page.getByText("0 published product(s)")).toBeVisible();
+  await expect(page.getByText("Size: UK 9")).toBeVisible();
+  await page.goto("/shop?size=UK+8&color=Blue&in_stock=1");
+  await expect(page.getByText("2 published product(s)")).toBeVisible();
+  await expect(page.getByText("Colour: Blue")).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("2 published product(s)")).toBeVisible();
+  const mobileFilters = page.getByRole("button", { name: "Filters", exact: true });
+  const mobile = await mobileFilters.isVisible();
+  if (mobile) await mobileFilters.click();
+  const controls = mobile ? page.getByRole("dialog", { name: "Product filters" }) : page.locator("aside");
+  await controls.getByRole("checkbox", { name: "Pink", exact: true }).click();
+  if (mobile) await controls.getByRole("button", { name: "Apply filters" }).click();
+  await expect(page.getByRole("button", { name: "Remove Colour: Pink" })).toBeVisible();
+  expect(new URL(page.url()).searchParams.getAll("color")).toEqual(["Blue", "Pink"]);
+  await page.getByRole("button", { name: "Remove Colour: Blue" }).click();
+  expect(new URL(page.url()).searchParams.getAll("color")).toEqual(["Pink"]);
+  await page.getByRole("button", { name: "Clear all", exact: true }).first().click();
+  await expect(page).toHaveURL(/\/shop$/);
+});
 
-  // Default wholesale quick-set is 20 units; add & open Business Checkout
-  const addWholesaleBtn = page.getByRole("button", { name: /Add 20 & Open Business Checkout/i });
-  await addWholesaleBtn.click();
-  await expect(page).toHaveURL(/\/b2b\/checkout/);
-
-  await expect(page.getByText(/Demo Residency/i)).toHaveCount(0);
-  await expect(page.getByLabel(/Company \/ Business Name/i)).toBeVisible();
-  await expect(page.getByLabel(/Billing GSTIN/i)).toBeVisible();
-
-  // Verify PIN-first check works on wholesale checkout too
-  const pinInput = page.getByLabel(/Step 1: Enter 6-Digit Delivery PIN \/ ZIP Code/i);
-  await pinInput.fill("560001");
-  await expect(page.getByText(/Delivery available for PIN 560001/i)).toBeVisible({ timeout: 10000 });
-  await expect(page.getByText(/Wholesale/i).first()).toBeVisible();
+test("retail demo checkout quotes coupons and submits one idempotent fixture order", async ({ page, browser, baseURL }) => {
+  test.skip(process.env.SEEKIN_E2E_FIXTURES !== "1", "No real checkout requests");
+  const state = {};
+  await installCatalogueFixture(page, undefined, state);
+  await page.goto("/search?q=Studio");
+  await page.getByRole("link", { name: "Studio Runner", exact: true }).first().click();
+  await page.getByRole("main").getByRole("button", { name: "UK 8", exact: true }).click();
+  await page.getByRole("button", { name: "Add to Bag", exact: true }).first().click();
+  await page.getByRole("button", { name: "Proceed to Checkout" }).click();
+  await page.getByLabel("Full Name").fill("Test Shopper");
+  await page.getByLabel(/Email \(for order/).fill("shopper@example.invalid");
+  await page.getByLabel("Phone", { exact: true }).fill("9999999999");
+  await page.getByLabel(/Enter 6-Digit Delivery PIN/).fill("560001");
+  await page.getByLabel("Recipient Name").fill("Test Shopper");
+  await page.getByLabel("Delivery Phone").fill("9999999999");
+  await page.getByLabel(/Address Line 1/).fill("Demo address");
+  await expect(page.getByLabel(/^City/)).toHaveValue("Bengaluru");
+  await page.getByLabel("Coupon Code").fill("INVALID");
+  await page.getByRole("button", { name: "Apply", exact: true }).click();
+  await expect(page.getByText("Invalid or expired coupon")).toBeVisible();
+  await page.getByLabel("Coupon Code").fill("LOCAL10");
+  await page.getByRole("button", { name: "Apply", exact: true }).click();
+  await expect(page.getByText("Discount (LOCAL10)")).toBeVisible();
+  const placement = page.waitForRequest((request) => request.url().endsWith("/storefront_place_order"));
+  await page.getByRole("button", { name: "Confirm & Place Order" }).click();
+  const payload = (await placement).postDataJSON().p_payload;
+  expect(payload.checkout_mode).toBe("retail");
+  expect(payload.idempotency_key).toBeTruthy();
+  await expect(page).toHaveURL(/\/order-confirmation\?order=SKN-FIXTURE-02/);
+  const admin = await browser.newPage({ baseURL });
+  try {
+    await installCatalogueFixture(admin, { role: "owner", aal: "aal2", status: "active" }, state);
+    await admin.goto("/admin/orders");
+    const row = admin.getByRole("row").filter({ hasText: "SKN-FIXTURE-02" });
+    await row.getByRole("button", { name: "Inspect" }).click();
+    await admin.getByRole("dialog").getByRole("button", { name: "Mark processing", exact: true }).click();
+    await expect(row.getByText("processing", { exact: true })).toBeVisible();
+  } finally {
+    await admin.close();
+  }
 });

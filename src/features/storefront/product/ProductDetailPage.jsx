@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ChevronLeft,
@@ -19,6 +19,8 @@ import {
   Modal,
 } from "../../../components/ui/Primitives.jsx";
 import { ProductCard } from "../../../components/storefront/ProductCard.jsx";
+import { CatalogueImage } from "../../../components/storefront/CatalogueImage.jsx";
+import { getPublicMediaUrl } from "../../../services/adminApi.js";
 import {
   checkPincode,
   fetchProductDetail,
@@ -28,17 +30,16 @@ import { formatInrFromPaise } from "../../../lib/money.js";
 import {
   getDiscountPercent,
   resolveMatchingVariant,
-  resolveProductImage,
   WHOLESALE_MAX_LINE_QTY,
   WHOLESALE_MIN_ORDER_QTY,
 } from "../../../lib/storefrontHelpers.js";
 import { useAuth } from "../../../app/AuthContext.jsx";
 import { useCustomer } from "../../../app/CustomerContext.jsx";
+import { RecentlyViewed } from "./RecentlyViewed.jsx";
 
 export function ProductDetailPage() {
   const { slug } = useParams();
-  const [searchParams] = useSearchParams();
-  const isWholesalePdp = searchParams.get("mode") === "wholesale";
+  const isWholesalePdp = false;
   const navigate = useNavigate();
   const auth = useAuth();
   const qc = useQueryClient();
@@ -182,12 +183,19 @@ export function ProductDetailPage() {
     );
   }
 
-  const gallery = media.length > 0
-    ? media.map((m) => ({
-        src: resolveProductImage(m.storage_path, product.product_type_slug),
+  const colourIds = new Set(variants.filter((variant) => variant.color_name === selectedColor).map((variant) => variant.id));
+  const supportedMedia = media.filter((item) => ["image", "video"].includes(item.media_type));
+  const photos = [
+    ...supportedMedia.filter((item) => colourIds.has(item.variant_id)),
+    ...supportedMedia.filter((item) => !item.variant_id),
+  ];
+  const gallery = photos.length > 0
+    ? photos.map((m) => ({
+        src: getPublicMediaUrl(m.storage_path),
         alt: m.alt_text || product.title,
+        video: m.media_type === "video",
       }))
-    : [{ src: resolveProductImage(null, product.product_type_slug), alt: product.title }];
+    : [{ src: "", alt: product.title }];
 
   const currentSlide = gallery[activeMediaIdx] || gallery[0];
   const displaySellPaise = activeVariant?.selling_price_paise || variants[0]?.selling_price_paise || 0;
@@ -215,7 +223,11 @@ export function ProductDetailPage() {
       navigate("/b2b/checkout");
       return;
     }
-    await addToBag(activeVariant.id, 1, availQty, !isBuyNow);
+    const added = await addToBag(activeVariant.id, 1, availQty, !isBuyNow);
+    if (!added) {
+      setSelectionError("Your bag already contains the maximum available quantity for this variant.");
+      return;
+    }
     if (isBuyNow) {
       navigate("/checkout");
     } else {
@@ -242,7 +254,7 @@ export function ProductDetailPage() {
         <div className="lg:col-span-12 xl:col-span-3 space-y-4 order-2 xl:order-1">
           <div className="flex items-center gap-2">
             <Link to={`/brands/${product.brand_slug}`} className="text-xs font-bold uppercase tracking-[0.08em] text-[var(--strong-accent)] hover:underline">
-              {product.brand_name}
+              {product.is_demo_data ? "SNEAKIN demonstration" : product.brand_name}
             </Link>
             {product.is_demo_data ? <Badge tone="neutral">DEMO</Badge> : null}
           </div>
@@ -288,20 +300,22 @@ export function ProductDetailPage() {
         {/* Column 2 (xl: 6 cols, lg: 7 cols): Central Interactive Gallery */}
         <div className="lg:col-span-7 xl:col-span-6 space-y-3 order-1 xl:order-2">
           <div className="relative aspect-square rounded-2xl bg-[var(--soft-surface)] border border-[var(--subtle-border)] p-6 flex items-center justify-center overflow-hidden">
-            <img
+            {currentSlide.video ? <video key={currentSlide.src} src={currentSlide.src}
+              aria-label={currentSlide.alt} controls playsInline preload="none" className="max-h-full max-w-full object-contain" /> :
+            <CatalogueImage priority
               src={currentSlide.src}
               alt={currentSlide.alt}
               className="max-h-full max-w-full object-contain drop-shadow-[var(--shadow-product)] transition-opacity duration-200"
-            />
+            />}
 
-            <button
+            {currentSlide.src && !currentSlide.video ? <button
               type="button"
               aria-label="Zoom product image"
               onClick={() => setZoomOpen(true)}
               className="absolute top-3 right-3 inline-flex h-11 w-11 items-center justify-center rounded-full border border-[var(--subtle-border)] bg-[var(--surface)] shadow-sm cursor-pointer"
             >
               <ZoomIn className="h-4 w-4" />
-            </button>
+            </button> : null}
 
             {gallery.length > 1 ? (
               <>
@@ -338,7 +352,7 @@ export function ProductDetailPage() {
                     idx === activeMediaIdx ? "border-[var(--ink)]" : "border-[var(--subtle-border)]"
                   }`}
                 >
-                  <img src={g.src} alt={g.alt} className="h-full w-full object-contain" />
+                  {g.video ? <span className="text-xs font-semibold">Video</span> : <CatalogueImage src={g.src} alt="" className="h-full w-full object-contain" />}
                 </button>
               ))}
             </div>
@@ -420,6 +434,7 @@ export function ProductDetailPage() {
                   aria-pressed={selectedColor === c.name}
                   onClick={() => {
                     setSelectedColor(c.name);
+                    setActiveMediaIdx(0);
                     setSelectedSize("");
                     setSelectionError("");
                   }}
@@ -438,7 +453,7 @@ export function ProductDetailPage() {
 
           {/* Size Selector (apparel vs footwear aware; never auto-picks ambiguous size) */}
           {needsExplicitSize ? (
-            <div ref={sizeSectionRef}>
+            <div ref={sizeSectionRef} id="size-guide">
               <div className="flex items-center justify-between mb-2">
                 <p className="text-xs font-semibold uppercase tracking-[0.05em] text-[var(--muted-text)]">
                   Select Size {product.requires_shoe_size ? "(UK)" : ""}
@@ -702,11 +717,12 @@ export function ProductDetailPage() {
       {/* Accessible Zoom Modal */}
       <Modal open={zoomOpen} onClose={() => setZoomOpen(false)} title={product.title} maxWidth="max-w-3xl">
         <div className="flex flex-col items-center gap-4">
-          <img src={currentSlide.src} alt={currentSlide.alt} className="max-h-[70vh] w-full object-contain rounded-xl bg-[var(--soft-surface)]" />
+          <CatalogueImage priority src={currentSlide.src} alt={currentSlide.alt} className="max-h-[70vh] w-full object-contain rounded-xl bg-[var(--soft-surface)]" />
         </div>
       </Modal>
 
       {/* Size Chart Modal */}
+      <RecentlyViewed key={slug} slug={slug} title={product.title} />
       <Modal open={sizeChartOpen} onClose={() => setSizeChartOpen(false)} title={product.size_chart?.name || "Size Guide"} maxWidth="max-w-lg">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
