@@ -1,5 +1,11 @@
 # Catalogue media checkpoint — 2026-12-07 (IST)
 
+## Step 8 — Payment Gateway, Razorpay, GST & Production Configuration — 2026-12-07
+
+- Implemented additive DB migration `step_8_payments_gst_prod.sql` (`4.0.0-step8-payments-gst`) plus four Supabase Edge Functions (`create-razorpay-order`, `verify-razorpay-payment`, `razorpay-webhook`, `admin-process-razorpay-refund`) with HMAC-SHA256 signature validation and atomic inventory/invoice commit RPCs.
+- Wired canonical `VITE_APP_URL` resolution across Auth redirects (`appUrl.js`), upgraded `CheckoutPage.jsx` for Edge-backed Razorpay Checkout (while keeping Demo Sandbox & Manual UPI/COD fallbacks intact), added formal GST Tax Invoice PDF generation (`receiptPdf.js` + `CustomerOrdersPage.jsx`), added 0/5/12/18/28% GST presets (`PricingPage.jsx`), added Admin `Payments & Razorpay` ledger + Razorpay refund action (`OrdersPage.jsx`), unlocked Live Razorpay + Business Profile/Invoice/Email settings (`SettingsPage.jsx`), and documented rollout in `.ai/DEPLOYMENT.md` & `ADR-011`.
+- Verification after changes: `pnpm.cmd lint` (0 errors); `pnpm.cmd test` (48/48 tests across 8 files); `pnpm.cmd build` (1.02s, existing model-viewer chunk warning); isolated Playwright + `axe-core` (36/36 passed across `desktop-chrome` and `mobile-320` in 47.1s). Remote SQL execution and live Razorpay credentials remain pending manual Owner setup.
+
 ## Customer shopping workflow follow-up — 2026-12-07
 
 - Audited existing customer features before implementation. Existing search/discovery, comparison (max 3), PDP gallery/size and stock selection, persisted wishlist/cart, coupon quote and demo checkout, customer addresses/map, order timeline/cancel/return/reorder/PDF receipt and rule-based recommendations were present.

@@ -7,6 +7,7 @@ import { SeekinLogo } from "../../../components/ui/SeekinLogo.jsx";
 import { Button, Card, ErrorState, Input } from "../../../components/ui/Primitives.jsx";
 import { loginSchema, mfaCodeSchema } from "../../../lib/validators.js";
 import { isSupabaseConfigured, supabase } from "../../../lib/supabase.js";
+import { buildAppUrl } from "../../../lib/appUrl.js";
 import { useAuth } from "../../../app/AuthContext.jsx";
 import { activateStaffInvitation } from "../../../services/staffApi.js";
 
@@ -369,7 +370,7 @@ export function StaffForgotPasswordPage() {
     setBusy(true);
     try {
       const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-        redirectTo: `${window.location.origin}/staff/reset-password`,
+        redirectTo: buildAppUrl("/staff/reset-password"),
       });
       if (error) throw error;
       setMsg("If your staff email is registered in Supabase Auth, a password reset link was dispatched.");

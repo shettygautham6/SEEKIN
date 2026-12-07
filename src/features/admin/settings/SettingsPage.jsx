@@ -11,6 +11,7 @@ import {
   PageHeader,
 } from "../../../components/ui/Primitives.jsx";
 import { confirmStoreSettings, requireClient, runQuery } from "../../../services/adminApi.js";
+import { getCanonicalAppUrl } from "../../../lib/appUrl.js";
 import { bannerSchema, pincodeSchema } from "../../../lib/validators.js";
 import { formatInrFromPaise } from "../../../lib/money.js";
 import {
@@ -42,6 +43,7 @@ export function SettingsPage() {
   const [opError, setOpError] = useState("");
   const [savedNotice, setSavedNotice] = useState("");
   const [formDraft, setFormDraft] = useState(null);
+  const [bizDraft, setBizDraft] = useState(null);
 
   const [pinForm, setPinForm] = useState({
     pincode: "",
@@ -145,6 +147,69 @@ export function SettingsPage() {
     onError: (err) => setOpError(formatSettingError(err)),
   });
 
+  const saveBusinessConfigMutation = useMutation({
+    mutationFn: async (draft) => {
+      if (!auth.isOwner || !auth.can("settings:write")) {
+        throw new Error("Only the Store Owner can update business profile & invoice settings.");
+      }
+      if (!auth.isMfaVerified) {
+        throw new Error("TOTP MFA verification (aal2) is required.");
+      }
+      const sb = requireClient();
+      const rows = [
+        {
+          key: "business_profile",
+          value_json: {
+            legal_name: String(draft.legal_name || "").trim() || "SNEAKIN Retail",
+            brand_name: String(draft.brand_name || "").trim() || "SNEAKIN — Best or Nothing",
+            address: String(draft.address || "").trim(),
+            support_email: String(draft.support_email || "").trim(),
+            support_phone: String(draft.support_phone || "").trim(),
+            website_url: String(draft.website_url || "").trim(),
+          },
+          is_configured: Boolean(String(draft.legal_name || "").trim() && String(draft.address || "").trim()),
+          is_public_safe: true,
+          updated_by: auth.profile?.id,
+        },
+        {
+          key: "invoice_config",
+          value_json: {
+            prefix: String(draft.invoice_prefix || "INV").trim().toUpperCase(),
+            demo_prefix: String(draft.demo_prefix || "INV-DEMO").trim().toUpperCase(),
+            auto_issue_on_paid: Boolean(draft.auto_issue_on_paid),
+            auto_issue_on_cod: Boolean(draft.auto_issue_on_cod),
+            footer_note: String(draft.footer_note || "").trim(),
+          },
+          is_configured: true,
+          is_public_safe: false,
+          updated_by: auth.profile?.id,
+        },
+        {
+          key: "notification_config",
+          value_json: {
+            email_provider: draft.email_provider || "queued_only",
+            sender_name: String(draft.sender_name || "SNEAKIN Orders").trim(),
+            sender_email: String(draft.sender_email || "").trim(),
+            send_order_confirmation: Boolean(draft.send_order_confirmation),
+            send_payment_receipt: Boolean(draft.send_payment_receipt),
+            send_refund_notice: Boolean(draft.send_refund_notice),
+          },
+          is_configured: true,
+          is_public_safe: false,
+          updated_by: auth.profile?.id,
+        },
+      ];
+      return runQuery(sb.from("settings").upsert(rows, { onConflict: "key" }));
+    },
+    onSuccess: () => {
+      setOpError("");
+      setBizDraft(null);
+      setSavedNotice("Business profile, GST invoice formatting, and email preferences saved.");
+      invalidateStoreSettingsCaches();
+    },
+    onError: (err) => setOpError(formatSettingError(err)),
+  });
+
   const addPinMutation = useMutation({
     mutationFn: async (values) => {
       const parsed = pincodeSchema.parse(values);
@@ -242,6 +307,33 @@ export function SettingsPage() {
   const gstSavedRow = settings.find((s) => s.key === "gst_config")?.value_json || {};
   const shipSavedRow = settings.find((s) => s.key === "shipping_config")?.value_json || {};
   const retSavedRow = settings.find((s) => s.key === "return_policy")?.value_json || {};
+  const bizSavedRow = settings.find((s) => s.key === "business_profile")?.value_json || {};
+  const invSavedRow = settings.find((s) => s.key === "invoice_config")?.value_json || {};
+  const notifSavedRow = settings.find((s) => s.key === "notification_config")?.value_json || {};
+  const savedBizForm = {
+    legal_name: bizSavedRow.legal_name || "SNEAKIN Retail",
+    brand_name: bizSavedRow.brand_name || "SNEAKIN — Best or Nothing",
+    address: bizSavedRow.address || "",
+    support_email: bizSavedRow.support_email || "",
+    support_phone: bizSavedRow.support_phone || "",
+    website_url: bizSavedRow.website_url || "",
+    invoice_prefix: invSavedRow.prefix || "INV",
+    demo_prefix: invSavedRow.demo_prefix || "INV-DEMO",
+    auto_issue_on_paid: invSavedRow.auto_issue_on_paid ?? true,
+    auto_issue_on_cod: invSavedRow.auto_issue_on_cod ?? true,
+    footer_note: invSavedRow.footer_note || "All transactions follow SNEAKIN INR & GST billing policies.",
+    email_provider: notifSavedRow.email_provider || "queued_only",
+    sender_name: notifSavedRow.sender_name || "SNEAKIN Orders",
+    sender_email: notifSavedRow.sender_email || "",
+    send_order_confirmation: notifSavedRow.send_order_confirmation ?? true,
+    send_payment_receipt: notifSavedRow.send_payment_receipt ?? true,
+    send_refund_notice: notifSavedRow.send_refund_notice ?? true,
+  };
+  const bizForm = bizDraft ?? savedBizForm;
+  function patchBizForm(patch) {
+    setSavedNotice("");
+    setBizDraft((prev) => ({ ...(prev ?? savedBizForm), ...patch }));
+  }
 
   return (
     <div className="space-y-6">
@@ -471,11 +563,16 @@ export function SettingsPage() {
                       <input
                         type="checkbox"
                         checked={form.demo_mode}
-                        onChange={(e) => patchForm({ demo_mode: e.target.checked })}
+                        onChange={(e) =>
+                          patchForm({
+                            demo_mode: e.target.checked,
+                            ...(e.target.checked ? { live_razorpay_enabled: false } : {}),
+                          })
+                        }
                         className="h-4 w-4"
                       />
                       <span>
-                        <strong>Academic Demonstration Mode</strong> (labels checkout & receipts <code>DEMO</code>)
+                        <strong>Academic Demonstration Mode</strong> (labels checkout &amp; receipts <code>DEMO</code>)
                       </span>
                     </label>
                   </div>
@@ -568,14 +665,20 @@ export function SettingsPage() {
                     />
                     <span>Manual UPI / QR Reference — Demonstration Mode (admin UTR verification)</span>
                   </label>
-                  <label className="flex items-center gap-2 opacity-60 cursor-not-allowed">
+                  <label className={`flex items-center gap-2 ${form.demo_mode ? "opacity-60 cursor-not-allowed" : "cursor-pointer"}`}>
                     <input
                       type="checkbox"
                       checked={form.live_razorpay_enabled}
-                      disabled
+                      disabled={form.demo_mode}
+                      onChange={(e) => patchForm({ live_razorpay_enabled: e.target.checked })}
                       className="h-4 w-4"
                     />
-                    <span>Live Razorpay Payments — Disabled (gateway API integration locked in demo build)</span>
+                    <span>
+                      Live Razorpay Gateway Payments (UPI, Cards, Netbanking via Edge Functions)
+                      {form.demo_mode
+                        ? " — Uncheck Demonstration Mode above to enable Test/Live Razorpay API checkout"
+                        : " — Requires VITE_RAZORPAY_*_KEY_ID & Supabase RAZORPAY_KEY_SECRET"}
+                    </span>
                   </label>
                 </div>
               </div>
@@ -668,6 +771,145 @@ export function SettingsPage() {
                       {confirmAllMutation.isPending ? "Validating & Confirming..." : "Save & Confirm Store Configuration"}
                     </Button>
                   </div>
+                </div>
+              </div>
+            </Card>
+          </form>
+
+          {/* 5. Business Profile, GST Invoice Formatting & Email Preferences */}
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              saveBusinessConfigMutation.mutate(bizForm);
+            }}
+          >
+            <Card
+              title="5. Business Profile, GST Invoice & Email Notification Settings"
+              subtitle="Non-secret storefront, invoice PDF, and notification details. Payment & email API secrets live strictly in Supabase Edge Function Secrets."
+            >
+              <div className="space-y-4">
+                <div className="rounded-lg border border-[var(--subtle-border)] bg-[var(--soft-surface)] p-3 text-xs flex flex-wrap items-center justify-between gap-2">
+                  <span>
+                    Canonical Frontend URL (<code>VITE_APP_URL</code>):{" "}
+                    <strong className="font-mono">{getCanonicalAppUrl() || "Not set (using window origin)"}</strong>
+                  </span>
+                  <span className="text-[var(--muted-text)]">Used for Auth redirects, emails &amp; checkout metadata</span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <Input
+                    label="Legal Business Name"
+                    value={bizForm.legal_name}
+                    onChange={(e) => patchBizForm({ legal_name: e.target.value })}
+                  />
+                  <Input
+                    label="Storefront Brand Name"
+                    value={bizForm.brand_name}
+                    onChange={(e) => patchBizForm({ brand_name: e.target.value })}
+                  />
+                  <Input
+                    label="Production Website URL"
+                    placeholder="https://sneakin.in"
+                    value={bizForm.website_url}
+                    onChange={(e) => patchBizForm({ website_url: e.target.value })}
+                  />
+                  <Input
+                    label="Support Email"
+                    type="email"
+                    placeholder="support@yourdomain.com"
+                    value={bizForm.support_email}
+                    onChange={(e) => patchBizForm({ support_email: e.target.value })}
+                  />
+                  <Input
+                    label="Support Phone"
+                    placeholder="+91-XXXXXXXXXX"
+                    value={bizForm.support_phone}
+                    onChange={(e) => patchBizForm({ support_phone: e.target.value })}
+                  />
+                  <Input
+                    label="Registered Address"
+                    placeholder="Store address shown on GST tax invoices"
+                    value={bizForm.address}
+                    onChange={(e) => patchBizForm({ address: e.target.value })}
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 border-t border-[var(--subtle-border)] pt-4">
+                  <Input
+                    label="Live Invoice Prefix"
+                    value={bizForm.invoice_prefix}
+                    onChange={(e) => patchBizForm({ invoice_prefix: e.target.value })}
+                  />
+                  <Input
+                    label="Demo Invoice Prefix"
+                    value={bizForm.demo_prefix}
+                    onChange={(e) => patchBizForm({ demo_prefix: e.target.value })}
+                  />
+                  <Input
+                    label="Invoice Footer Note"
+                    value={bizForm.footer_note}
+                    onChange={(e) => patchBizForm({ footer_note: e.target.value })}
+                  />
+                  <label className="flex flex-col gap-1.5 text-sm">
+                    <span className="font-medium text-[var(--ink)]">Transactional Email Mode</span>
+                    <select
+                      value={bizForm.email_provider}
+                      onChange={(e) => patchBizForm({ email_provider: e.target.value })}
+                      className="min-h-[44px] w-full rounded-lg border border-[var(--control-border)] bg-[var(--surface)] px-3 text-sm text-[var(--ink)]"
+                    >
+                      <option value="queued_only">In-App Queue Only (No External SMTP)</option>
+                      <option value="resend">Resend API (Edge Function Secret: RESEND_API_KEY)</option>
+                    </select>
+                  </label>
+                  <Input
+                    label="Sender Display Name"
+                    value={bizForm.sender_name}
+                    onChange={(e) => patchBizForm({ sender_name: e.target.value })}
+                  />
+                  <Input
+                    label="Verified Sender Email"
+                    type="email"
+                    placeholder="orders@yourdomain.com"
+                    value={bizForm.sender_email}
+                    onChange={(e) => patchBizForm({ sender_email: e.target.value })}
+                  />
+                </div>
+
+                <div className="flex flex-wrap gap-4 text-xs">
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={bizForm.auto_issue_on_paid}
+                      onChange={(e) => patchBizForm({ auto_issue_on_paid: e.target.checked })}
+                      className="h-4 w-4"
+                    />
+                    <span>Auto-issue invoice on payment capture</span>
+                  </label>
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={bizForm.send_order_confirmation}
+                      onChange={(e) => patchBizForm({ send_order_confirmation: e.target.checked })}
+                      className="h-4 w-4"
+                    />
+                    <span>Send Order Confirmation email</span>
+                  </label>
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={bizForm.send_refund_notice}
+                      onChange={(e) => patchBizForm({ send_refund_notice: e.target.checked })}
+                      className="h-4 w-4"
+                    />
+                    <span>Send Refund Notice email</span>
+                  </label>
+                </div>
+
+                <div className="flex justify-end">
+                  <Button type="submit" disabled={!canConfirmOwner || saveBusinessConfigMutation.isPending}>
+                    <Save className="h-4 w-4" aria-hidden="true" />
+                    {saveBusinessConfigMutation.isPending ? "Saving..." : "Save Business, Invoice & Email Preferences"}
+                  </Button>
                 </div>
               </div>
             </Card>

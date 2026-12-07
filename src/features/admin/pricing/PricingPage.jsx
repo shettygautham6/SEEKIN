@@ -127,6 +127,24 @@ export function PricingPage() {
         title="Deterministic GST Breakdown Preview"
         subtitle="Uses integer-paise arithmetic matching server invoice snapshots (not a legal tax filing claim)."
       >
+        <div className="mb-3 flex flex-wrap items-center gap-2 text-xs">
+          <span className="text-[var(--muted-text)] font-medium">GST Slab Presets:</span>
+          {[0, 5, 12, 18, 28].map((slab) => (
+            <button
+              key={slab}
+              type="button"
+              onClick={() => setCalcRate(String(slab))}
+              className={`rounded-full px-3 py-1 font-medium border transition ${
+                Number(calcRate) === slab
+                  ? "border-[var(--ink)] bg-[var(--ink)] text-white"
+                  : "border-[var(--subtle-border)] hover:bg-[var(--soft-surface)]"
+              }`}
+            >
+              {slab}%
+            </button>
+          ))}
+          <span className="text-[var(--muted-text)]">Supports tax-inclusive &amp; exclusive CGST/SGST/IGST calculations (including footwear/shipping slabs).</span>
+        </div>
         <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
           <Input label="Line Amount (INR)" type="number" value={calcAmount} onChange={(e) => setCalcAmount(e.target.value)} />
           <Input label="GST Rate (%)" type="number" value={calcRate} onChange={(e) => setCalcRate(e.target.value)} />
@@ -149,6 +167,23 @@ export function PricingPage() {
       </Card>
 
       <Card title="Effective-Dated HSN GST Rates">
+        <div className="mb-3 flex flex-wrap items-center gap-2 text-xs">
+          <span className="text-[var(--muted-text)] font-medium">Quick Rate:</span>
+          {[0, 5, 12, 18, 28].map((slab) => (
+            <button
+              key={`form-${slab}`}
+              type="button"
+              onClick={() => setTaxForm({ ...taxForm, rate_percent: String(slab) })}
+              className={`rounded-full px-3 py-1 font-medium border transition ${
+                Number(taxForm.rate_percent) === slab
+                  ? "border-[var(--ink)] bg-[var(--ink)] text-white"
+                  : "border-[var(--subtle-border)] hover:bg-[var(--soft-surface)]"
+              }`}
+            >
+              {slab}% GST
+            </button>
+          ))}
+        </div>
         <form
           onSubmit={(e) => {
             e.preventDefault();

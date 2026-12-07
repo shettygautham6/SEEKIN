@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FileText, Plus, RotateCcw } from "lucide-react";
+import { Download, FileText, Plus, RotateCcw } from "lucide-react";
 import {
   Badge,
   Button,
@@ -14,6 +14,8 @@ import {
 } from "../../../components/ui/Primitives.jsx";
 import { callRpc, getPrivateSignedUrl, requireClient, runQuery } from "../../../services/adminApi.js";
 import { formatInrFromPaise, inrToPaise } from "../../../lib/money.js";
+import { triggerRazorpayRefundViaEdge } from "../../../lib/razorpayTest.js";
+import { downloadOrderReceiptPdf } from "../../../lib/receiptPdf.js";
 import { inspectSettingsReadiness } from "../../../lib/settingsConfig.js";
 import { isValidStateTransition } from "../../../lib/validators.js";
 import { useAuth } from "../../../app/AuthContext.jsx";
@@ -123,6 +125,18 @@ export function OrdersPage() {
     onError: (err) => setOpError(err.message),
   });
 
+  const razorpayRefundMutation = useMutation({
+    mutationFn: (payload) => triggerRazorpayRefundViaEdge(payload),
+    onSuccess: () => {
+      setOpError("");
+      setRefundAmountInr("");
+      setRefundReason("");
+      qc.invalidateQueries({ queryKey: ["admin-orders"] });
+      qc.invalidateQueries({ queryKey: ["admin-dashboard"] });
+    },
+    onError: (err) => setOpError(err.message),
+  });
+
   if (ordersQuery.isLoading) return <p className="text-sm text-[var(--muted-text)]">Loading orders & returns...</p>;
   if (ordersQuery.isError) return <ErrorState message={ordersQuery.error.message} onRetry={ordersQuery.refetch} />;
 
@@ -193,10 +207,11 @@ export function OrdersPage() {
       <div className="flex flex-wrap gap-2 border-b border-[var(--subtle-border)] pb-3">
         {[
           { id: "orders", label: `Orders (${orders.length})` },
+          { id: "payments", label: `Payments & Razorpay (${payments.length})` },
           { id: "manual_upi", label: `Manual UPI Queue (${pendingUpiCount} pending)` },
           { id: "reconciliation", label: `Reconciliation (${reconciliations.length})` },
           { id: "returns", label: `Returns & Exchanges (${returns.length})` },
-          { id: "invoices", label: `DEMO Invoices (${invoices.length})` },
+          { id: "invoices", label: `Invoices (${invoices.length})` },
         ].map((t) => (
           <Button key={t.id} size="sm" variant={tab === t.id ? "primary" : "secondary"} onClick={() => setTab(t.id)}>
             {t.label}
@@ -242,6 +257,84 @@ export function OrdersPage() {
                       </td>
                     </tr>
                   ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Card>
+      ) : null}
+
+      {tab === "payments" ? (
+        <Card
+          title="Payments & Razorpay Transactions"
+          subtitle="Tracks Razorpay Order IDs, verified payment IDs, webhook/signature verification, method details, currency, and refunded totals."
+        >
+          {payments.length === 0 ? (
+            <EmptyState title="No payment transactions recorded yet" />
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead>
+                  <tr className="border-b border-[var(--subtle-border)] text-xs uppercase text-[var(--muted-text)]">
+                    <th className="py-3 pr-4">Order / Customer</th>
+                    <th className="py-3 pr-4">Gateway / Method</th>
+                    <th className="py-3 pr-4">Razorpay IDs</th>
+                    <th className="py-3 pr-4">Amount</th>
+                    <th className="py-3 pr-4">Status / Signature</th>
+                    <th className="py-3">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {payments.map((pay) => {
+                    const parentOrder = orders.find((o) => o.id === pay.order_id);
+                    const refundedSum = refunds
+                      .filter((r) => r.payment_id === pay.id && r.status === "recorded")
+                      .reduce((acc, r) => acc + r.amount_paise, 0);
+                    return (
+                      <tr key={pay.id} className="border-b border-[var(--subtle-border)] align-top">
+                        <td className="py-3 pr-4">
+                          <p className="font-mono text-xs font-bold">{parentOrder?.order_number || pay.order_id}</p>
+                          <p className="text-xs text-[var(--muted-text)]">
+                            {parentOrder?.customers?.full_name || "Guest"} {parentOrder?.customers?.email ? `(${parentOrder.customers.email})` : ""}
+                          </p>
+                          <p className="text-[11px] text-[var(--muted-text)]">{new Date(pay.recorded_at || pay.created_at).toLocaleString("en-IN")}</p>
+                        </td>
+                        <td className="py-3 pr-4 text-xs">
+                          <p className="font-semibold uppercase">{pay.method}</p>
+                          {pay.method_detail ? <p className="text-[var(--muted-text)]">{pay.method_detail}</p> : null}
+                        </td>
+                        <td className="py-3 pr-4 font-mono text-[11px] space-y-0.5">
+                          <p>Ord: {pay.razorpay_order_id || "—"}</p>
+                          <p>Pay: {pay.razorpay_payment_id || pay.provider_tx_id || "—"}</p>
+                        </td>
+                        <td className="py-3 pr-4 tabular-nums">
+                          <p className="font-semibold">{formatInrFromPaise(pay.amount_paise)}</p>
+                          <p className="text-[11px] text-[var(--muted-text)]">
+                            {pay.currency || "INR"} {refundedSum > 0 ? `• Refunded ${formatInrFromPaise(refundedSum)}` : ""}
+                          </p>
+                        </td>
+                        <td className="py-3 pr-4 space-y-1">
+                          <div>
+                            <Badge tone={pay.status === "captured" ? "success" : pay.status === "failed" ? "danger" : "warning"}>
+                              {pay.status}
+                            </Badge>
+                          </div>
+                          <div>
+                            <Badge tone={pay.signature_verified ? "success" : "neutral"}>
+                              {pay.signature_verified ? "HMAC Verified" : pay.method === "cod" ? "COD" : "Unverified/Demo"}
+                            </Badge>
+                          </div>
+                        </td>
+                        <td className="py-3">
+                          {parentOrder ? (
+                            <Button size="sm" variant="secondary" onClick={() => setSelectedOrder(parentOrder)}>
+                              Manage / Refund
+                            </Button>
+                          ) : null}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -533,15 +626,42 @@ export function OrdersPage() {
                 .reduce((acc, r) => acc + r.amount_paise, 0);
               return (
                 <div key={pay.id} className="rounded-xl border border-[var(--subtle-border)] p-4 space-y-3">
-                  <p className="text-xs font-semibold uppercase text-[var(--muted-text)]">
-                    Payment ({pay.method} • {pay.status}) — Captured: {formatInrFromPaise(pay.amount_paise)} • Refunded: {formatInrFromPaise(existingRefunded)}
-                  </p>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 items-end">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-xs font-semibold uppercase text-[var(--muted-text)]">
+                      Payment ({pay.method} {pay.method_detail ? `• ${pay.method_detail}` : ""} • {pay.status}) — Captured:{" "}
+                      {formatInrFromPaise(pay.amount_paise)} • Refunded: {formatInrFromPaise(existingRefunded)}
+                    </p>
+                    <Badge tone={pay.signature_verified ? "success" : "neutral"}>
+                      {pay.signature_verified ? "Signature Verified" : pay.method === "cod" ? "COD" : "Manual / Unverified"}
+                    </Badge>
+                  </div>
+                  {(pay.razorpay_order_id || pay.razorpay_payment_id) ? (
+                    <p className="font-mono text-[11px] text-[var(--muted-text)]">
+                      Razorpay Order: {pay.razorpay_order_id || "—"} • Payment ID: {pay.razorpay_payment_id || "—"}
+                    </p>
+                  ) : null}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 items-end">
                     <Input label="Refund Amount (INR)" type="number" value={refundAmountInr} onChange={(e) => setRefundAmountInr(e.target.value)} />
                     <Input label="Reason" value={refundReason} onChange={(e) => setRefundReason(e.target.value)} />
+                    {pay.razorpay_payment_id ? (
+                      <Button
+                        variant="danger"
+                        disabled={!auth.can("orders:write") || !refundAmountInr || !refundReason || razorpayRefundMutation.isPending}
+                        onClick={() =>
+                          razorpayRefundMutation.mutate({
+                            paymentId: pay.id,
+                            orderId: selectedOrder.id,
+                            amountPaise: inrToPaise(refundAmountInr),
+                            reason: refundReason,
+                          })
+                        }
+                      >
+                        Refund via Razorpay API
+                      </Button>
+                    ) : null}
                     <Button
-                      variant="danger"
-                      disabled={!auth.can("orders:write") || !refundAmountInr || !refundReason}
+                      variant="secondary"
+                      disabled={!auth.can("orders:write") || !refundAmountInr || !refundReason || refundMutation.isPending}
                       onClick={() =>
                         refundMutation.mutate({
                           p_payment_id: pay.id,
@@ -637,8 +757,11 @@ export function OrdersPage() {
               <p className="text-xs">Tax: {formatInrFromPaise(invoicePreview.tax_paise)}</p>
               <p className="text-base font-bold">Total: {formatInrFromPaise(invoicePreview.total_paise)}</p>
             </div>
-            <div className="flex justify-end">
+            <div className="flex flex-wrap justify-end gap-2">
               <Button variant="secondary" onClick={() => window.print()}>Print / Save PDF</Button>
+              <Button onClick={() => downloadOrderReceiptPdf({ invoice: invoicePreview })}>
+                <Download className="h-4 w-4" aria-hidden="true" /> Download PDF Invoice
+              </Button>
             </div>
           </div>
         ) : null}

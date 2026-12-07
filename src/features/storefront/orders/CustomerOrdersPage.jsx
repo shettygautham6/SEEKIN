@@ -184,13 +184,13 @@ export function CustomerOrderDetailPage() {
             type="button"
             variant="secondary"
             size="sm"
-            onClick={() => downloadOrderReceiptPdf({ order, items, shipAddr, shipments })}
+            onClick={() => downloadOrderReceiptPdf({ order, items, shipAddr, shipments, invoice: invoices[0] || null })}
           >
-            <Download className="h-4 w-4 mr-1" aria-hidden="true" /> Download PDF Receipt
+            <Download className="h-4 w-4 mr-1" aria-hidden="true" /> {invoices[0]?.is_gst_invoice ? "Download Tax Invoice PDF" : "Download PDF Receipt"}
           </Button>
           {invoices[0] ? (
             <Button variant="secondary" size="sm" onClick={() => setSelectedInvoice(invoices[0])}>
-              <FileText className="h-4 w-4 mr-1" aria-hidden="true" /> Printable DEMO Receipt
+              <FileText className="h-4 w-4 mr-1" aria-hidden="true" /> {invoices[0].is_gst_invoice ? "View Tax Invoice" : "Printable DEMO Receipt"}
             </Button>
           ) : (
             <Button variant="secondary" size="sm" onClick={() => window.print()}>
@@ -388,18 +388,32 @@ export function CustomerOrderDetailPage() {
         </Card>
       ) : null}
 
-      <Modal open={Boolean(selectedInvoice)} onClose={() => setSelectedInvoice(null)} title={`DEMO Invoice ${selectedInvoice?.invoice_number}`} maxWidth="max-w-2xl">
+      <Modal
+        open={Boolean(selectedInvoice)}
+        onClose={() => setSelectedInvoice(null)}
+        title={`${selectedInvoice?.is_gst_invoice ? "Tax Invoice" : "DEMO Invoice"} ${selectedInvoice?.invoice_number || ""}`}
+        maxWidth="max-w-2xl"
+      >
         {selectedInvoice ? (
           <div className="space-y-4 text-xs">
-            <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 font-bold text-[var(--warning)]">
-              ACADEMIC DEMO INVOICE — NOT A REGISTERED GST TAX INVOICE
-            </div>
+            {selectedInvoice.is_gst_invoice ? (
+              <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3 font-bold text-[var(--success)]">
+                GST TAX INVOICE {selectedInvoice.issuer_gstin ? `• SELLER GSTIN: ${selectedInvoice.issuer_gstin}` : ""}
+              </div>
+            ) : (
+              <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 font-bold text-[var(--warning)]">
+                ACADEMIC DEMO INVOICE — NOT A REGISTERED GST TAX INVOICE
+              </div>
+            )}
             <div className="flex justify-between">
               <div>
                 <p className="font-bold text-sm">{selectedInvoice.issuer_name}</p>
                 <p>Place of Supply: {selectedInvoice.place_of_supply_state}</p>
+                {selectedInvoice.customer_gstin || selectedInvoice.buyer_gstin ? (
+                  <p>Buyer GSTIN: {selectedInvoice.customer_gstin || selectedInvoice.buyer_gstin}</p>
+                ) : null}
               </div>
-              <p>Issued: {new Date(selectedInvoice.issued_at).toLocaleDateString()}</p>
+              <p>Issued: {new Date(selectedInvoice.issued_at).toLocaleDateString("en-IN")}</p>
             </div>
             <table className="w-full text-left border-t border-b border-[var(--subtle-border)]">
               <thead>
@@ -407,6 +421,8 @@ export function CustomerOrderDetailPage() {
                   <th className="py-2">SKU / Description</th>
                   <th className="py-2">HSN</th>
                   <th className="py-2">Qty</th>
+                  <th className="py-2 text-right">Taxable</th>
+                  <th className="py-2 text-right">GST</th>
                   <th className="py-2 text-right">Total</th>
                 </tr>
               </thead>
@@ -416,15 +432,27 @@ export function CustomerOrderDetailPage() {
                     <td className="py-2">{ii.description_snapshot}</td>
                     <td className="py-2 font-mono">{ii.hsn_snapshot}</td>
                     <td className="py-2">{ii.qty}</td>
+                    <td className="py-2 text-right tabular-nums">{formatInrFromPaise(ii.taxable_paise)}</td>
+                    <td className="py-2 text-right tabular-nums">
+                      {formatInrFromPaise((ii.cgst_paise || 0) + (ii.sgst_paise || 0) + (ii.igst_paise || 0))}
+                    </td>
                     <td className="py-2 text-right font-semibold tabular-nums">{formatInrFromPaise(ii.line_total_paise)}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
-            <div className="flex justify-between items-center pt-2">
-              <Button variant="secondary" size="sm" onClick={() => window.print()}>
-                <Printer className="h-3.5 w-3.5" aria-hidden="true" /> Print Demo Invoice
-              </Button>
+            <div className="flex flex-wrap justify-between items-center gap-2 pt-2">
+              <div className="flex gap-2">
+                <Button variant="secondary" size="sm" onClick={() => window.print()}>
+                  <Printer className="h-3.5 w-3.5" aria-hidden="true" /> Print
+                </Button>
+                <Button
+                  size="sm"
+                  onClick={() => downloadOrderReceiptPdf({ order, items, shipAddr, shipments, invoice: selectedInvoice })}
+                >
+                  <Download className="h-3.5 w-3.5" aria-hidden="true" /> Download PDF
+                </Button>
+              </div>
               <span className="text-base font-bold tabular-nums">
                 Total: {formatInrFromPaise(selectedInvoice.total_paise)}
               </span>

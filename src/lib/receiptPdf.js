@@ -13,41 +13,71 @@ function formatRs(paise) {
 }
 
 /**
- * Generates a valid, self-contained binary PDF 1.4 order receipt document for SNEAKIN demonstration orders.
+ * Generates a valid, self-contained binary PDF 1.4 receipt or GST tax invoice
+ * preserving immutable snapshot details from server invoices/order_items rows.
  */
-export function buildOrderReceiptPdfBytes({ order = {}, items = [], shipAddr = null, shipments = [] } = {}) {
+export function buildOrderReceiptPdfBytes({ order = {}, items = [], shipAddr = null, shipments = [], invoice = null } = {}) {
+  const isDemo = invoice ? Boolean(invoice.is_demo_invoice) : order.is_demo_order !== false;
+  const invNumber = invoice?.invoice_number || null;
+  const headerBanner = isDemo
+    ? "ACADEMIC DEMONSTRATION ORDER RECEIPT (NOT A TAX INVOICE)"
+    : invoice?.issuer_gstin
+      ? "TAX INVOICE (GST REGISTERED SUPPLY)"
+      : "COMMERCIAL SUPPLY INVOICE";
+
+  const invoiceLines = invoice?.invoice_items?.length ? invoice.invoice_items : null;
+
   const lines = [
-    { text: "SNEAKIN - BEST OR NOTHING", size: 15, bold: true },
-    { text: "ACADEMIC DEMONSTRATION ORDER RECEIPT (NOT A TAX INVOICE)", size: 10, bold: true },
+    { text: invoice?.issuer_name || "SNEAKIN - BEST OR NOTHING", size: 14, bold: true },
+    ...(invoice?.seller_address_snapshot ? [{ text: `Seller Address: ${invoice.seller_address_snapshot}`, size: 8 }] : []),
+    { text: headerBanner, size: 10, bold: true },
     { text: "--------------------------------------------------------------------------------", size: 9 },
-    { text: `Order Number: ${order.order_number || "DEMO-ORDER"}`, size: 10, bold: true },
-    { text: `Placed On: ${order.created_at ? new Date(order.created_at).toISOString().slice(0, 16).replace("T", " ") + " UTC" : "N/A"}`, size: 9 },
-    { text: `Order Status: ${String(order.order_status || "confirmed").toUpperCase()}  |  Payment: ${String(order.payment_status || "pending").toUpperCase()} (Demo/Test)`, size: 9 },
-    ...(shipments?.[0]?.carrier ? [{ text: `Shipment (Demo): ${shipments[0].carrier} - ${shipments[0].status || "scheduled"}`, size: 9 }] : []),
+    ...(invNumber ? [{ text: `Invoice Number: ${invNumber}  |  Place of Supply: ${invoice.place_of_supply_state || order.place_of_supply_state || "-"}`, size: 9, bold: true }] : []),
+    { text: `Order Number: ${order.order_number || invoice?.order_number || "ORDER"}`, size: 10, bold: true },
+    { text: `Date: ${(invoice?.issued_at || order.created_at) ? new Date(invoice?.issued_at || order.created_at).toISOString().slice(0, 16).replace("T", " ") + " UTC" : "N/A"}`, size: 9 },
+    ...(order.order_status ? [{ text: `Order Status: ${String(order.order_status).toUpperCase()}  |  Payment: ${String(order.payment_status || "pending").toUpperCase()}`, size: 9 }] : []),
+    ...(invoice?.issuer_gstin ? [{ text: `Seller GSTIN: ${invoice.issuer_gstin}${invoice.customer_gstin ? `  |  Buyer GSTIN: ${invoice.customer_gstin}` : ""}`, size: 9 }] : []),
+    ...(shipments?.[0]?.carrier ? [{ text: `Shipment: ${shipments[0].carrier} (${shipments[0].status || "scheduled"})${shipments[0].awb_number ? ` AWB: ${shipments[0].awb_number}` : ""}`, size: 9 }] : []),
     ...(shipAddr
       ? [
           {
-            text: `Deliver To: ${shipAddr.recipient_name || "Customer"}, ${shipAddr.line1 || ""}, ${shipAddr.city || ""}, ${shipAddr.state || ""} - ${shipAddr.pincode || ""}`,
+            text: `Deliver To: ${shipAddr.recipient_name || invoice?.buyer_name_snapshot || "Customer"}, ${shipAddr.line1 || ""}, ${shipAddr.city || ""}, ${shipAddr.state || ""} - ${shipAddr.pincode || ""}`,
             size: 9,
           },
         ]
-      : []),
+      : invoice?.buyer_name_snapshot
+        ? [{ text: `Billed To: ${invoice.buyer_name_snapshot}`, size: 9 }]
+        : []),
     { text: "--------------------------------------------------------------------------------", size: 9 },
-    { text: "ITEMS ORDERED", size: 10, bold: true },
-    ...(items.length > 0
-      ? items.map((oi) => ({
-          text: `- ${oi.product_title_snapshot || "Sneaker"} (${oi.variant_label_snapshot || "Standard"}) x ${oi.qty || 1} : ${formatRs(oi.line_total_paise)}`,
-          size: 9,
+    { text: "ITEMS & TAX SNAPSHOT", size: 10, bold: true },
+    ...(invoiceLines
+      ? invoiceLines.map((ii) => ({
+          text: `- ${ii.description_snapshot} [HSN ${ii.hsn_snapshot}] x ${ii.qty} | Taxable ${formatRs(ii.taxable_paise)} | Total ${formatRs(ii.line_total_paise)}`,
+          size: 8,
         }))
-      : [{ text: "- No line items recorded", size: 9 }]),
+      : items.length > 0
+        ? items.map((oi) => ({
+            text: `- ${oi.product_title_snapshot || "Sneaker"} (${oi.variant_label_snapshot || "Standard"}) x ${oi.qty || 1} : ${formatRs(oi.line_total_paise)}`,
+            size: 9,
+          }))
+        : [{ text: "- No line items recorded", size: 9 }]),
     { text: "--------------------------------------------------------------------------------", size: 9 },
-    { text: `Subtotal: ${formatRs(order.subtotal_paise)}`, size: 9 },
-    { text: `Discount: -${formatRs(order.discount_paise)}`, size: 9 },
-    { text: `Shipping: ${formatRs(order.shipping_paise)}`, size: 9 },
-    { text: `GST (Demo): ${formatRs(order.tax_paise)}`, size: 9 },
-    { text: `Grand Total: ${formatRs(order.total_paise)}`, size: 11, bold: true },
+    { text: `Taxable / Subtotal: ${formatRs(invoice?.subtotal_paise ?? order.subtotal_paise)}`, size: 9 },
+    ...((invoice?.discount_paise ?? order.discount_paise) > 0 ? [{ text: `Discount: -${formatRs(invoice?.discount_paise ?? order.discount_paise)}`, size: 9 }] : []),
+    ...((invoice?.shipping_paise ?? order.shipping_paise) > 0 ? [{ text: `Shipping: ${formatRs(invoice?.shipping_paise ?? order.shipping_paise)}`, size: 9 }] : []),
+    ...(Number(invoice?.cgst_total_paise || 0) > 0 || Number(invoice?.sgst_total_paise || 0) > 0
+      ? [{ text: `CGST: ${formatRs(invoice.cgst_total_paise)}  |  SGST: ${formatRs(invoice.sgst_total_paise)}`, size: 9 }]
+      : []),
+    ...(Number(invoice?.igst_total_paise || 0) > 0 ? [{ text: `IGST: ${formatRs(invoice.igst_total_paise)}`, size: 9 }] : []),
+    { text: `Total Tax (GST): ${formatRs(invoice?.tax_paise ?? order.tax_paise)}`, size: 9 },
+    { text: `Grand Total: ${formatRs(invoice?.total_paise ?? order.total_paise)}`, size: 11, bold: true },
     { text: "--------------------------------------------------------------------------------", size: 9 },
-    { text: "Notice: All transactions, payments, and shipping milestones in this MCA build are simulated demonstrations.", size: 8 },
+    {
+      text: isDemo
+        ? "Notice: All transactions, payments, and shipping milestones in this academic demo build are simulated."
+        : "Computer-generated invoice preserving historical pricing and GST snapshot at time of payment.",
+      size: 8,
+    },
   ];
 
   let y = 760;
@@ -55,8 +85,8 @@ export function buildOrderReceiptPdfBytes({ order = {}, items = [], shipAddr = n
   for (const line of lines) {
     if (y < 48) break;
     const font = line.bold ? "/F2" : "/F1";
-    ops.push(`BT ${font} ${line.size} Tf 48 ${y} Td (${asciiSafe(line.text)}) Tj ET`);
-    y -= line.size >= 14 ? 22 : line.size >= 11 ? 18 : 15;
+    ops.push(`BT ${font} ${line.size} Tf 44 ${y} Td (${asciiSafe(line.text)}) Tj ET`);
+    y -= line.size >= 14 ? 20 : line.size >= 11 ? 18 : 14;
   }
   const streamBody = ops.join("\n");
 
@@ -90,9 +120,11 @@ export function downloadOrderReceiptPdf(receiptPayload) {
   const blob = new Blob([bytes], { type: "application/pdf" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
-  const safeNo = String(receiptPayload?.order?.order_number || "DEMO").replace(/[^a-zA-Z0-9_-]/g, "_");
+  const safeNo = String(
+    receiptPayload?.invoice?.invoice_number || receiptPayload?.order?.order_number || "DEMO"
+  ).replace(/[^a-zA-Z0-9_-]/g, "_");
   a.href = url;
-  a.download = `SNEAKIN-DEMO-Receipt-${safeNo}.pdf`;
+  a.download = `SNEAKIN-${receiptPayload?.invoice && !receiptPayload.invoice.is_demo_invoice ? "Invoice" : "DEMO-Receipt"}-${safeNo}.pdf`;
   document.body.appendChild(a);
   a.click();
   a.remove();

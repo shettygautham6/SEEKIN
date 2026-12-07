@@ -1,5 +1,13 @@
 # SNEAKIN demo verification
 
+## Step 8 verification run (Razorpay Gateway, GST & Production Configuration, post-final source edit)
+
+- **ESLint (`pnpm.cmd lint`):** Passed (`0` errors, `0` warnings).
+- **Unit tests (`pnpm.cmd test`):** Passed **`48/48` tests across 8 files** (`481ms`), adding `tests/unit/step8.test.js` (`10` tests covering `getCanonicalAppUrl`, `buildAppUrl`, `validateRazorpayPaymentSummary`, `0/5/12/18/28%` intra/inter-state inclusive/exclusive `calculateGstBreakdown`, and formal GST Tax Invoice + DEMO PDF output).
+- **Production build (`pnpm.cmd build`):** Passed in `1.02s`; main `index` chunk `217.58 kB` (`59.09 kB` gzip), `OrdersPage` `26.37 kB`, `SettingsPage` `35.15 kB`, lazy `model-viewer` `1,024.72 kB` (existing >650 kB warning).
+- **Full Playwright + `axe-core` E2E (`SEEKIN_E2E_FIXTURES=1 pnpm.cmd test:e2e --workers 2`):** Passed **`36/36` tests across `desktop-chrome` (`1440px`) and `mobile-320` (`320px`) in `47.1s`**, including updated `/checkout` payment-method assertions.
+- **Unverified / Pending Live Setup:** Remote `step_8_payments_gst_prod.sql` execution, live Razorpay Checkout `rzp_test_*` capture against Edge Functions, webhook delivery from Razorpay servers, and live `RESEND_API_KEY` email delivery remain unexecuted pending Owner credentials and Supabase CLI deploy.
+
 ## Latest verification run (Complete Customer Shopping Experience, post-final source edit)
 
 - **ESLint (`pnpm lint`):** Passed (`0` errors, `0` warnings).

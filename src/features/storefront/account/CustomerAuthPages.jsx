@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { Button, Card, ErrorState, Input } from "../../../components/ui/Primitives.jsx";
 import { isSupabaseConfigured, supabase } from "../../../lib/supabase.js";
+import { buildAppUrl } from "../../../lib/appUrl.js";
 import { useAuth } from "../../../app/AuthContext.jsx";
 
 function safeReturnTo(raw) {
@@ -119,7 +120,7 @@ export function CustomerRegisterPage() {
         email: email.trim(),
         password,
         options: {
-          emailRedirectTo: `${window.location.origin}/login`,
+          emailRedirectTo: buildAppUrl("/login"),
           data: {
             full_name: fullName.trim(),
             phone: phone.trim(),
@@ -197,7 +198,7 @@ export function ForgotPasswordPage() {
     setMsg("");
     if (!supabase) return;
     const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-      redirectTo: `${window.location.origin}/reset-password`,
+      redirectTo: buildAppUrl("/reset-password"),
     });
     if (error) setErr(error.message);
     else setMsg("If an account exists for that email, a reset link has been sent.");

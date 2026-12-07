@@ -69,6 +69,8 @@ test("PDP 360 viewer, UK/US/EU/CM size guide, intelligent search, and /compare u
   await expect(page.getByRole("dialog", { name: /Shopping Bag/i })).toBeVisible();
   await page.getByRole("button", { name: /Proceed to Checkout/i }).click();
   await expect(page).toHaveURL(/\/checkout/);
+  await expect(page.getByText(/Payment Method/i)).toBeVisible();
+  await expect(page.getByLabel(/Cash on Delivery/i)).toBeVisible();
   await page.getByRole("button", { name: /Update via Map/i }).click();
   const mapApp = page.getByRole("application", { name: /Interactive delivery address map/i });
   await expect(mapApp).toBeVisible();

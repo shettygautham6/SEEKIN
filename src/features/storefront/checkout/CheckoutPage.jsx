@@ -6,9 +6,12 @@ import { Badge, Button, Card, EmptyState, ErrorState, Input, Modal } from "../..
 import { DeliveryMapModal } from "../../../components/storefront/DeliveryMapModal.jsx";
 import { formatInrFromPaise } from "../../../lib/money.js";
 import {
+  createRazorpayOrderViaEdge,
   createSimulatedRazorpayTestPayment,
+  getRazorpayPublicKey,
   getRazorpayTestKey,
   loadRazorpayCheckoutScript,
+  verifyRazorpayPaymentViaEdge,
 } from "../../../lib/razorpayTest.js";
 import {
   applyPincodeLookupToAddress,
@@ -182,14 +185,21 @@ export function CheckoutPage({ mode = "retail" }) {
         },
         shipping_address: address,
         coupon_code: appliedCoupon || null,
-        payment_method: effectivePaymentMethod === "razorpay_test" ? "razorpay_manual_upi" : effectivePaymentMethod,
+        payment_method:
+          effectivePaymentMethod === "razorpay"
+            ? "razorpay"
+            : effectivePaymentMethod === "razorpay_test"
+              ? "razorpay_test"
+              : effectivePaymentMethod,
         billing_gstin: isWholesale ? billingGstin.trim() || null : null,
         notes:
           effectivePaymentMethod === "razorpay_test"
             ? "Razorpay Test Mode Checkout"
-            : isWholesale && companyName.trim()
-              ? `Wholesale Business: ${companyName.trim()}`
-              : null,
+            : effectivePaymentMethod === "razorpay"
+              ? "Razorpay Online Gateway Checkout"
+              : isWholesale && companyName.trim()
+                ? `Wholesale Business: ${companyName.trim()}`
+                : null,
         marketing_consent: marketingConsent,
         clear_cart: true,
       }),
@@ -205,25 +215,89 @@ export function CheckoutPage({ mode = "retail" }) {
           })
         );
       }
-      if (effectivePaymentMethod === "razorpay_test") {
-        const key = getRazorpayTestKey();
-        if (key && (await loadRazorpayCheckoutScript()) && window.Razorpay) {
+      if (effectivePaymentMethod === "razorpay" || effectivePaymentMethod === "razorpay_test") {
+        const isLiveMode = effectivePaymentMethod === "razorpay";
+        try {
+          const rpInit = await createRazorpayOrderViaEdge({
+            orderId: res.order_id,
+            guestAccessToken: res.guest_access_token || null,
+          });
+          const key = rpInit.key_id || getRazorpayPublicKey({ liveEnabled: isLiveMode });
+          const scriptOk = await loadRazorpayCheckoutScript();
+          if (!key || !scriptOk || !window.Razorpay) {
+            throw new Error("Razorpay Checkout script failed to load.");
+          }
           const rzp = new window.Razorpay({
             key,
-            amount: Number(res.total_paise || quote?.total_paise || 0),
-            currency: "INR",
-            name: "SNEAKIN (Test Mode)",
+            amount: Number(rpInit.amount_paise || res.total_paise || quote?.total_paise || 0),
+            currency: rpInit.currency || "INR",
+            order_id: rpInit.razorpay_order_id,
+            name: isLiveMode ? "SNEAKIN" : "SNEAKIN (Test Mode)",
             description: `Order ${res.order_number}`,
-            handler: async () => {
-              await clearBag();
-              navigate(`/order-confirmation?order=${encodeURIComponent(res.order_number)}&id=${encodeURIComponent(res.order_id)}&rp_test=1`);
+            prefill: {
+              name: contact.full_name.trim() || address.recipient_name.trim(),
+              email: contact.email.trim(),
+              contact: contact.phone.trim() || address.phone.trim(),
             },
+            handler: async (rzpResponse) => {
+              try {
+                await verifyRazorpayPaymentViaEdge({
+                  order_id: res.order_id,
+                  guest_access_token: res.guest_access_token || null,
+                  razorpay_order_id: rzpResponse.razorpay_order_id,
+                  razorpay_payment_id: rzpResponse.razorpay_payment_id,
+                  razorpay_signature: rzpResponse.razorpay_signature,
+                });
+                await clearBag();
+                navigate(
+                  `/order-confirmation?order=${encodeURIComponent(res.order_number)}&id=${encodeURIComponent(res.order_id)}`
+                );
+              } catch (verErr) {
+                setOpError(verErr.message || "Payment verification failed on server. Check Orders or retry.");
+              }
+            },
+            modal: {
+              ondismiss: async () => {
+                try {
+                  await verifyRazorpayPaymentViaEdge({
+                    order_id: res.order_id,
+                    guest_access_token: res.guest_access_token || null,
+                    razorpay_order_id: rpInit.razorpay_order_id,
+                    action: "cancelled",
+                  });
+                } catch {
+                  // Non-blocking audit update on dismissal
+                }
+                setOpError(`Payment cancelled for order ${res.order_number}. You can retry payment or place again.`);
+              },
+            },
+          });
+          rzp.on("payment.failed", async (failEvt) => {
+            try {
+              await verifyRazorpayPaymentViaEdge({
+                order_id: res.order_id,
+                guest_access_token: res.guest_access_token || null,
+                razorpay_order_id: rpInit.razorpay_order_id,
+                action: "failed",
+                error_code: failEvt?.error?.code,
+                error_description: failEvt?.error?.description,
+              });
+            } catch {
+              // Ignore telemetry failure
+            }
+            setOpError(failEvt?.error?.description || "Payment failed at Razorpay. Please retry.");
           });
           rzp.open();
           return;
+        } catch (edgeErr) {
+          if (isLiveMode) {
+            setOpError(edgeErr.message || "Unable to start secure Razorpay checkout. Verify Edge Functions and keys.");
+            return;
+          }
+          // Offline / local test fallback only when in razorpay_test without deployed Edge Function
+          setRpTestOrder(res);
+          return;
         }
-        setRpTestOrder(res);
-        return;
       }
       await clearBag();
       navigate(`/order-confirmation?order=${encodeURIComponent(res.order_number)}&id=${encodeURIComponent(res.order_id)}`);
@@ -635,24 +709,35 @@ export function CheckoutPage({ mode = "retail" }) {
                 </div>
               </label>
 
-              <div className="flex items-start gap-3 rounded-xl border border-[var(--subtle-border)] bg-[var(--soft-surface)] p-4">
+              <label
+                className={`flex items-start gap-3 rounded-xl border border-[var(--subtle-border)] p-4 ${
+                  liveRazorpayEnabled ? "cursor-pointer" : "bg-[var(--soft-surface)] cursor-not-allowed"
+                }`}
+              >
                 <input
                   type="radio"
-                  name="pay_method_live"
-                  aria-label="Live Razorpay Gateway (disabled in demonstration mode)"
-                  disabled
-                  checked={false}
+                  name="pay_method"
+                  value="razorpay"
+                  aria-label={liveRazorpayEnabled ? "Razorpay Online Payment" : "Live Razorpay Gateway (disabled in demonstration mode)"}
+                  disabled={!liveRazorpayEnabled}
+                  checked={effectivePaymentMethod === "razorpay"}
+                  onChange={() => setPaymentMethod("razorpay")}
                   className="mt-1 h-4 w-4"
                 />
                 <div className="text-sm">
                   <p className="font-semibold">
-                    Live Razorpay Gateway <Badge tone="neutral">{liveRazorpayEnabled ? "CONFIGURED" : "DISABLED"}</Badge>
+                    Razorpay Online Payment (UPI, Cards, Netbanking){" "}
+                    <Badge tone={liveRazorpayEnabled ? "success" : "neutral"}>
+                      {liveRazorpayEnabled ? "VERIFIED GATEWAY" : "DISABLED IN DEMO"}
+                    </Badge>
                   </p>
                   <p className="text-xs text-[var(--muted-text)] mt-0.5">
-                    Online card / live Razorpay checkout is disabled in academic demonstration mode.
+                    {liveRazorpayEnabled
+                      ? "Creates a secure server Razorpay Order, verifies payment signature & fetches transaction status before confirming."
+                      : "Enable Live Razorpay Payments in Admin Settings & deploy Edge Functions to activate live gateway checkout."}
                   </p>
                 </div>
-              </div>
+              </label>
             </div>
           </Card>
         </div>
@@ -783,7 +868,7 @@ export function CheckoutPage({ mode = "retail" }) {
                     : `Add ${formatInrFromPaise(quote.free_shipping_remaining_paise || 0)} more for free shipping above ${formatInrFromPaise(quote.free_threshold_paise)}.`}
                 </p>
               ) : null}
-              {isWholesale ? (
+              {isWholesale || quote.is_gst_registered ? (
                 <div className="flex justify-between text-xs text-[var(--muted-text)]">
                   <dt>
                     {quote.is_gst_registered === false
@@ -827,7 +912,7 @@ export function CheckoutPage({ mode = "retail" }) {
             type="submit"
             size="lg"
             className="w-full min-h-[54px]"
-            disabled={wholesaleBlocked || !quote?.ready || (!codSupported && !manualUpiEnabled) || placeMutation.isPending}
+            disabled={wholesaleBlocked || !quote?.ready || (!codSupported && !manualUpiEnabled && !liveRazorpayEnabled && effectivePaymentMethod !== "razorpay_test") || placeMutation.isPending}
           >
             {placeMutation.isPending
               ? "Placing Order..."

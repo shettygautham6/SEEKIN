@@ -7,6 +7,7 @@ import { SeekinLogo } from "../../../components/ui/SeekinLogo.jsx";
 import { Button, Card, ErrorState, Input } from "../../../components/ui/Primitives.jsx";
 import { loginSchema } from "../../../lib/validators.js";
 import { isSupabaseConfigured, supabase } from "../../../lib/supabase.js";
+import { buildAppUrl } from "../../../lib/appUrl.js";
 import { useAuth } from "../../../app/AuthContext.jsx";
 
 export function LoginPage() {
@@ -60,7 +61,7 @@ export function LoginPage() {
     }
     if (!supabase) return;
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/admin/login`,
+      redirectTo: buildAppUrl("/admin/login"),
     });
     if (error) {
       setServerError(error.message);

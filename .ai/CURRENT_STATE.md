@@ -1,5 +1,14 @@
 # CURRENT_STATE.md — SEEKIN Resume Point
 
+## Step 8: Razorpay Gateway, GST & Production Configuration checkpoint — 2026-12-07
+
+- **Implemented:**
+  - Additive SQL migration [step_8_payments_gst_prod.sql](../step_8_payments_gst_prod.sql) (`4.0.0-step8-payments-gst`): `razorpay_orders`, `payment_attempts`, `webhook_events`, `payment_records` / `refunds` / `reconciliation_records` / `invoices` expansions, non-secret `business_profile` / `invoice_config` / `notification_config` settings, and `service_role` RPCs (`backend_issue_order_invoice`, `backend_confirm_razorpay_payment`, `backend_mark_razorpay_payment_failed`, `backend_record_razorpay_refund`).
+  - Supabase Edge Functions (`supabase/functions/`): `_shared/razorpay.ts`, `create-razorpay-order`, `verify-razorpay-payment`, `razorpay-webhook`, and `admin-process-razorpay-refund` using native Web Crypto HMAC-SHA256 verification and strict server-side amount/currency/order validation.
+  - Canonical URL helper (`src/lib/appUrl.js`), Auth `VITE_APP_URL` redirect routing across Customer/Admin/Staff auth pages, live/test Razorpay Checkout flow in `CheckoutPage.jsx` (preserving COD / Manual UPI Demo / Razorpay Test Simulator fallbacks), formal GST Tax Invoice & DEMO receipt PDF generation (`src/lib/receiptPdf.js`, `CustomerOrdersPage.jsx`), Admin GST 0/5/12/18/28% slab presets (`PricingPage.jsx`), Admin Payments & Razorpay tab + Edge refund controls (`OrdersPage.jsx`), unlocked Live Razorpay toggle + Business Profile/Invoice/Email preferences (`SettingsPage.jsx`), and full [DEPLOYMENT.md](DEPLOYMENT.md) runbook + `.env.example`.
+- **Verified (post-final code edit):** `pnpm.cmd lint` (`0` errors), `pnpm.cmd test` (`48/48` passed across `8` files in `481ms`), `pnpm.cmd build` (`1.02s`; existing lazy `model-viewer` 1,024.72 kB chunk warning), and isolated Playwright + `axe-core` (`36/36` passed across `desktop-chrome` & `mobile-320` in `47.1s`).
+- **Pending Manual Execution / External Gates:** `step_8_payments_gst_prod.sql` execution in Supabase SQL Editor, Edge Function secret setup & deployment (`create-razorpay-order`, `verify-razorpay-payment`, `razorpay-webhook --no-verify-jwt`, `admin-process-razorpay-refund`), Razorpay Webhook URL configuration, and live Test/Production credentials (`VITE_APP_URL`, `VITE_RAZORPAY_TEST_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`). Zero live database writes or remote deployments were executed.
+
 ## Customer shopping experience checkpoint — 2026-12-07
 
 - Preserved existing intelligent search, multi-select/filter URL behavior, wishlist/cart, demo checkout, comparison, UK/US/EU/CM size guide, Leaflet address picker with manual fallback, product recommendations, customer order pages, shipment timeline and PDF demo receipts after source review.
