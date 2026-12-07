@@ -124,12 +124,11 @@
   - `pnpm build` -> **PASS** (`vite build` succeeded in `893ms`; main `index` chunk reduced to `216.69 kB` / `61.15 kB` gzip; `@google/model-viewer` isolated into lazy `model-viewer-*.js`).
   - `SEEKIN_E2E_FIXTURES=1 pnpm.cmd test:e2e --workers 2` -> **PASS** (`32/32` Playwright + `axe-core` tests in `37.8s` across `desktop-chrome` & `mobile-320` with `0` accessibility violations).
   - Direct Chromium screenshots (`1440x900`, `768x1024`, `390x844`) across `/`, `/shop`, PDP, `/compare` -> `0` broken images, `0`px horizontal overflow, `0` console/page errors.
-- **SQL Migration Verification:** Live execution of `sneakin_extensions_upgrade.sql` (`3.1.0-extensions`) and `phase_3_access_hardening.sql` remains **PENDING MANUAL OWNER SQL EXECUTION**.
+- **SQL Migration Verification:** Live execution confirmed by owner `schema_versions` output (`2026-12-07`): `1.0.0-phase1`, `2.0.0-phase2`, `3.0.0-phase3`, `3.0.1-access-hardening`, and `3.1.0-extensions` are all applied cleanly in Supabase.
 
 ---
 
 ## 9. Remaining Tasks in Priority Order & Exact Next Task
-1. **Priority 1 (Exact Next Action — Owner Manual Gate):** Execute `sneakin_extensions_upgrade.sql` (and verify prior Phase 3 / access hardening SQL status) in Supabase SQL Editor.
-2. **Priority 2:** Live authenticated QA against Supabase for Razorpay Test Mode RPC (`storefront_record_razorpay_test_payment`), 3D `.glb`/`.gltf` Storage upload (`product-media`), and multi-role staff RBAC.
-3. **Priority 3:** For any future commercial deployment, replace synthetic demo inventory/pricing with verified merchant SKUs/photos, implement server-side Razorpay webhook verification, and enable public indexing only when ready.
-4. **Priority 4:** Commit & push final changes to `origin main` once ready.
+1. **Priority 1 (Exact Next Action):** Run live authenticated smoke QA (`pnpm dev`) against the migrated Supabase project for Razorpay Test Mode RPC (`storefront_record_razorpay_test_payment`), 3D `.glb`/`.gltf` / `spin_360` upload to `product-media`, and multi-role staff RBAC.
+2. **Priority 2:** For any future commercial deployment, replace synthetic demo inventory/pricing with verified merchant SKUs/photos, implement server-side Razorpay webhook verification, and enable public indexing only when ready.
+3. **Priority 3:** Push updated `.ai/` status docs cleanly to `origin/main` if syncing doc state.
