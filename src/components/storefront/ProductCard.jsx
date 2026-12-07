@@ -11,15 +11,16 @@ export function ProductCard({ product, wholesale = false }) {
   const saved = isWishlisted(product.id);
   const compared = isCompared ? isCompared(product.id) : false;
   const productUrl = `/product/${product.slug}${wholesale ? "?mode=wholesale" : ""}`;
-  const imgSrc = getPublicMediaUrl(product.image_path);
+  const resolved = getPublicMediaUrl(product.image_path);
+  const imgSrc = resolved || "/demo-assets/sneakers-obsidian.svg";
   const minPrice = Number(product.min_price_paise || 0);
   const maxPrice = Number(product.max_price_paise || minPrice);
-  const demo = product.is_demo_data || imgSrc.startsWith("/demo-assets/");
+  const demo = Boolean(product.is_demo_data || imgSrc.startsWith("/demo-assets/"));
   const soldOut = product.total_available_qty != null && Number(product.total_available_qty) <= 0;
 
   return (
-    <article className="group relative flex flex-col rounded-2xl border border-[var(--subtle-border)] bg-[var(--surface)] p-3 transition-shadow duration-200 hover:shadow-[var(--shadow-card)]">
-      <div className="relative aspect-[4/5] w-full overflow-hidden rounded-xl bg-[var(--soft-surface)] flex items-center justify-center p-3">
+    <article className="group relative flex h-full flex-col rounded-2xl border border-[var(--subtle-border)] bg-[var(--surface)] p-3 transition-shadow duration-200 hover:shadow-[var(--shadow-card)]">
+      <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-[var(--soft-surface)] flex items-center justify-center p-4">
         <Link to={productUrl} className="block h-full w-full">
           <CatalogueImage
             src={imgSrc}
@@ -31,10 +32,10 @@ export function ProductCard({ product, wholesale = false }) {
         <div className="absolute top-2.5 left-2.5 flex flex-wrap gap-1.5 pointer-events-none">
           {soldOut ? (
             <Badge tone="neutral">Sold out</Badge>
-          ) : demo ? (
-            <Badge tone="neutral">Demo</Badge>
           ) : product.matched_discount > 0 ? (
             <Badge tone="accent">Up to {product.matched_discount}% off</Badge>
+          ) : demo ? (
+            <Badge tone="neutral">Demo</Badge>
           ) : null}
         </div>
 
@@ -69,8 +70,8 @@ export function ProductCard({ product, wholesale = false }) {
 
       <div className="mt-3 flex flex-1 flex-col justify-between gap-2 px-1">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--muted-text)]">
-            {demo ? "SNEAKIN demo" : product.brand_name} • {product.department}
+          <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--muted-text)] truncate">
+            {product.brand_name || (demo ? "SNEAKIN Demo" : "SNEAKIN")} • {product.department}
           </p>
           <Link
             to={productUrl}

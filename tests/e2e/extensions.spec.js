@@ -9,7 +9,26 @@ test("PDP 360 viewer, UK/US/EU/CM size guide, intelligent search, and /compare u
   const pageErrors = [];
   page.on("pageerror", (err) => pageErrors.push(err.message));
 
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: /Built for pace\. Styled for the street\./i })).toBeVisible({ timeout: 10000 });
+  await expect(page.getByRole("link", { name: /Under ₹2,999/i }).first()).toBeVisible();
+
+  // Desktop mega-menu and account dropdown (when desktop viewport)
+  const browseMegaBtn = page.getByRole("button", { name: /Browse & Brands/i });
+  if (await browseMegaBtn.isVisible()) {
+    await browseMegaBtn.click();
+    await expect(page.getByRole("region", { name: /Storefront mega menu/i })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("region", { name: /Storefront mega menu/i })).toHaveCount(0);
+
+    const accountBtn = page.getByRole("button", { name: /Sign In|Account/i });
+    await accountBtn.click();
+    await expect(page.getByRole("region", { name: /Account menu/i })).toBeVisible();
+    await page.keyboard.press("Escape");
+  }
+
   await page.goto("/shop");
+  await expect(page.locator('nav[aria-label="Breadcrumb"]')).toBeVisible();
   await expect(page.locator('a[href^="/product/"]').first()).toBeVisible({ timeout: 10000 });
 
   // Intelligent search overlay with trending searches & highlighted matches
@@ -23,8 +42,9 @@ test("PDP 360 viewer, UK/US/EU/CM size guide, intelligent search, and /compare u
   // Compare flow from catalogue card -> /compare
   const compareButtons = page.getByRole("button", { name: /^Compare /i });
   await compareButtons.first().click();
-  await expect(page.getByRole("link", { name: /Compare \(1\/3\)/i })).toBeVisible();
-  await page.getByRole("link", { name: /Compare \(1\/3\)/i }).click();
+  const comparisonTray = page.getByRole("complementary", { name: "Product comparison tray" });
+  await expect(comparisonTray.getByRole("link", { name: /Compare \(1\/3\)/i })).toBeVisible();
+  await comparisonTray.getByRole("link", { name: /Compare \(1\/3\)/i }).click();
   await expect(page).toHaveURL(/\/compare/);
   await expect(page.getByRole("heading", { name: /Compare Sneakers/i })).toBeVisible();
 

@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { Globe, GitCompareArrows, Heart, Menu, Moon, Search, ShoppingBag, Sun, User, X } from "lucide-react";
+import { ChevronDown, Globe, GitCompareArrows, Heart, LogOut, Menu, Moon, Search, ShoppingBag, Sun, User, X } from "lucide-react";
 import { SeekinLogo } from "../components/ui/SeekinLogo.jsx";
 import { CartDrawer } from "../components/storefront/CartDrawer.jsx";
 import { CatalogueImage } from "../components/storefront/CatalogueImage.jsx";
+import { Breadcrumbs } from "../components/storefront/Breadcrumbs.jsx";
 import { applyTheme, getStoredTheme } from "../lib/theme.js";
 import { SUPPORTED_LOCALES, useLocale } from "../lib/i18n.js";
 import { formatInrFromPaise } from "../lib/money.js";
@@ -17,9 +18,43 @@ import {
   highlightMatchSegments,
   saveRecentSearch,
 } from "../lib/storefrontDiscovery.js";
-import { browseProducts } from "../services/storefrontApi.js";
+import { browseProducts, fetchHomePayload } from "../services/storefrontApi.js";
 import { useAuth } from "./AuthContext.jsx";
 import { useCustomer } from "./CustomerContext.jsx";
+
+function buildBreadcrumbs(pathname, search) {
+  if (!pathname || pathname === "/" || pathname.startsWith("/product/")) return [];
+  if (pathname === "/shop" || pathname === "/search") {
+    const q = new URLSearchParams(search).get("q");
+    return q ? [{ label: "Shop All", to: "/shop" }, { label: `Search: ${q}` }] : [{ label: "Shop All" }];
+  }
+  const routePrefix = [
+    ["/departments/", "Department"],
+    ["/brands/", "Brand"],
+    ["/categories/", "Category"],
+    ["/activities/", "Lifestyle"],
+    ["/collections/", "Collection"],
+  ].find(([prefix]) => pathname.startsWith(prefix));
+  if (routePrefix) {
+    const raw = pathname.slice(routePrefix[0].length).split("/")[0];
+    return [{ label: "Shop All", to: "/shop" }, { label: decodeURIComponent(raw || "All").replace(/-/g, " ") }];
+  }
+  if (pathname === "/offers") return [{ label: "Offers & Seasonal Drops" }];
+  if (pathname === "/compare") return [{ label: "Shop All", to: "/shop" }, { label: "Compare Sneakers" }];
+  if (pathname === "/sneaker-guide") return [{ label: "Sneaker Reference Guide" }];
+  if (pathname === "/cart") return [{ label: "Shopping Bag" }];
+  if (pathname === "/wishlist") return [{ label: "Wishlist" }];
+  if (pathname === "/checkout") return [{ label: "Shopping Bag", to: "/cart" }, { label: "Checkout" }];
+  if (pathname === "/track-order") return [{ label: "Track Order" }];
+  if (pathname === "/help") return [{ label: "Help & Policies" }];
+  if (pathname.startsWith("/policies/")) return [{ label: "Help & Policies", to: "/help" }, { label: pathname.slice(10).replace(/_/g, " ") }];
+  if (pathname.startsWith("/account/")) {
+    const leaf = pathname.slice("/account/".length).split("/")[0];
+    const map = { orders: "My Orders", notifications: "Stock Alerts", addresses: "Addresses", profile: "Profile" };
+    return [{ label: "Account", to: "/account/orders" }, { label: map[leaf] || leaf }];
+  }
+  return [];
+}
 
 export function StorefrontLayout() {
   const auth = useAuth();
@@ -31,9 +66,23 @@ export function StorefrontLayout() {
   const [theme, setTheme] = useState(() => getStoredTheme());
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const currentRoute = `${location.pathname}${location.search}`;
+  const [menuState, setMenuState] = useState({ type: null, route: "" });
+  const megaOpen = menuState.type === "mega" && menuState.route === currentRoute;
+  const accountOpen = menuState.type === "account" && menuState.route === currentRoute;
+  function updateMenu(type, val) {
+    setMenuState((prev) => {
+      const openNow = prev.type === type && prev.route === currentRoute;
+      const next = typeof val === "function" ? val(openNow) : Boolean(val);
+      return next ? { type, route: currentRoute } : { type: null, route: "" };
+    });
+  }
+  const setMegaOpen = (val) => updateMenu("mega", val);
+  const setAccountOpen = (val) => updateMenu("account", val);
   const [searchText, setSearchText] = useState("");
   const [debouncedQ, setDebouncedQ] = useState("");
   const [recentSearches, setRecentSearches] = useState(() => getRecentSearches());
+  const headerRef = useRef(null);
   const searchTrigger = useRef(null);
   const menuTrigger = useRef(null);
   const suggestions = useRef(null);
@@ -48,18 +97,36 @@ export function StorefrontLayout() {
   }, [searchText]);
 
   useEffect(() => {
-    if (!searchOpen && !mobileOpen) return;
+    if (!searchOpen && !mobileOpen && !megaOpen && !accountOpen) return;
     function onKey(e) {
       if (e.key === "Escape") {
         setSearchOpen(false);
         setMobileOpen(false);
+        setMenuState({ type: null, route: "" });
         if (mobileOpen) menuTrigger.current?.focus();
-        else searchTrigger.current?.focus();
+        else if (searchOpen) searchTrigger.current?.focus();
+      }
+    }
+    function onPointerDown(e) {
+      if (headerRef.current && !headerRef.current.contains(e.target)) {
+        setMenuState({ type: null, route: "" });
       }
     }
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [searchOpen, mobileOpen]);
+    window.addEventListener("pointerdown", onPointerDown);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("pointerdown", onPointerDown);
+    };
+  }, [searchOpen, mobileOpen, megaOpen, accountOpen]);
+
+  const navMetaQuery = useQuery({
+    queryKey: ["storefront-home"],
+    queryFn: fetchHomePayload,
+    staleTime: 60_000,
+  });
+  const navBrands = (navMetaQuery.data?.brands || []).filter((b) => Number(b.product_count) > 0).slice(0, 9);
+  const breadcrumbs = buildBreadcrumbs(location.pathname, location.search);
 
   const suggestQuery = useQuery({
     queryKey: ["storefront-search-suggest", debouncedQ],
@@ -127,7 +194,7 @@ export function StorefrontLayout() {
       </a>
 
       {/* Main Header (72-80px desktop / 64px mobile) */}
-      <header className="sticky top-0 z-30 border-b border-[var(--subtle-border)] bg-[var(--surface)]/95 backdrop-blur-md">
+      <header ref={headerRef} className="sticky top-0 z-30 border-b border-[var(--subtle-border)] bg-[var(--surface)]/95 backdrop-blur-md">
         <div className="border-b border-[var(--subtle-border)] bg-[var(--soft-surface)] px-4 py-1.5 text-center text-xs font-medium text-[var(--muted-text)]">
           <span>SNEAKIN — {t("brandTagline")} • {t("demoBadge")} • INR Storefront</span>
         </div>
@@ -148,13 +215,24 @@ export function StorefrontLayout() {
             </Link>
           </div>
 
-          <nav aria-label="Primary categories" className="hidden lg:flex items-center gap-6">
+          <nav aria-label="Primary categories" className="hidden lg:flex items-center gap-5">
+            <button
+              type="button"
+              aria-expanded={megaOpen}
+              onClick={() => { updateMenu("mega", !megaOpen); setSearchOpen(false); }}
+              className={`inline-flex min-h-[44px] items-center gap-1 text-sm font-semibold tracking-tight transition-colors cursor-pointer ${
+                megaOpen ? "text-[var(--strong-accent)]" : "text-[var(--ink)] hover:text-[var(--strong-accent)]"
+              }`}
+            >
+              <span>Browse & Brands</span>
+              <ChevronDown className={`h-4 w-4 transition-transform ${megaOpen ? "rotate-180" : ""}`} aria-hidden="true" />
+            </button>
             {navLinks.map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}
                 className={({ isActive }) =>
-                  `text-sm font-semibold tracking-tight transition-colors ${
+                  `inline-flex min-h-[44px] items-center text-sm font-semibold tracking-tight transition-colors ${
                     isActive ? "text-[var(--strong-accent)]" : "text-[var(--ink)] hover:text-[var(--strong-accent)]"
                   }`
                 }
@@ -169,19 +247,19 @@ export function StorefrontLayout() {
               type="button"
               aria-label="Search catalogue"
               ref={searchTrigger}
-              onClick={() => setSearchOpen((v) => !v)}
+              onClick={() => { setSearchOpen((v) => !v); setMenuState({ type: null, route: "" }); }}
               className="inline-flex h-11 w-11 items-center justify-center rounded-lg hover:bg-[var(--soft-surface)] cursor-pointer"
             >
               <Search className="h-5 w-5" />
             </button>
 
-            <div className="hidden md:flex items-center rounded-lg border border-[var(--subtle-border)] px-1">
-              <Globe className="h-3.5 w-3.5 text-[var(--muted-text)] ml-1.5" aria-hidden="true" />
+            <div className="hidden md:flex items-center rounded-lg border border-[var(--subtle-border)] px-1.5 h-10">
+              <Globe className="h-3.5 w-3.5 text-[var(--muted-text)] ml-1 shrink-0" aria-hidden="true" />
               <select
                 aria-label="Language"
                 value={locale}
                 onChange={(e) => setLocale(e.target.value)}
-                className="h-9 bg-transparent px-1.5 text-xs font-semibold text-[var(--ink)] cursor-pointer"
+                className="h-full bg-transparent px-1.5 py-1 text-xs font-semibold leading-tight text-[var(--ink)] cursor-pointer"
               >
                 {SUPPORTED_LOCALES.map((loc) => (
                   <option key={loc.code} value={loc.code} className="bg-[var(--surface)] text-[var(--ink)]">
@@ -213,13 +291,54 @@ export function StorefrontLayout() {
               ) : null}
             </Link>
 
-            <Link
-              to={auth.session ? "/account/orders" : "/login"}
-              aria-label={auth.session ? t("account") : t("signIn")}
-              className="hidden sm:inline-flex h-11 w-11 items-center justify-center rounded-lg hover:bg-[var(--soft-surface)]"
-            >
-              <User className="h-5 w-5" aria-hidden="true" />
-            </Link>
+            <div className="relative hidden sm:block">
+              <button
+                type="button"
+                aria-label={auth.session ? t("account") : t("signIn")}
+                aria-expanded={accountOpen}
+                onClick={() => { updateMenu("account", !accountOpen); setSearchOpen(false); }}
+                className="inline-flex h-11 items-center gap-1 rounded-lg px-2.5 hover:bg-[var(--soft-surface)] cursor-pointer"
+              >
+                <User className="h-5 w-5" aria-hidden="true" />
+                <ChevronDown className="h-3.5 w-3.5 text-[var(--muted-text)]" aria-hidden="true" />
+              </button>
+
+              {accountOpen ? (
+                <div
+                  role="region"
+                  aria-label="Account menu"
+                  className="absolute right-0 top-12 z-40 w-60 rounded-2xl border border-[var(--subtle-border)] bg-[var(--surface)] p-2 shadow-[var(--shadow-elevated)]"
+                >
+                  {auth.session ? (
+                    <div className="space-y-1 text-sm">
+                      <p className="px-3 py-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--muted-text)] truncate">
+                        {auth.profile?.full_name || auth.user?.email || "My Account"}
+                      </p>
+                      <Link to="/account/orders" onClick={() => setAccountOpen(false)} className="flex min-h-10 items-center rounded-lg px-3 hover:bg-[var(--soft-surface)]">My Orders</Link>
+                      <Link to="/account/notifications" onClick={() => setAccountOpen(false)} className="flex min-h-10 items-center rounded-lg px-3 hover:bg-[var(--soft-surface)]">Stock Alerts</Link>
+                      <Link to="/account/addresses" onClick={() => setAccountOpen(false)} className="flex min-h-10 items-center rounded-lg px-3 hover:bg-[var(--soft-surface)]">Saved Addresses</Link>
+                      <Link to="/account/profile" onClick={() => setAccountOpen(false)} className="flex min-h-10 items-center rounded-lg px-3 hover:bg-[var(--soft-surface)]">Profile Settings</Link>
+                      <Link to="/wishlist" onClick={() => setAccountOpen(false)} className="flex min-h-10 items-center rounded-lg px-3 hover:bg-[var(--soft-surface)]">Wishlist ({wishlistCount})</Link>
+                      <hr className="my-1 border-[var(--subtle-border)]" />
+                      <button
+                        type="button"
+                        onClick={() => { setAccountOpen(false); auth.signOut?.(); }}
+                        className="flex min-h-10 w-full items-center gap-2 rounded-lg px-3 text-left font-medium text-[var(--error)] hover:bg-[var(--soft-surface)] cursor-pointer"
+                      >
+                        <LogOut className="h-4 w-4" aria-hidden="true" /> Sign Out
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="space-y-1 text-sm">
+                      <Link to="/login" onClick={() => setAccountOpen(false)} className="flex min-h-10 items-center rounded-lg px-3 font-semibold hover:bg-[var(--soft-surface)]">{t("signIn")}</Link>
+                      <Link to="/register" onClick={() => setAccountOpen(false)} className="flex min-h-10 items-center rounded-lg px-3 hover:bg-[var(--soft-surface)]">Create Account</Link>
+                      <Link to="/track-order" onClick={() => setAccountOpen(false)} className="flex min-h-10 items-center rounded-lg px-3 hover:bg-[var(--soft-surface)]">Track Guest Order</Link>
+                      <Link to="/compare" onClick={() => setAccountOpen(false)} className="flex min-h-10 items-center rounded-lg px-3 hover:bg-[var(--soft-surface)]">Compare Sneakers</Link>
+                    </div>
+                  )}
+                </div>
+              ) : null}
+            </div>
 
             <button
               type="button"
@@ -236,6 +355,57 @@ export function StorefrontLayout() {
             </button>
           </div>
         </div>
+
+        {/* Desktop Mega-Menu Drawer */}
+        {megaOpen ? (
+          <div role="region" aria-label="Storefront mega menu" className="hidden lg:block border-t border-[var(--subtle-border)] bg-[var(--surface)] shadow-[var(--shadow-elevated)]">
+            <div className="mx-auto grid max-w-[1440px] grid-cols-4 gap-8 px-12 py-7 text-sm">
+              <div className="space-y-2.5">
+                <p className="text-xs font-bold uppercase tracking-[0.08em] text-[var(--strong-accent)]">Categories & Sport</p>
+                <ul className="space-y-1.5">
+                  <li><Link to="/shop" onClick={() => setMegaOpen(false)} className="block py-1 hover:underline font-medium">All Sneakers</Link></li>
+                  <li><Link to="/shop?activity=running" onClick={() => setMegaOpen(false)} className="block py-1 hover:underline">Running & Track</Link></li>
+                  <li><Link to="/shop?activity=casual" onClick={() => setMegaOpen(false)} className="block py-1 hover:underline">Everyday Lifestyle</Link></li>
+                  <li><Link to="/shop?activity=training" onClick={() => setMegaOpen(false)} className="block py-1 hover:underline">Training & Gym</Link></li>
+                  <li><Link to="/shop?sort=discount" onClick={() => setMegaOpen(false)} className="block py-1 hover:underline">Highest Discounts</Link></li>
+                </ul>
+              </div>
+
+              <div className="space-y-2.5">
+                <p className="text-xs font-bold uppercase tracking-[0.08em] text-[var(--strong-accent)]">Shop by Brand</p>
+                <ul className="grid grid-cols-2 gap-x-4 gap-y-1.5">
+                  {navBrands.map((brand) => (
+                    <li key={brand.id}>
+                      <Link to={`/brands/${brand.slug}`} onClick={() => setMegaOpen(false)} className="block py-1 hover:underline truncate">
+                        {brand.name}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="space-y-2.5">
+                <p className="text-xs font-bold uppercase tracking-[0.08em] text-[var(--strong-accent)]">Shop by Budget</p>
+                <ul className="space-y-1.5">
+                  <li><Link to="/shop?max=2999" onClick={() => setMegaOpen(false)} className="block py-1 hover:underline">Under ₹2,999</Link></li>
+                  <li><Link to="/shop?min=3000&max=5999" onClick={() => setMegaOpen(false)} className="block py-1 hover:underline">₹3,000 – ₹5,999</Link></li>
+                  <li><Link to="/shop?min=6000" onClick={() => setMegaOpen(false)} className="block py-1 hover:underline">₹6,000+ Flagship</Link></li>
+                  <li><Link to="/shop?in_stock=1" onClick={() => setMegaOpen(false)} className="block py-1 hover:underline">Ready to Ship (In Stock)</Link></li>
+                </ul>
+              </div>
+
+              <div className="space-y-2.5 rounded-xl border border-[var(--subtle-border)] bg-[var(--soft-surface)] p-4">
+                <p className="text-xs font-bold uppercase tracking-[0.08em] text-[var(--strong-accent)]">Tools & Guides</p>
+                <ul className="space-y-1.5">
+                  <li><Link to="/compare" onClick={() => setMegaOpen(false)} className="block py-1 font-semibold hover:underline">Compare Sneakers ({compareIds.length}/3)</Link></li>
+                  <li><Link to="/sneaker-guide" onClick={() => setMegaOpen(false)} className="block py-1 font-semibold hover:underline">Manufacturer Reference Guide</Link></li>
+                  <li><Link to="/offers" onClick={() => setMegaOpen(false)} className="block py-1 hover:underline">Seasonal Offers</Link></li>
+                  <li><Link to="/track-order" onClick={() => setMegaOpen(false)} className="block py-1 hover:underline">Track Guest Order</Link></li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        ) : null}
 
         {/* Search Overlay Bar */}
         {searchOpen ? (
@@ -412,7 +582,7 @@ export function StorefrontLayout() {
                 <X className="h-5 w-5" />
               </button>
             </div>
-            <div className="flex-1 overflow-y-auto p-4 space-y-2">
+            <div className="flex-1 overflow-y-auto p-4 space-y-2 sneakin-scroll-thin">
               {navLinks.map((item) => (
                 <NavLink
                   key={item.to}
@@ -423,10 +593,37 @@ export function StorefrontLayout() {
                   {item.label}
                 </NavLink>
               ))}
+              <div className="pt-2 px-3 space-y-2">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--muted-text)]">Categories & Budgets</p>
+                <div className="flex flex-wrap gap-1.5 text-xs">
+                  <Link to="/shop?activity=running" onClick={() => setMobileOpen(false)} className="rounded-full border border-[var(--subtle-border)] px-3 py-1.5 font-medium">Running</Link>
+                  <Link to="/shop?activity=casual" onClick={() => setMobileOpen(false)} className="rounded-full border border-[var(--subtle-border)] px-3 py-1.5 font-medium">Lifestyle</Link>
+                  <Link to="/shop?max=2999" onClick={() => setMobileOpen(false)} className="rounded-full border border-[var(--subtle-border)] px-3 py-1.5 font-medium">Under ₹2,999</Link>
+                  <Link to="/shop?min=3000&max=5999" onClick={() => setMobileOpen(false)} className="rounded-full border border-[var(--subtle-border)] px-3 py-1.5 font-medium">₹3k–₹5.9k</Link>
+                  <Link to="/compare" onClick={() => setMobileOpen(false)} className="rounded-full border border-[var(--subtle-border)] px-3 py-1.5 font-medium">Compare</Link>
+                </div>
+              </div>
+              {navBrands.length > 0 ? (
+                <div className="pt-2 px-3 space-y-2">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--muted-text)]">Brands</p>
+                  <div className="flex flex-wrap gap-1.5 text-xs">
+                    {navBrands.map((brand) => (
+                      <Link key={brand.id} to={`/brands/${brand.slug}`} onClick={() => setMobileOpen(false)} className="rounded-full bg-[var(--soft-surface)] border border-[var(--subtle-border)] px-3 py-1.5 font-medium">
+                        {brand.name}
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
               <hr className="my-3 border-[var(--subtle-border)]" />
               <Link to={auth.session ? "/account/orders" : "/login"} onClick={() => setMobileOpen(false)} className="flex min-h-[44px] items-center px-3 text-sm font-semibold">
                 {auth.session ? t("account") : t("signIn")}
               </Link>
+              {auth.session ? (
+                <Link to="/account/notifications" onClick={() => setMobileOpen(false)} className="flex min-h-[44px] items-center px-3 text-sm font-medium">
+                  Stock Alerts
+                </Link>
+              ) : null}
               <Link to="/wishlist" onClick={() => setMobileOpen(false)} className="flex min-h-[44px] items-center px-3 text-sm font-medium">
                 {t("wishlist")} ({wishlistCount})
               </Link>
@@ -460,7 +657,7 @@ export function StorefrontLayout() {
                 <select
                   value={locale}
                   onChange={(e) => setLocale(e.target.value)}
-                  className="min-h-[44px] w-full rounded-lg border border-[var(--control-border)] bg-[var(--surface)] px-3 text-sm"
+                  className="min-h-[44px] w-full rounded-lg border border-[var(--control-border)] bg-[var(--surface)] px-3 py-2 text-sm leading-tight"
                 >
                   {SUPPORTED_LOCALES.map((loc) => (
                     <option key={loc.code} value={loc.code}>{loc.label}</option>
@@ -474,17 +671,23 @@ export function StorefrontLayout() {
       ) : null}
 
       <main id="storefront-main" className="flex-1">
+        <Breadcrumbs items={breadcrumbs} />
         <Outlet />
       </main>
 
       {/* Footer */}
       <footer className="border-t border-[var(--subtle-border)] bg-[var(--soft-surface)] mt-16">
-        <div className="mx-auto max-w-[1440px] px-4 md:px-8 lg:px-12 py-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 text-sm">
-          <div className="space-y-3">
+        <div className="mx-auto max-w-[1440px] px-4 md:px-8 lg:px-12 py-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-8 text-sm">
+          <div className="space-y-3 lg:col-span-2">
             <SeekinLogo className="h-7 w-auto" showTagline />
-            <p className="text-xs text-[var(--muted-text)] max-w-xs leading-relaxed">
-              A multi-brand sneaker store for everyday movement.
+            <p className="text-xs text-[var(--muted-text)] max-w-sm leading-relaxed">
+              A multi-brand sneaker destination combining Kinetic Minimalism aesthetics, curated daily performance footwear, and verified academic commerce demonstrations.
             </p>
+            <div className="flex flex-wrap gap-2 pt-1 text-xs">
+              <Link to="/shop?sort=newest" className="rounded-md border border-[var(--subtle-border)] bg-[var(--surface)] px-3 py-1.5 font-semibold hover:border-[var(--ink)]">New Arrivals</Link>
+              <Link to="/shop?max=2999" className="rounded-md border border-[var(--subtle-border)] bg-[var(--surface)] px-3 py-1.5 font-semibold hover:border-[var(--ink)]">Under ₹2,999</Link>
+              <Link to="/compare" className="rounded-md border border-[var(--subtle-border)] bg-[var(--surface)] px-3 py-1.5 font-semibold hover:border-[var(--ink)]">Compare ({compareIds.length}/3)</Link>
+            </div>
           </div>
           <div className="space-y-2">
             <h3 className="text-xs font-semibold uppercase tracking-[0.06em] text-[var(--muted-text)]">Shop</h3>
@@ -493,6 +696,7 @@ export function StorefrontLayout() {
               <li><Link to="/departments/men" className="hover:underline">Men</Link></li>
               <li><Link to="/departments/women" className="hover:underline">Women</Link></li>
               <li><Link to="/departments/unisex" className="hover:underline">Unisex</Link></li>
+              <li><Link to="/shop?activity=running" className="hover:underline">Running & Track</Link></li>
             </ul>
           </div>
           <div className="space-y-2">
@@ -500,6 +704,7 @@ export function StorefrontLayout() {
             <ul className="space-y-1.5">
               <li><Link to="/track-order" className="hover:underline">Track Guest Order</Link></li>
               <li><Link to="/account/orders" className="hover:underline">My Orders</Link></li>
+              <li><Link to="/account/notifications" className="hover:underline">Stock Alerts</Link></li>
               <li><Link to="/policies/shipping_policy" className="hover:underline">Shipping Policy</Link></li>
               <li><Link to="/policies/returns_policy" className="hover:underline">Returns & Exchanges</Link></li>
               <li><Link to="/help" className="hover:underline">FAQ & Help Centre</Link></li>
@@ -511,7 +716,7 @@ export function StorefrontLayout() {
               <li><Link to="/policies/about_seekin" className="hover:underline">About SNEAKIN</Link></li>
               <li><Link to="/sneaker-guide" className="hover:underline">Sneaker reference guide</Link></li>
               <li><Link to="/offers" className="hover:underline">Offers & Drops</Link></li>
-              <li><Link to="/admin/login" className="text-[var(--muted-text)] hover:underline">Owner / Staff Admin</Link></li>
+              <li><Link to="/admin/login" className="text-[var(--ink)]/80 hover:underline">Owner / Staff Admin</Link></li>
             </ul>
           </div>
         </div>

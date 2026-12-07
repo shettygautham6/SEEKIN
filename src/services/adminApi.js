@@ -1,4 +1,5 @@
 import { isSupabaseConfigured, supabase } from "../lib/supabase.js";
+import { inspectProductMediaFile } from "../lib/productMedia.js";
 
 export function formatDbError(err) {
   if (!err) return "Unknown error";
@@ -43,34 +44,13 @@ export async function confirmStoreSettings(payload) {
   return callRpc("admin_confirm_store_settings", { p_payload: payload });
 }
 
-const ALLOWED_MEDIA_MIME = new Set([
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-  "image/avif",
-  "video/mp4",
-  "model/gltf-binary",
-  "model/gltf+json",
-  "application/octet-stream",
-]);
-const ALLOWED_EXT = /\.(jpe?g|png|webp|avif|mp4|glb|gltf)$/i;
-const MAX_MEDIA_BYTES = 10 * 1024 * 1024;
-const MAX_MODEL_BYTES = 20 * 1024 * 1024;
-
 export async function uploadProductMediaFile(productId, file) {
   const sb = requireClient();
-  const isModel = /\.(glb|gltf)$/i.test(file.name) || file.type.startsWith("model/");
-  if (!ALLOWED_MEDIA_MIME.has(file.type) && !ALLOWED_EXT.test(file.name)) {
-    throw new Error("Unsupported file type. Allowed: JPEG, PNG, WebP, AVIF, MP4, GLB, GLTF.");
-  }
-  const limit = isModel ? MAX_MODEL_BYTES : MAX_MEDIA_BYTES;
-  if (file.size > limit) {
-    throw new Error(`File exceeds ${isModel ? "20 MB" : "10 MB"} limit.`);
-  }
+  const info = inspectProductMediaFile(file);
   const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
   const path = `products/${productId}/${Date.now()}-${safeName}`;
   const { error } = await sb.storage.from("product-media").upload(path, file, {
-    contentType: file.type || (file.name.endsWith(".glb") ? "model/gltf-binary" : "model/gltf+json"),
+    contentType: info.mime,
     upsert: false,
   });
   if (error) throw new Error(formatDbError(error));

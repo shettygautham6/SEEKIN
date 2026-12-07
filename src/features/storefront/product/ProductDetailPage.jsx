@@ -104,6 +104,7 @@ export function ProductDetailPage() {
 
   const primaryCtaRef = useRef(null);
   const sizeSectionRef = useRef(null);
+  const galleryTouchStart = useRef(null);
 
   const pdpQuery = useQuery({
     queryKey: ["storefront-pdp", slug],
@@ -227,8 +228,13 @@ export function ProductDetailPage() {
   const model3dMedia = media.find((item) => item.media_type === "model_3d" && (!item.variant_id || colourIds.has(item.variant_id)));
   const spin360Media = media.filter((item) => item.media_type === "spin_360" && (!item.variant_id || colourIds.has(item.variant_id)));
   const photos = [
-    ...supportedMedia.filter((item) => colourIds.has(item.variant_id)),
-    ...supportedMedia.filter((item) => !item.variant_id),
+    ...new Map(
+      [
+        ...supportedMedia.filter((item) => colourIds.has(item.variant_id)),
+        ...supportedMedia.filter((item) => !item.variant_id),
+        ...supportedMedia.filter((item) => item.variant_id && !colourIds.has(item.variant_id)),
+      ].map((item) => [item.id || item.storage_path, item])
+    ).values(),
   ];
   const gallery = photos.length > 0
     ? photos.map((m) => ({
@@ -264,6 +270,14 @@ export function ProductDetailPage() {
     if (reviewSort === "verified") return Number(Boolean(b.is_verified_purchase)) - Number(Boolean(a.is_verified_purchase));
     return new Date(b.created_at || 0) - new Date(a.created_at || 0);
   });
+
+  function advanceGalleryOnSwipe(start, end) {
+    if (!start || !end || gallery.length < 2) return;
+    const dx = end.x - start.x;
+    const dy = end.y - start.y;
+    if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.3) return;
+    setActiveMediaIdx((idx) => (dx < 0 ? (idx + 1) % gallery.length : idx === 0 ? gallery.length - 1 : idx - 1));
+  }
 
   async function handleShareProduct() {
     const shareUrl = window.location.href;
@@ -449,7 +463,26 @@ export function ProductDetailPage() {
             </Suspense>
           ) : (
             <>
-              <div className="relative aspect-square rounded-2xl bg-[var(--soft-surface)] border border-[var(--subtle-border)] p-6 flex items-center justify-center overflow-hidden">
+              <div role="group" aria-label="Product image gallery" className="relative aspect-square touch-pan-y rounded-2xl bg-[var(--soft-surface)] border border-[var(--subtle-border)] p-6 flex items-center justify-center overflow-hidden"
+                onPointerDown={(event) => { galleryTouchStart.current = { x: event.clientX, y: event.clientY }; }}
+                onPointerUp={(event) => {
+                  const start = galleryTouchStart.current;
+                  galleryTouchStart.current = null;
+                  advanceGalleryOnSwipe(start, { x: event.clientX, y: event.clientY });
+                }}
+                onPointerCancel={() => { galleryTouchStart.current = null; }}
+                onTouchStart={(event) => {
+                  const touch = event.touches[0];
+                  galleryTouchStart.current = touch ? { x: touch.clientX, y: touch.clientY } : null;
+                }}
+                onTouchEnd={(event) => {
+                  const start = galleryTouchStart.current;
+                  galleryTouchStart.current = null;
+                  const touch = event.changedTouches[0];
+                  if (!start || !touch || gallery.length < 2) return;
+                  advanceGalleryOnSwipe(start, { x: touch.clientX, y: touch.clientY });
+                }}
+                onTouchCancel={() => { galleryTouchStart.current = null; }}>
             {currentSlide.video ? <video key={currentSlide.src} src={currentSlide.src}
               aria-label={currentSlide.alt} controls playsInline preload="none" className="max-h-full max-w-full object-contain" /> :
             <CatalogueImage priority

@@ -24,6 +24,7 @@ import {
 import { formatInrFromPaise, inrToPaise, paiseToInr } from "../../../lib/money.js";
 import { downloadSafeCsv, parseCsvText } from "../../../lib/csv.js";
 import { brandSchema, categorySchema, productVariantSchema } from "../../../lib/validators.js";
+import { describeMediaFilename, inspectProductMediaFile } from "../../../lib/productMedia.js";
 import { useAuth } from "../../../app/AuthContext.jsx";
 
 export function CataloguePage() {
@@ -37,8 +38,16 @@ export function CataloguePage() {
   const [archiveTarget, setArchiveTarget] = useState(null);
   const [mediaProductId, setMediaProductId] = useState("");
   const [mediaFilterProductId, setMediaFilterProductId] = useState("all");
-  const [mediaKind, setMediaKind] = useState("auto");
+  const [mediaKind, setMediaKind] = useState("product_photos");
+  const [mediaVariantId, setMediaVariantId] = useState("");
+  const [mediaSourceNote, setMediaSourceNote] = useState("");
+  const [mediaRightsConfirmed, setMediaRightsConfirmed] = useState(false);
+  const [stagedPhotos, setStagedPhotos] = useState([]);
   const [pendingModalFile, setPendingModalFile] = useState(null);
+  const [pendingModalSourceNote, setPendingModalSourceNote] = useState("");
+  const [pendingModalRightsConfirmed, setPendingModalRightsConfirmed] = useState(false);
+  const [pendingModalAltText, setPendingModalAltText] = useState("");
+  const [pendingModalPreviewUrl, setPendingModalPreviewUrl] = useState("");
   const [modalUploading, setModalUploading] = useState(false);
 
   // Brand & Category form state
@@ -69,11 +78,12 @@ export function CataloguePage() {
     },
   });
 
-  async function uploadAndAttachMedia(productId, file, forcedType = "auto") {
+  async function uploadAndAttachMedia(productId, file, forcedType = "auto", options = {}) {
+    const fileInfo = inspectProductMediaFile(file);
     const storagePath = await uploadProductMediaFile(productId, file);
     const sb = requireClient();
     const existingCount = (catQuery.data?.media || []).filter((m) => m.product_id === productId).length;
-    const isModel = /\.(glb|gltf)$/i.test(file.name) || file.type.startsWith("model/");
+    const isModel = fileInfo.type === "model_3d";
     const resolvedType =
       forcedType && forcedType !== "auto"
         ? forcedType
@@ -88,18 +98,22 @@ export function CataloguePage() {
         media_type: resolvedType,
         storage_bucket: "product-media",
         storage_path: storagePath,
-        alt_text: file.name.replace(/\.[^.]+$/, ""),
+        variant_id: resolvedType === "image" ? options.variantId || null : null,
+        alt_text: options.altText || describeMediaFilename(file.name),
         is_primary: resolvedType === "image" && existingCount === 0,
         sort_order: existingCount,
+        metadata_json: options.sourceNote
+          ? { asset_source_note: options.sourceNote, rights_confirmed: Boolean(options.rightsConfirmed) }
+          : {},
       })
     );
   }
 
   const saveProductMutation = useMutation({
-    mutationFn: async ({ payload, photoFile }) => {
+    mutationFn: async ({ payload, photoFile, mediaDetails }) => {
       const savedProductId = await callRpc("admin_upsert_product_bundle", { p_payload: payload });
       if (photoFile && savedProductId) {
-        await uploadAndAttachMedia(savedProductId, photoFile);
+        await uploadAndAttachMedia(savedProductId, photoFile, "auto", mediaDetails);
       }
       return savedProductId;
     },
@@ -107,6 +121,11 @@ export function CataloguePage() {
       setOpError("");
       setEditingProduct(null);
       setPendingModalFile(null);
+      if (pendingModalPreviewUrl) URL.revokeObjectURL(pendingModalPreviewUrl);
+      setPendingModalPreviewUrl("");
+      setPendingModalSourceNote("");
+      setPendingModalRightsConfirmed(false);
+      setPendingModalAltText("");
       qc.invalidateQueries({ queryKey: ["admin-catalogue"] });
     },
     onError: (err) => setOpError(err.message),
@@ -223,10 +242,15 @@ export function CataloguePage() {
   if (catQuery.isError) return <ErrorState message={catQuery.error.message} onRetry={catQuery.refetch} />;
 
   const { products, variants, brands, categories, productTypes, taxClasses, sizeCharts, media } = catQuery.data;
+  const selectedProductVariants = variants.filter((variant) => variant.product_id === mediaProductId);
 
   function openNewProductModal() {
     setOpError("");
     setPendingModalFile(null);
+    setPendingModalSourceNote("");
+    setPendingModalRightsConfirmed(false);
+    setPendingModalAltText("");
+    setPendingModalPreviewUrl("");
     setEditingProduct({
       id: "",
       title: "",
@@ -261,9 +285,37 @@ export function CataloguePage() {
     });
   }
 
+  function clearModalPhoto() {
+    if (pendingModalPreviewUrl) URL.revokeObjectURL(pendingModalPreviewUrl);
+    setPendingModalPreviewUrl("");
+    setPendingModalFile(null);
+    setPendingModalSourceNote("");
+    setPendingModalRightsConfirmed(false);
+    setPendingModalAltText("");
+  }
+
+  function stageModalPhoto(file) {
+    if (!file) return;
+    try {
+      const info = inspectProductMediaFile(file);
+      if (info.type !== "image") throw new Error("Choose a JPEG, PNG, WebP, or AVIF product photo.");
+      if (pendingModalPreviewUrl) URL.revokeObjectURL(pendingModalPreviewUrl);
+      setPendingModalFile(file);
+      setPendingModalPreviewUrl(URL.createObjectURL(file));
+      setPendingModalAltText(`${editingProduct?.title || "Product"} product photo`);
+      setOpError("");
+    } catch (err) {
+      setOpError(err.message);
+    }
+  }
+
   function openEditProductModal(product) {
     setOpError("");
     setPendingModalFile(null);
+    setPendingModalSourceNote("");
+    setPendingModalRightsConfirmed(false);
+    setPendingModalAltText("");
+    setPendingModalPreviewUrl("");
     const prodVars = variants.filter((v) => v.product_id === product.id);
     setEditingProduct({
       ...product,
@@ -287,6 +339,9 @@ export function CataloguePage() {
     e.preventDefault();
     setOpError("");
     try {
+      if (pendingModalFile && (!pendingModalSourceNote.trim() || !pendingModalRightsConfirmed || !pendingModalAltText.trim())) {
+        throw new Error("For a product photo, provide alt text and an asset source, then confirm usage rights before saving.");
+      }
       const pType = productTypes.find((pt) => pt.id === editingProduct.product_type_id);
       const formattedVariants = editingProduct.variants.map((raw) => {
         const parsed = productVariantSchema.parse(raw);
@@ -315,7 +370,12 @@ export function CataloguePage() {
           ...editingProduct,
           variants: formattedVariants,
         },
-        photoFile: editingProduct.id ? null : pendingModalFile,
+        photoFile: pendingModalFile,
+        mediaDetails: {
+          sourceNote: pendingModalSourceNote.trim(),
+          rightsConfirmed: pendingModalRightsConfirmed,
+          altText: pendingModalAltText.trim(),
+        },
       });
     } catch (err) {
       setOpError(err.message);
@@ -399,6 +459,60 @@ export function CataloguePage() {
       for (const f of files) {
         await uploadAndAttachMedia(productId, f, forcedType);
       }
+      qc.invalidateQueries({ queryKey: ["admin-catalogue"] });
+    } catch (err) {
+      setOpError(err.message);
+    } finally {
+      setModalUploading(false);
+    }
+  }
+
+  function stageProductPhotos(fileList) {
+    const files = [...(fileList || [])];
+    const next = [];
+    try {
+      for (const file of files) {
+        const info = inspectProductMediaFile(file);
+        if (info.type !== "image") throw new Error(`${file.name} is not a supported product photo.`);
+        next.push({ file, previewUrl: URL.createObjectURL(file), altText: describeMediaFilename(file.name) });
+      }
+      setStagedPhotos((current) => [...current, ...next]);
+      setOpError("");
+    } catch (err) {
+      for (const item of next) URL.revokeObjectURL(item.previewUrl);
+      setOpError(err.message);
+    }
+  }
+
+  function removeStagedPhoto(index) {
+    setStagedPhotos((current) => {
+      const removed = current[index];
+      if (removed) URL.revokeObjectURL(removed.previewUrl);
+      return current.filter((_, itemIndex) => itemIndex !== index);
+    });
+  }
+
+  async function uploadStagedPhotos() {
+    if (!mediaProductId || stagedPhotos.length === 0) return;
+    if (!mediaSourceNote.trim() || !mediaRightsConfirmed) {
+      setOpError("Add the asset source or permission reference and confirm you are authorized to use these photos.");
+      return;
+    }
+    setOpError("");
+    setModalUploading(true);
+    try {
+      for (const photo of stagedPhotos) {
+        await uploadAndAttachMedia(mediaProductId, photo.file, "image", {
+          variantId: mediaVariantId || null,
+          altText: photo.altText,
+          sourceNote: mediaSourceNote.trim(),
+          rightsConfirmed: mediaRightsConfirmed,
+        });
+      }
+      for (const photo of stagedPhotos) URL.revokeObjectURL(photo.previewUrl);
+      setStagedPhotos([]);
+      setMediaSourceNote("");
+      setMediaRightsConfirmed(false);
       qc.invalidateQueries({ queryKey: ["admin-catalogue"] });
     } catch (err) {
       setOpError(err.message);
@@ -703,14 +817,19 @@ export function CataloguePage() {
       {tab === "media" ? (
         <Card
           title="Supabase Storage Product Media (Images, MP4, 3D GLB/GLTF, 360° Sequences)"
-          subtitle="Uploads directly to 'product-media' bucket (10 MB media / 20 MB GLB validated) with sort-order control."
+          subtitle="Preview photos before upload, associate them with a colour variant, record the source and confirm usage rights. Uploads still use the existing Supabase Storage policies."
         >
           <div className="mb-5 grid grid-cols-1 sm:grid-cols-4 gap-4 items-end">
             <Select
               id="media-product"
               label="Upload Target Product"
               value={mediaProductId}
-              onChange={(e) => setMediaProductId(e.target.value)}
+              onChange={(e) => {
+                for (const photo of stagedPhotos) URL.revokeObjectURL(photo.previewUrl);
+                setStagedPhotos([]);
+                setMediaProductId(e.target.value);
+                setMediaVariantId("");
+              }}
             >
               <option value="">Select product...</option>
               {products.map((p) => (
@@ -723,6 +842,7 @@ export function CataloguePage() {
               value={mediaKind}
               onChange={(e) => setMediaKind(e.target.value)}
             >
+              <option value="product_photos">Product photos (preview, multiple)</option>
               <option value="auto">Auto (Image / Video / .GLB 3D)</option>
               <option value="spin_360">360° Spin Frame Sequence (Multi-Image)</option>
               <option value="model_3d">3D Model (.glb / .gltf)</option>
@@ -730,14 +850,15 @@ export function CataloguePage() {
             <Input
               id="media-file"
               type="file"
-              multiple={mediaKind === "spin_360"}
-              label={mediaKind === "spin_360" ? "Select 360° Frame Files" : "Upload Image, MP4, or 3D GLB"}
-              accept="image/jpeg,image/png,image/webp,image/avif,video/mp4,.glb,.gltf"
+              multiple={mediaKind === "spin_360" || mediaKind === "product_photos"}
+              label={mediaKind === "spin_360" ? "Select 360° Frame Files" : mediaKind === "product_photos" ? "Choose product photos to preview" : "Upload Image, MP4, or 3D GLB"}
+              accept={mediaKind === "product_photos" || mediaKind === "spin_360" ? "image/jpeg,image/png,image/webp,image/avif" : "image/jpeg,image/png,image/webp,image/avif,video/mp4,.glb,.gltf"}
               disabled={!mediaProductId || modalUploading || !auth.can("catalogue:write")}
               onChange={(e) => {
                 const list = [...(e.target.files || [])];
                 e.target.value = "";
-                handleMediaUploadForProduct(mediaProductId, list, mediaKind);
+                if (mediaKind === "product_photos") stageProductPhotos(list);
+                else handleMediaUploadForProduct(mediaProductId, list, mediaKind);
               }}
             />
             <Select
@@ -752,6 +873,39 @@ export function CataloguePage() {
               ))}
             </Select>
           </div>
+
+          {mediaKind === "product_photos" && <div className="mb-6 space-y-4 rounded-xl border border-[var(--subtle-border)] p-4">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Select id="media-variant" label="Colour / size variant (optional)" value={mediaVariantId} onChange={(e) => setMediaVariantId(e.target.value)}>
+                <option value="">All colour variants</option>
+                {selectedProductVariants.map((variant) => <option key={variant.id} value={variant.id}>
+                  {variant.color_name} · {variant.size_label || "One size"} · {variant.sku}
+                </option>)}
+              </Select>
+              <Input id="media-source-note" label="Asset source or permission reference" value={mediaSourceNote}
+                onChange={(e) => setMediaSourceNote(e.target.value)} placeholder="Supplier authorization, owner-provided, or licensed source reference" />
+            </div>
+            <label className="flex min-h-11 items-center gap-2 text-sm">
+              <input type="checkbox" checked={mediaRightsConfirmed} onChange={(e) => setMediaRightsConfirmed(e.target.checked)} />
+              I confirm I am authorized to use each selected product photo.
+            </label>
+            {stagedPhotos.length > 0 && <>
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                {stagedPhotos.map((photo, index) => <div key={`${photo.file.name}-${index}`} className="space-y-2 rounded-lg border border-[var(--subtle-border)] p-2">
+                  <img src={photo.previewUrl} alt="Local preview before upload" className="aspect-square w-full rounded bg-[var(--soft-surface)] object-contain" />
+                  <p className="truncate text-xs" title={photo.file.name}>{photo.file.name}</p>
+                  <Input label="Alt text" value={photo.altText} onChange={(e) => setStagedPhotos((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, altText: e.target.value } : item))} />
+                  <Button variant="ghost" size="sm" onClick={() => removeStagedPhoto(index)}>Remove</Button>
+                </div>)}
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="text-xs text-[var(--muted-text)]">{stagedPhotos.length} image(s) staged locally. No upload occurs until you select Upload Authorized Photos.</p>
+                <Button disabled={!auth.can("catalogue:write") || modalUploading || !mediaSourceNote.trim() || !mediaRightsConfirmed} onClick={uploadStagedPhotos}>
+                  <Upload size={16} aria-hidden="true" /> {modalUploading ? "Uploading..." : "Upload Authorized Photos"}
+                </Button>
+              </div>
+            </>}
+          </div>}
 
           {(() => {
             const visibleMedia =
@@ -889,7 +1043,7 @@ export function CataloguePage() {
 
       <Modal
         open={Boolean(editingProduct)}
-        onClose={() => setEditingProduct(null)}
+        onClose={() => { clearModalPhoto(); setEditingProduct(null); }}
         title={editingProduct?.id ? "Edit Product & Variants" : "Create Product & Variants"}
         maxWidth="max-w-3xl"
       >
@@ -1109,11 +1263,7 @@ export function CataloguePage() {
                     label={modalUploading ? "Uploading to Supabase Storage..." : "Upload Photo / MP4"}
                     accept="image/jpeg,image/png,image/webp,image/avif,video/mp4"
                     disabled={modalUploading || !auth.can("catalogue:write")}
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      e.target.value = "";
-                      handleMediaUploadForProduct(editingProduct.id, file);
-                    }}
+                    onChange={(e) => { stageModalPhoto(e.target.files?.[0]); e.target.value = ""; }}
                   />
                 </div>
               ) : (
@@ -1122,14 +1272,26 @@ export function CataloguePage() {
                   type="file"
                   label="Primary Photo / MP4 (Optional — uploaded on save)"
                   accept="image/jpeg,image/png,image/webp,image/avif,video/mp4"
-                  hint={pendingModalFile ? `Selected: ${pendingModalFile.name}` : undefined}
-                  onChange={(e) => setPendingModalFile(e.target.files?.[0] || null)}
+                  hint={pendingModalFile ? `Selected locally: ${pendingModalFile.name}` : "Selected file is not uploaded until Save Product Bundle."}
+                  onChange={(e) => { stageModalPhoto(e.target.files?.[0]); e.target.value = ""; }}
                 />
               )}
+              {pendingModalFile && <div className="grid gap-3 rounded-lg border border-[var(--subtle-border)] p-3 sm:grid-cols-[9rem_1fr]">
+                <img src={pendingModalPreviewUrl} alt="Local product photo preview" className="aspect-square w-full rounded bg-[var(--soft-surface)] object-contain" />
+                <div className="space-y-3">
+                  <Input label="Photo alt text" value={pendingModalAltText} onChange={(e) => setPendingModalAltText(e.target.value)} required />
+                  <Input label="Asset source or permission reference" value={pendingModalSourceNote} onChange={(e) => setPendingModalSourceNote(e.target.value)} placeholder="Supplier authorization, owner-provided, or licensed source reference" required />
+                  <label className="flex min-h-11 items-center gap-2 text-sm">
+                    <input type="checkbox" checked={pendingModalRightsConfirmed} onChange={(e) => setPendingModalRightsConfirmed(e.target.checked)} />
+                    I confirm I am authorized to use this product photo.
+                  </label>
+                  <Button size="sm" variant="ghost" onClick={clearModalPhoto}>Remove staged photo</Button>
+                </div>
+              </div>}
             </div>
 
             <div className="flex justify-end gap-2 pt-2">
-              <Button variant="secondary" onClick={() => setEditingProduct(null)}>Cancel</Button>
+              <Button variant="secondary" onClick={() => { clearModalPhoto(); setEditingProduct(null); }}>Cancel</Button>
               <Button type="submit" disabled={saveProductMutation.isPending || modalUploading}>
                 {saveProductMutation.isPending ? "Saving..." : "Save Product Bundle"}
               </Button>

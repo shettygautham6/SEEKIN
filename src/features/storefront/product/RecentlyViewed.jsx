@@ -15,11 +15,12 @@ function getHistory() {
   }
 }
 
-export function RecentlyViewed({ slug, title }) {
+export function RecentlyViewed({ slug = "", title = "" } = {}) {
   const [history] = useState(getHistory);
-  const previous = history.filter((item) => item.slug !== slug);
+  const previous = slug ? history.filter((item) => item.slug !== slug) : history;
 
   useEffect(() => {
+    if (!slug || !title) return;
     try {
       localStorage.setItem(storageKey, JSON.stringify([{ slug, title }, ...getHistory().filter((item) => item.slug !== slug)].slice(0, 6)));
     } catch {
@@ -30,11 +31,19 @@ export function RecentlyViewed({ slug, title }) {
   if (!previous.length) return null;
   return (
     <section aria-labelledby="recently-viewed-heading" className="space-y-3">
-      <h2 id="recently-viewed-heading" className="font-display text-3xl font-bold uppercase">Recently viewed</h2>
-      <ul className="flex flex-wrap gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="recently-viewed-heading" className="font-display text-3xl font-bold uppercase">Recently viewed</h2>
+        <Link to="/shop" className="text-sm font-semibold underline hover:text-[var(--strong-accent)]">Continue browsing</Link>
+      </div>
+      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         {previous.map((item) => (
           <li key={item.slug}>
-            <Link to={`/product/${item.slug}`} className="flex min-h-11 items-center rounded-lg border border-[var(--subtle-border)] px-4 font-semibold hover:underline">{item.title}</Link>
+            <Link
+              to={`/product/${item.slug}`}
+              className="flex min-h-14 items-center justify-between rounded-xl border border-[var(--subtle-border)] bg-[var(--soft-surface)] px-4 py-3 text-sm font-semibold hover:border-[var(--ink)] transition-colors"
+            >
+              <span className="line-clamp-2">{item.title}</span>
+            </Link>
           </li>
         ))}
       </ul>

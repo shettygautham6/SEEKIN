@@ -50,7 +50,7 @@ function FilterControls({ options, filters, locked, onChange }) {
         if (key === locked || values.size === 0) return null;
         return <fieldset key={key} className="grid gap-1">
           <legend className="mb-1 text-xs font-bold uppercase tracking-wide">{label}</legend>
-          <div className="max-h-48 overflow-auto pr-2">
+          <div className="max-h-40 overflow-auto pr-2 sneakin-scroll-thin">
             {[...values].map(([value, name]) => <label key={value} className="flex min-h-11 items-center gap-2 text-sm">
               <input type="checkbox" checked={filters[key].includes(value)} onChange={() => onChange({ ...filters, [key]: toggle(filters[key], value), page: 1 })} />
               <span className="capitalize">{name}</span>
@@ -138,7 +138,7 @@ export function CatalogueBrowsePage({ routeMode = "shop" }) {
         <div className="flex flex-wrap items-center gap-2">
           <Button className="lg:hidden" variant="secondary" onClick={() => setDraft(filters)}><SlidersHorizontal size={16} aria-hidden="true" /> Filters</Button>
           <select aria-label="Sort products" value={filters.sort}
-            className="min-h-11 rounded-lg border border-[var(--control-border)] bg-[var(--surface)] px-2 text-sm"
+            className="min-h-11 rounded-lg border border-[var(--control-border)] bg-[var(--surface)] px-3 py-2 text-sm leading-tight"
             onChange={(event) => commit({ ...filters, sort: event.target.value, page: 1 })}>
             {sortOptions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select>
@@ -153,13 +153,13 @@ export function CatalogueBrowsePage({ routeMode = "shop" }) {
         <Button variant="ghost" onClick={clear}>Clear all</Button>
       </div>}
       <div className="flex items-start gap-8">
-        <aside className="hidden w-64 shrink-0 rounded-xl border border-[var(--subtle-border)] p-4 lg:block">
+        <aside className="hidden w-64 shrink-0 rounded-xl border border-[var(--subtle-border)] bg-[var(--surface)] p-4 lg:sticky lg:top-28 lg:block lg:max-h-[calc(100vh-8.5rem)] lg:overflow-y-auto sneakin-scroll-thin">
           <FilterControls options={options} filters={filters} locked={locked} onChange={commit} />
         </aside>
         <div className="min-w-0 flex-1 space-y-5">
           {problem ? <ErrorState message={problem.message} onRetry={() => catalogue.error ? catalogue.refetch() : detail.refetch()} /> :
-            loading ? <div aria-hidden="true" className="grid grid-cols-2 gap-3 md:grid-cols-4">
-              {Array.from({ length: 8 }, (_, index) => <div key={index} className="aspect-[4/5] rounded-xl bg-[var(--soft-surface)]" />)}
+            loading ? <div aria-hidden="true" className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
+              {Array.from({ length: 8 }, (_, index) => <div key={index} className="aspect-square animate-pulse rounded-2xl border border-[var(--subtle-border)] bg-[var(--soft-surface)]" />)}
             </div> : shown.length === 0 ? <EmptyState title="No matching sneakers" description="Try another combination of filters." action={<Button onClick={clear}>Clear all</Button>} /> :
               <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
                 {shown.map((item) => <ProductCard key={item.id} product={item} />)}

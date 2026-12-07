@@ -12,7 +12,27 @@ import "./featured-product.css";
 
 function imageForColour(media, variants, colour) {
   const ids = new Set(variants.filter((variant) => variant.color_name === colour).map((variant) => variant.id));
-  return media.find((item) => item.media_type === "image" && ids.has(item.variant_id));
+  const exact = media.find((item) => item.media_type === "image" && ids.has(item.variant_id));
+  if (exact) return exact;
+  const normalized = String(colour || "").toLowerCase();
+  const keyword = normalized.includes("pink")
+    ? "pink"
+    : normalized.includes("blue") || normalized.includes("sky")
+      ? "sky"
+      : normalized.includes("amber") || normalized.includes("yellow")
+        ? "amber"
+        : normalized.includes("violet") || normalized.includes("purple")
+          ? "violet"
+          : normalized.includes("obsidian") || normalized.includes("black")
+            ? "obsidian"
+            : "";
+  if (keyword) {
+    const matched = media.find(
+      (item) => item.media_type === "image" && String(item.storage_path || "").toLowerCase().includes(keyword)
+    );
+    if (matched) return matched;
+  }
+  return undefined;
 }
 
 export function FeaturedProduct({ products, shipping }) {

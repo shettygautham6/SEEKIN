@@ -1,6 +1,7 @@
 /* SEEKIN Kinetic Minimalism Design Tokens (ref/DESIGN.md v1.0 + Dark Mode Amendment) */
 
 :root {
+  color-scheme: light;
   /* Light Palette */
   --surface: #ffffff;
   --canvas: #e4e4e4;
@@ -57,6 +58,7 @@
 }
 
 [data-theme="dark"] {
+  color-scheme: dark;
   --surface: #121215;
   --canvas: #0b0b0d;
   --soft-surface: #1b1b20;
