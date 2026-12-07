@@ -14,10 +14,11 @@ const sortOptions = [["newest", "Newest"], ["price_asc", "Price: Low to High"], 
 const toggle = (selected, value) => selected.includes(value) ? selected.filter((item) => item !== value) : [...selected, value];
 
 async function fetchCatalogue(q, signal) {
-  const base = { q: q || null, product_type: "sneakers", page_size: batchSize, sort: "newest" };
+  const base = { q: q || null, page_size: batchSize, sort: "newest" };
   const first = await browseProducts({ ...base, page: 1 });
   const items = [...(first?.items || [])];
-  for (let page = 2; page <= Math.ceil(Number(first?.total_count || 0) / batchSize); page += 1) {
+  const totalCount = Number(first?.total ?? first?.total_count ?? 0);
+  for (let page = 2; page <= Math.ceil(totalCount / batchSize); page += 1) {
     signal.throwIfAborted();
     const data = await browseProducts({ ...base, page });
     items.push(...(data?.items || []));

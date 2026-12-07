@@ -1,5 +1,13 @@
 # SNEAKIN demo verification
 
+## Live SQL Sync & 6-Category Catalogue Verification (2026-12-07, post-final source edit)
+
+- **ESLint (`pnpm lint`):** Passed (`0` errors, `0` warnings).
+- **Unit tests (`pnpm test`):** Passed **`50/50` tests across 8 files** (`1.11s`).
+- **Production build (`pnpm build`):** Passed in `2.38s` (`dist/assets/index-Rwhl4ztW.js` `217.64 kB`; existing `model-viewer` `1,024.72 kB` chunk warning).
+- **Full Playwright + `axe-core` E2E (`SEEKIN_E2E_FIXTURES=1 pnpm.cmd test:e2e --workers 2`):** Passed **`38/38` tests across `desktop-chrome` (`1440px`) and `mobile-320` (`320px`) in `1.7m`**.
+- **Live Browser QA (`http://localhost:5173/` against executed Supabase `hlafprfbpeqlzfbgtleq`):** Verified `0` console/page/RPC errors (`HTTP >= 400`); `/shop` returned **`159 published product(s)`** (`Page 1 of 10`); category filters returned `16` (`accessories-gear`), `15` (`acc-socks`), `15` (`acc-bags`), `15` (`kids-school-shoes`), `15` (`kids-tshirts`), `16` (`men-tshirts`); `/search?q=Socks` returned `11` and `/search?q=Dri-FIT` returned `1`; `/product/seekin-apex-runner-demo` rendered all `6/6` WebP angles (`HTTP 200`); `/product/socks-nike-everyday-plus-crew-3pk` & `/product/men-tee-nike-dri-fit-legend` rendered pricing/sizes/stock/reviews & Add to Bag -> `/checkout`; `390×844` mobile layout rendered cleanly with zero horizontal overflow. Expansion items currently show `Image unavailable` fallback (`ImageOff`) rather than generic sneaker SVGs until product photos are added.
+
 ## Hybrid Product Photography verification run (2026-12-07, post-final source edit)
 
 - **ESLint (`pnpm.cmd lint`):** Passed (`0` errors, `0` warnings).

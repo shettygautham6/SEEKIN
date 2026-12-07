@@ -1,5 +1,18 @@
 # CURRENT_STATE.md — SEEKIN Resume Point
 
+## Live Supabase Sync & 6-Category Catalogue Verification — 2026-12-07 (IST)
+
+- **Supabase Migrations Executed Live (`hlafprfbpeqlzfbgtleq.supabase.co`):**
+  - Owner executed [step_8_payments_gst_prod.sql](../step_8_payments_gst_prod.sql) (`4.0.0-step8-payments-gst`), [hybrid_product_photography_upgrade.sql](../hybrid_product_photography_upgrade.sql) (`4.1.0-hybrid-product-photography`), and [category_products_expansion.sql](../category_products_expansion.sql) (`4.2.0-category-products-expansion`) in Supabase Dashboard SQL Editor (`"Success. No rows returned"`).
+- **Live Storefront Fixes (`CatalogueBrowsePage.jsx` + `ProductCard.jsx`):**
+  - Removed hardcoded `product_type: "sneakers"` filter in [CatalogueBrowsePage.jsx](../src/features/storefront/catalogue/CatalogueBrowsePage.jsx) so `/shop`, `/category/*`, and `/search` include all product types (`accessories`, `shoes`, `t-shirts`, `sneakers`, `sandals`), and updated pagination to read `first?.total ?? first?.total_count ?? 0`.
+  - Updated [ProductCard.jsx](../src/components/storefront/ProductCard.jsx) to fall back to `""` (`Image unavailable` / `ImageOff` in `CatalogueImage`) instead of `/demo-assets/sneakers-obsidian.svg` when `product_media` is empty, preventing sneaker graphics on socks, bags, T-shirts, and cleaning kits.
+- **Verified (post-final edit):** `pnpm lint` (`0` errors), `pnpm test` (`50/50` across `8` files in `1.11s`), `pnpm build` (`2.38s`), Playwright + `axe-core` (`38/38` across `desktop-chrome` & `mobile-320` in `1.7m`), and live `http://localhost:5173/` QA (`159 published product(s)` on `/shop`; `16` in `accessories-gear`, `15` in `acc-socks`, `15` in `acc-bags`, `15` in `kids-school-shoes`, `15` in `kids-tshirts`, `16` in `men-tshirts`; `/search?q=Socks` = `11`; `/search?q=Dri-FIT` = `1`; 6/6 WebP gallery on `seekin-apex-runner-demo`; Add to Bag -> `/checkout`; mobile `390x844` zero overflow; `0` console/page/RPC errors).
+- **Remaining Pending / Unverified Gates:**
+  - The `72` expansion products (`category_products_expansion.sql`) show `Image unavailable` until authorized product photography is uploaded via `/admin/catalogue` or AI studio images are generated (`gemini-3.1-flash-image` `HTTP 429` ~`21:02 IST` reset), alongside `175` queued SEEKIN AI slots, `67` third-party `blocked_license` items, and `4` flagged category mismatches.
+  - Supabase Edge Function secrets (`RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, `APP_URL`, `ALLOWED_ORIGINS`) and live Razorpay capture/webhook remain pending.
+  - `vercel.json` SPA rewrite (`/* -> /index.html`) is not yet added for Vercel deep-link refreshes.
+
 ## Hybrid Product Photography checkpoint — 2026-12-07
 
 - **Implemented & Verified Code Upgrades (`hybrid_product_photography_upgrade.sql` + UI):**

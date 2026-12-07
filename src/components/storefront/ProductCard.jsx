@@ -14,7 +14,7 @@ export function ProductCard({ product, wholesale = false }) {
   const productUrl = `/product/${product.slug}${wholesale ? "?mode=wholesale" : ""}`;
   const cardMedia = resolveCardMediaPaths(product);
   const resolved = getPublicMediaUrl(cardMedia.imagePath);
-  const imgSrc = resolved || "/demo-assets/sneakers-obsidian.svg";
+  const imgSrc = resolved || "";
   const hoverResolved = getPublicMediaUrl(cardMedia.hoverPath);
   const hoverSrc = hoverResolved && hoverResolved !== imgSrc ? hoverResolved : "";
   const minPrice = Number(product.min_price_paise || 0);

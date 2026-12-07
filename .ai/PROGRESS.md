@@ -1,5 +1,12 @@
 # Catalogue media checkpoint — 2026-12-07 (IST)
 
+## Live SQL Execution & 6-Category Catalogue Expansion — 2026-12-07 (IST)
+
+- Executed `step_8_payments_gst_prod.sql`, `hybrid_product_photography_upgrade.sql`, and `category_products_expansion.sql` live in Supabase SQL Editor (`hlafprfbpeqlzfbgtleq`).
+- Added `72` products (`12` per category across `accessories-gear`, `acc-socks`, `acc-bags`, `kids-school-shoes`, `kids-tshirts`, `men-tshirts`) and `205` variants across 14 requested International & Indian brands + `SEEKIN` (`is_demo_data = TRUE`), plus `product-media/category-expansion-manifest.csv`.
+- Fixed `CatalogueBrowsePage.jsx` (`product_type: "sneakers"` removal & `first?.total ?? first?.total_count` pagination) and `ProductCard.jsx` (empty fallback instead of `/demo-assets/sneakers-obsidian.svg`).
+- Verified live on `http://localhost:5173/` (`159 published product(s)`, `15–16` per target category, search & PDP/Bag/Checkout clean) plus `pnpm lint` (`0`), `pnpm test` (`50/50`), `pnpm build` (`2.38s`), and Playwright (`38/38` in `1.7m`). Product images for the `72` expansion items remain pending (`gemini-3.1-flash-image` `HTTP 429` ~`21:02 IST` reset / manual `/admin/catalogue` uploads).
+
 ## Hybrid Product Photography Implementation — 2026-12-07
 
 - Extracted `sneakin-image-planning-kit.zip` into `product-media/` (`612` rows across `102` products).
