@@ -3,16 +3,17 @@
 ## Latest verification run (Complete Customer Shopping Experience, post-final source edit)
 
 - **ESLint (`pnpm lint`):** Passed (`0` errors, `0` warnings).
-- **Unit tests (`pnpm test`):** Passed **`37/37` tests across 7 files** in `511ms` (`product-media.test.js` 4, `catalogue-filters.test.js` 3, `staff.test.js` 3, `extensions.test.js` 5 including PDF 1.4 receipt generation, `storefront.test.js` 8, `settings.test.js` 6, `core.test.js` 8).
-- **Production build (`pnpm build`):** Passed in `1.03s`; main `index` chunk `216.66 kB` (`58.74 kB` gzip), lazy `leaflet-src` `148.48 kB` (`43.24 kB` gzip), `DashboardPage` `8.93 kB`, lazy `model-viewer` `1,024.72 kB`.
-- **Full Playwright + `axe-core` E2E (`SEEKIN_E2E_FIXTURES=1 pnpm.cmd test:e2e --workers 2`):** Passed **`34/34` tests across `desktop-chrome` (`1440px`) and `mobile-320` (`320px`) in `1.1m`**, covering Wishlist -> Move to Bag, Checkout -> Interactive Leaflet Map with draggable marker & Lat/Lng coordinates, fixed WCAG `label-content-name-mismatch` & `/checkout` disabled contrast, PDP 360° viewer, UK/US/EU/CM size guide, intelligent search, `/compare`, mega-menu, Account menu, breadcrumbs, Staff/Admin guards, and **`0` `axe-core` violations / `0` JS page errors**.
+- **Unit tests (`pnpm.cmd test`):** Passed **`38/38` tests across 7 files** (latest run `640ms`), including explicit return-item payload bounds.
+- **Production build (`pnpm.cmd build`):** Passed in `1.06s`; main `index` chunk `216.66 kB` (`58.74 kB` gzip), lazy `leaflet-src` `148.48 kB` (`43.24 kB` gzip), `DashboardPage` `8.93 kB`, lazy `model-viewer` `1,024.72 kB` (existing >650 kB warning).
+- **Full Playwright + `axe-core` E2E (`SEEKIN_E2E_FIXTURES=1 pnpm.cmd test:e2e --workers 2`):** Passed **`36/36` tests across `desktop-chrome` (`1440px`) and `mobile-320` (`320px`) in `1.9m`**, including a new customer-order fixture test for reorder stock lookup and selected return quantities. Existing coverage includes wishlist -> bag, checkout, interactive map, gallery, filters, comparison, route/access checks and axe assertions. The new order-flow test also passed alone in both viewport projects (`2/2`).
+- Vite logged `Couldn't load preload assets` warnings during test navigation. Tests passed; the warning is unresolved and its impact is unknown.
 
 | Check | Observed result |
 |---|---|
-| `pnpm lint` | Passed (`0` errors). |
-| `pnpm test` | `37` passed across `7` files (`511ms`). |
-| `pnpm build` | Passed (`1.03s`); main bundle `216.66 kB` (`58.74 kB` gzip). |
-| Isolated Playwright + `axe-core` (`desktop-chrome` & `mobile-320`) | `34` passed, `0` failed (`1.1m`). |
+| `pnpm.cmd lint` | Passed (exit 0). |
+| `pnpm.cmd test` | `38` passed across `7` files (`640ms`). |
+| `pnpm.cmd build` | Passed (`1.06s`); existing large model-viewer chunk warning. |
+| Isolated Playwright + `axe-core` (`desktop-chrome` & `mobile-320`) | `36` passed, `0` failed (`1.9m`). |
 
 ## Preview
 
@@ -53,3 +54,19 @@ Add `--headed` for a visual run or `--grep 'retail demo checkout|manufacturer re
 - Browser inspection of the running storefront and `/sneaker-guide` confirmed that the 16 manufacturer references are not active catalogue records. Storefront products still come from Supabase RPCs and local rows include demo products with synthetic SVG art.
 - No licensed exact-SKU photography was available (0/16). No image was downloaded or hotlinked. No live database or Storage records were changed.
 - Admin upload/preview validation was reviewed locally; actual Storage upload, live authorization, customer checkout and admin order processing were not tested in this checkpoint.
+# Premium storefront verification — 2026-12-07
+
+## Actual results
+
+- `pnpm.cmd lint` — passed (exit 0).
+- `pnpm.cmd test` — passed, 7 files / 37 tests.
+- `pnpm.cmd build` — passed in 1.20 s. Existing chunk-size warning remains: lazy `model-viewer` bundle is 1,024.72 kB (threshold 650 kB).
+- Playwright-driven browser audit using system Chrome, script `.ai/screenshots/capture-homepage.mjs` — desktop 1440×900 and mobile 390×844 screenshots captured. Both viewports had no horizontal overflow, all 3 visible campaign images loaded, and axe-core reported 0 violations. Mobile drawer navigated to `/shop?activity=running`; desktop mega-menu and search overlay opened.
+- Browser console included external `ERR_NETWORK_ACCESS_DENIED` errors for backend/external requests and one generic 404 message. The source of the 404 is unresolved. Supabase-backed product/brand collections and suggestions were not verified because the backend could not be reached.
+- Full Playwright E2E suite was not rerun for this checkpoint. The previous full attempt remains **14 passed / 20 failed** (fixture server termination, mobile setup failures and two desktop gallery/filter assertion failures); see existing results below and do not report E2E as green.
+
+## Screenshots
+
+- Desktop: `.ai/screenshots/sneakin-home-desktop.png`
+- Mobile: `.ai/screenshots/sneakin-home-mobile.png`
+

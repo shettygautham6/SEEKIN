@@ -1,5 +1,24 @@
 # TASKS.md — SEEKIN Phase 1 Admin Panel & Database Backlog
 
+## Customer shopping workflow follow-up — 2026-12-07
+
+| Task | Status | Evidence / remaining dependency |
+|---|---|---|
+| Verify existing search, filters, comparison, PDP, wishlist/cart, demo checkout, addresses, recommendations and order account flows | DONE locally | Source review + fixture Playwright regression; no duplicate rebuild. |
+| Reorder uses live variant availability instead of a fixed stock allowance | DONE locally | Order detail resolves variant availability before adding items; covered in desktop/mobile fixture E2E. Live inventory remains unverified. |
+| Customer selects return items and quantities | DONE locally | Request payload includes selected order item IDs and quantities bounded to purchased quantity; unit + desktop/mobile fixture E2E. Live RPC/RLS remains unverified. |
+| Customer journey regression | DONE locally | lint, 38 unit tests, build, Playwright 36/36. Production data/payment and real address provider are not exercised. |
+
+## Premium storefront and promotional media — 2026-12-07
+
+| Task | Status | Evidence / remaining dependency |
+|---|---|---|
+| Homepage campaign hierarchy and resilient catalogue loading | DONE locally | Campaign first, empty featured slot suppressed, bounded retry/fallback; browser verified at 1440×900 and 390×844. |
+| Home promo sections, responsive footer and working routes | DONE locally | 24 customer-facing internal links inspected; mobile running CTA route, mega-menu and search overlay exercised. Catalogue query results require external Supabase connectivity. |
+| Desktop/mobile screenshot and accessibility review | DONE locally | `.ai/screenshots/sneakin-home-desktop.png`, `sneakin-home-mobile.png`; 0 axe violations, no overflow, 3/3 visible campaign images loaded. |
+| Data-backed brand/new-arrival/trending/bestseller shelves | BLOCKED for browser verification | Uses existing storefront RPCs; external requests returned `ERR_NETWORK_ACCESS_DENIED` in this run. Do not add fabricated catalogue data. |
+
+
 ## Autonomous website completion
 
 | Task | Status | Evidence or dependency |
@@ -52,3 +71,11 @@ Rule: Never mark connected tasks `DONE` until `database_setup.sql` is executed a
 | `P3-03` Step 1 | Inventory, finance RPC, and proof access hardening | `P3-02` | Prepare the additive access migration, inspect owner and staff access paths, and record local checks. | `DONE` | `phase_3_access_hardening.sql` prepared. Local results in `TESTING.md`. Step 2 approval, owner SQL execution, and authenticated QA remain under `P3-03`. |
 | `P3-04`–`P3-13` | Staff auth/MFA/activation, Admin Staff Centre (`/admin/staff/*`) & `/staff/*` operational modules | `P3-03` | Dedicated UI/routes, task Kanban, support tickets, shipments, returns, reports, `/help` form. | `PARTIAL` | Code complete & builds cleanly; authenticated live-DB E2E pending `P3-03` SQL run |
 | `P3-14`–`P3-15` | Lint/unit/build/E2E+axe verification, `.ai/` sync & `PHASE_3_COMPLETION_REPORT.md` | `P3-04`–`P3-13` | `pnpm lint`, `pnpm test`, `pnpm build`, `pnpm test:e2e`, and handoff reports. | `DONE` | `pnpm lint` (`0`), `pnpm test` (`25/25`), `pnpm build` (`780ms`), `pnpm test:e2e` (`12/12`) pass |
+# 2026-12-07 Product media follow-up
+
+- [x] Add a factual reference/rights ledger for the 16 researched sneaker styles.
+- [x] Add local media intake validation and staged admin previews with source/rights note, alt text and existing variant association.
+- [ ] Obtain authorized exact-SKU product photographs and owner-approved demo product/variant data (blocked; 0/16 authorized assets).
+- [ ] Validate admin upload against isolated Supabase Storage/RLS.
+- [ ] Stabilize Playwright fixture server, correct failing gallery/filter fixture assertions, and achieve a clean desktop/mobile regression run.
+

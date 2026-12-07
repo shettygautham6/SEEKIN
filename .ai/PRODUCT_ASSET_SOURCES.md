@@ -1,0 +1,50 @@
+# SNEAKIN Product Asset Sources and Rights Log
+
+**Updated:** 2026-12-07 (Asia/Kolkata)  
+**Scope:** Exact-product identification and image clearance for the academic B2C prototype.
+
+## Current verified state
+
+- The visible storefront catalogue is read from Supabase RPCs (`storefront_get_home_payload`, `storefront_browse_products`, and `storefront_get_product_detail`) through `src/services/storefrontApi.js`. On the locally running site, the homepage currently renders synthetic rows such as `SEEKIN Apex Runner (DEMO)` and `Apex Sneakers Series 34 (DEMO)` with SVG illustrations from `/demo-assets/`.
+- The 16 records below are factual manufacturer/product references shown at `/sneaker-guide`; they are **not** the live purchasable catalogue. No live catalogue records or Storage objects were changed for this work.
+- The repo contains no genuine sneaker photography for these references. `/ref/Dynamic Sneaker Logo Banner.png` is a brand reference only. `public/demo-assets/*.svg` is synthetic demonstration art and must never be assigned to a real branded style.
+- Official and retailer product pages contain photographs, but a public product page is not a reuse licence. No written authorization or permissive licence was found for those images. None were downloaded, hotlinked, modified, or added to the application.
+- Exact style-code image searches in Wikimedia Commons did not return a verified match. Search results from retail, resale and comparison sites were not adopted because their permissions were not established.
+- **Authorized exact-product photo coverage: 0/16.** Product identity links are useful for verification only. There are no local image paths for these records.
+
+## Verified product references and photo status
+
+| Brand | Model | Manufacturer style code | Colourway | Product reference | Asset / licence status | Local path |
+|---|---|---|---|---|---|---|
+| Nike | Air Force 1 '07 | CW2288-111 | White / White | [Nike AU](https://www.nike.com/au/t/nike-air-force-1-07-mens-shoes-cvS6DOBf/CW2288-111) | Exact identity page; image reuse permission not documented | None |
+| Nike | Air Force 1 '07 | CW2288-001 | Black / Black | [Nike NL](https://www.nike.com/nl/en/t/air-force-1-07-mens-shoes-n8juM1H2/CW2288-001) | Exact identity page; image reuse permission not documented | None |
+| Nike | Dunk Low Retro | DD1391-100 | White / White / Black | [Nike UK](https://www.nike.com/gb/t/dunk-low-retro-mens-shoe-2KiB7FF2/DD1391-100) | Exact identity reference; page could not be opened in this verification tool; image reuse permission not documented | None |
+| Nike | Dunk Low Retro | DD1391-102 | White / White / University Blue | [Nike](https://www.nike.com/t/dunk-low-retro-se-mens-shoes-5FQWGR/DD1391-102) | Exact model/style and colour identified on linked page; image reuse permission not documented | None |
+| Nike | P-6000 | CD6404-031 | Atmosphere Grey / Pencil Point / Vast Grey / Black | [Nike LU](https://www.nike.com/lu/en/t/p-6000-shoes-V04wEyXX/CD6404-031) | Exact model, style and colour identified on linked page; image reuse permission not documented | None |
+| adidas | Samba OG | JI2044 | Cloud White / Crystal White / Green | [adidas India](https://www.adidas.co.in/samba-og-shoes/JI2044.html) | Exact identity reference; image reuse permission not documented | None |
+| adidas | Samba OG | B75806 | Cloud White / Core Black / Clear Granite | [adidas India](https://www.adidas.co.in/samba-og-shoes/B75806.html) | Exact model/style and colour identified on linked page; image reuse permission not documented | None |
+| adidas | Gazelle | BB5476 | Core Black / White / Gold Metallic | [adidas India](https://www.adidas.co.in/gazelle-shoes/BB5476.html) | Exact model/style reference; audience and exact colour need recheck against a current manufacturer listing; image reuse permission not documented | None |
+| adidas | Campus 00s | HQ8708 | Core Black / Cloud White / Off White | [adidas India](https://www.adidas.co.in/campus-00s-shoes/HQ8708.html) | Exact model/style and colour identified on linked page; image reuse permission not documented | None |
+| PUMA | Palermo | 396463_42 | Vine / PUMA White / PUMA Gold | [PUMA India](https://in.puma.com/in/en/pd/palermo-unisex-sneakers/396463) | Linked page identifies Palermo family; suffix/colour mapping should be confirmed from a current PUMA variant page; image reuse permission not documented | None |
+| ASICS | GEL-1130 | 1201A995.200 | Birch / Dark Taupe | [ASICS India](https://www.asics.co.in/1201a995-200-gel-1130.html) | Official linked page identifies men's GEL-1130; image reuse permission not documented | None |
+| New Balance | 574 Core | ML574EVG | Grey / White | [New Balance US](https://www.newbalance.com/pd/574-core/ML574EVG-4E-09.html) | Exact style reference; page/region details and colour should be rechecked before listing; image reuse permission not documented | None |
+| New Balance | 530 | MR530SG | White / Natural Indigo | [New Balance US](https://www.newbalance.com/pd/530/MR530SG-D-05.html) | Exact model/style and colour identified on linked page; image reuse permission not documented | None |
+| New Balance | 550 | BB550WT1 | White / Green | [New Balance UK](https://www.newbalance.co.uk/pd/bb550/BB550WT1-D-13.html) | Exact style reference; page/region details and colour should be rechecked before listing; image reuse permission not documented | None |
+| Reebok | Club C 85 | AR0456 | White | [ABFRL / Reebok India listing](https://reebok.abfrl.in/p/mens-reebok-classics-club-c-85-shoes-767035.html) | Retailer listing, not a manufacturer-hosted asset licence; image reuse permission not documented | None |
+| Converse | Chuck Taylor All Star Canvas High Top | M9160 | Black | [Converse](https://www.converse.com/shop/p/chuck-taylor-all-star-canvas-unisex-high-top-shoe/M9160.html) | Exact identity reference; image reuse permission not documented | None |
+
+Descriptions and audiences shown in the guide are conservative paraphrases of linked product references. Where an official page does not clearly state audience/material or a legacy page is unavailable, the guide avoids presenting the field as confirmed. Do not infer current price, discount, UK sizes, stock, delivery or retailer authorization from manufacturer pages.
+
+## Approved-asset intake checklist
+
+For each incoming image, record an exact style-code and colourway match, a supplier/owner authorization reference or licence URL, the original source, the local/Supabase path, a specific alt description/view, and image dimensions. Check the photo against the cited style and colour before adding it to a product variant. Keep the original; use optimized responsive derivatives only after permitted processing is confirmed. Do not use generated branded images, generic illustrations, unofficial hotlinks, watermarked images, or assets whose rights cannot be established.
+
+## Promotional campaign artwork (not product media)
+
+The local files `public/promo/hero-campaign-desktop.jpg`, `hero-campaign-mobile.jpg`, `promo-running-track.jpg`, and `promo-court-cream.jpg` are generic campaign visuals used only in homepage editorial banners. Their visible subjects are unbranded concepts; they must not be attached to branded product records or used to imply exact SKU photography. Existing progress notes describe these as project-generated promotional artwork. The original prompt/source metadata is not separately archived, so treat them as promotional-only and keep exact-product rights status separate. No extra campaign image was added in this checkpoint because the existing set already covers desktop, mobile, running and court concepts.
+
+The Admin Catalogue media manager now stages multiple photos for local preview, validates extension/MIME/size, supports variant association and alt text, and requires an asset-source note plus explicit usage-rights confirmation before upload. Source note and confirmation are recorded in `product_media.metadata_json`. Supabase RLS/Storage policies remain authoritative. This front-end confirmation is an operational record, not independent proof of a licence.
+
+## Blocker and next action
+
+The product identity guide and authorized upload path are ready locally, but replacing the live synthetic catalogue requires (1) a rights-cleared exact-SKU image set, and (2) owner-approved product records, size/colour variants, demonstration prices and inventory. The app's live catalogue source is Supabase; local code changes alone cannot replace those remote rows. Obtain an authorized asset pack and a reviewed demo catalogue import plan before changing the connected dataset. Do not present the current synthetic illustrations as branded product photographs.

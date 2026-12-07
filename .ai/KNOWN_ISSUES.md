@@ -1,9 +1,30 @@
 # KNOWN_ISSUES.md — SEEKIN Known Bugs, Resolutions & Operational Constraints
 
+## Customer workflow follow-up — 2026-12-07
+
+- Reorder and return-selection gaps were fixed locally and covered by fixture tests. Real inventory/RPC behavior was not verified against Supabase.
+- Customer order ownership RLS, cancellation/return mutation permissions, actual payment or shipping events, and address-provider/GPS behavior still require designated test accounts and a controlled environment. Fixture E2E passing does not clear those checks.
+- Existing production build advisory remains: lazy `model-viewer` chunk is 1,024.72 kB. No application error or test failure was observed in this run.
+- The Vite fixture server logged repeated `Couldn't load preload assets` warnings during Playwright navigation. All E2E assertions passed; the warning source and any user impact have not been isolated.
+
+## Premium storefront checkpoint — 2026-12-07
+
+- **Catalogue connectivity in browser environment:** The campaign artwork and layout load locally, but external Supabase requests return `ERR_NETWORK_ACCESS_DENIED`. The homepage now presents an explicit retry/browse fallback after a bounded wait. Dynamic brands, product cards, bestseller/new-arrival content and search suggestions were not verifiable here.
+- **Browser console:** One generic 404 message remained during the Playwright browser run; local promotional images all loaded, and the failed-request event only identified blocked external requests plus an expected desktop hero-image abort on viewport change. The 404 source is not identified yet.
+- **Full E2E remains unverified/failed:** No full suite run in this design checkpoint. The prior full run reported 14 passed / 20 failed because the fixture server stopped and desktop gallery/filter assertions failed. Do not treat historical 34/34 status text elsewhere as current evidence.
+- **Product asset separation:** Bundled generic campaign artwork is not catalogue photography. Exact-SKU licensed image coverage remains 0/16.
+
+
 **Last Updated:** 2026-12-06T16:45:00+05:30  
 **Historical Ledger:** Earlier Phase 1–2 tracker IDs `ISS-001`–`ISS-012` are preserved in [`.ai/BUGS_AND_ISSUES.md`](BUGS_AND_ISSUES.md).
 
 ---
+
+## 2026-12-07 Catalogue and verification updates
+
+- **Exact-product photography remains blocked:** 0/16 cited product references has an authorized image in the repository. Public manufacturer pages identify products but did not provide a reuse licence. Synthetic SVGs remain demo art and must not be mapped to branded SKUs.
+- **E2E verification is not green:** latest run ended 14 passed / 20 failed. The fixture Vite server stopped during the run, causing connection-refused errors; the mobile project also produced setup failures. Desktop gallery image expectation and size-filter count expectation failed independently. Rerun after stabilizing the fixture server and correcting fixture selectors/count assumptions.
+- **Admin Storage integration unverified:** local staging, file validation, variant association and rights/source metadata are implemented, but a real authorized upload was not performed. Existing Storage RLS remains the enforcement layer.
 
 ## 1. Open Blockers & Unresolved Items
 

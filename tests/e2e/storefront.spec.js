@@ -109,8 +109,34 @@ test("legacy wholesale entry points redirect to retail and old deep links cannot
 test("manufacturer references stay separate from purchasable demo items", async ({ page }) => {
   await page.goto("/sneaker-guide");
   await expect(page.getByRole("heading", { name: "Sneaker reference guide" })).toBeVisible();
-  await expect(page.getByRole("link", { name: /^Official / })).toHaveCount(16);
+  await expect(page.getByRole("link", { name: /^Reference source:/ })).toHaveCount(16);
+  await expect(page.getByText("AUTHORIZED PRODUCT IMAGE PENDING")).toHaveCount(16);
   await expect(page.getByRole("button", { name: /buy|add to bag/i })).toHaveCount(0);
+});
+
+test("mobile product gallery changes photo on a horizontal touch swipe", async ({ browser, baseURL }) => {
+  test.skip(process.env.SEEKIN_E2E_FIXTURES !== "1", "Requires deterministic variant media fixtures");
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 1,
+    isMobile: true,
+    hasTouch: true,
+  });
+  const page = await context.newPage();
+  await installCatalogueFixture(page);
+  await page.goto(`${baseURL}/product/studio-runner`);
+
+  const gallery = page.getByRole("group", { name: "Product image gallery" });
+  const image = gallery.locator("img").first();
+  await expect(image).toHaveAttribute("src", /sneakers-pink\.svg/);
+  await gallery.evaluate((element) => {
+    const start = new Touch({ identifier: 1, target: element, clientX: 300, clientY: 220 });
+    const end = new Touch({ identifier: 1, target: element, clientX: 100, clientY: 220 });
+    element.dispatchEvent(new TouchEvent("touchstart", { bubbles: true, touches: [start] }));
+    element.dispatchEvent(new TouchEvent("touchend", { bubbles: true, changedTouches: [end] }));
+  });
+  await expect(image).toHaveAttribute("src", /sneakers-sky\.svg/);
+  await context.close();
 });
 
 test("size, colour and stock filters share a variant and persist in the URL", async ({ page }) => {

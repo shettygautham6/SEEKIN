@@ -1,3 +1,27 @@
+# Catalogue media checkpoint — 2026-12-07 (IST)
+
+## Customer shopping workflow follow-up — 2026-12-07
+
+- Audited existing customer features before implementation. Existing search/discovery, comparison (max 3), PDP gallery/size and stock selection, persisted wishlist/cart, coupon quote and demo checkout, customer addresses/map, order timeline/cancel/return/reorder/PDF receipt and rule-based recommendations were present.
+- Reorder now fetches current variant availability and skips delisted or out-of-stock variants. Return submission now lets customers explicitly select order lines and quantities; quantities cannot exceed purchased quantity.
+- Verification after changes: lint passed; unit tests 38/38; build passed with existing large `model-viewer` chunk warning; isolated Playwright 36/36 on desktop and 320px mobile. No live database operations.
+
+- Added `.ai/PRODUCT_ASSET_SOURCES.md` with the 16 identity references and explicit rights status. Browser inspection confirmed these references are separate from the active purchasable catalogue; the local storefront currently receives demo rows through Supabase storefront RPCs and uses synthetic `/demo-assets/` SVGs.
+- No rights-cleared exact-product photographs were located in the repository or verified external sources (0/16). None were downloaded or embedded. The site must not present the reference records as purchasable genuine products until authorized assets and approved product/variant records are available.
+- Added safer admin media intake: client-side extension/MIME/size checks, staged image preview, source note and rights confirmation, alt text and existing variant association. Storage upload remains governed by existing Supabase policies; live Storage behavior was not exercised.
+- Added mobile gallery swipe handling and product media validation unit tests. No database, production catalogue or Storage records were changed.
+- Verification: `pnpm.cmd lint` passed; `pnpm.cmd test` passed (7 files, 36 tests); `pnpm.cmd build` passed (Vite 8.4.1, 2.32s; existing 1,024.72 kB model-viewer chunk warning). Full Playwright attempt: 14 passed / 20 failed. Failures include the fixture dev server terminating during the run, browser project/mobile setup failures, plus desktop failures in the new gallery assertion and a size-filter count expectation. See `.ai/TEST_REPORT.md`; do not treat E2E as passing.
+- Next: obtain authorized exact-SKU image pack and owner-approved product data; then seed via reviewed isolated/demo path, verify galleries and variant filters with stable fixture server, rerun Playwright. Keep pending live security/backup gates unchanged.
+
+# Premium storefront and campaign checkpoint — 2026-12-07
+
+- Reused existing Sneakin wordmark/design tokens and generic campaign artwork. The first viewport now opens on the editorial campaign with an HTML-rendered headline and working Shop New Arrivals / reference-guide CTAs. The data-driven featured-product area follows it only when product rows exist, so a disconnected catalogue no longer produces an empty full-height hero.
+- Added one retry for homepage RPC queries and an 8-second recovery state with retry + browse link, avoiding indefinite collection skeletons without substituting mock product data.
+- Verified navigation targets against React routes and current filter parameter names. Playwright browser run confirmed mobile drawer navigates to `/shop?activity=running`; desktop mega-menu and search overlay open. `public/promo` imagery loaded at both tested viewports.
+- Desktop/mobile screenshots are in `.ai/screenshots/`. Browser audit at 1440×900 and 390×844 found no horizontal overflow, 3/3 campaign images loaded, and 0 axe-core violations. External Supabase requests were blocked in the browser environment; product/brand rails could not be verified with live data.
+- `pnpm.cmd lint`: pass; `pnpm.cmd test`: 37/37; `pnpm.cmd build`: pass in 1.20 s (existing 1,024.72 kB model-viewer warning). Full Playwright suite not rerun this checkpoint; previous full attempt remains 14 pass / 20 fail as documented in `.ai/TEST_REPORT.md`.
+- Product media limitation remains: generic promotional campaign artwork is not authentic product photography. Authorized SKU image coverage remains 0/16; see `.ai/PRODUCT_ASSET_SOURCES.md`.
+
 # PROGRESS.md — SEEKIN Phase 1, Phase 2 & Phase 3 Progress
 
 **Advanced Implementation Extension (`Modules 5–19`, 2026-12-07):** Completed P0/P1/P2 B2C storefront & admin media extensions cleanly on top of checkpoint commit `32c042d`:

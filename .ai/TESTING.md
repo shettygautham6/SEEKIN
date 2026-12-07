@@ -1,5 +1,23 @@
 # TESTING.md — SEEKIN Verification & Test Log
 
+## Customer shopping workflow follow-up — 2026-12-07
+
+- `pnpm.cmd lint`: passed (exit 0).
+- `pnpm.cmd test`: passed, 38 tests across 7 files; added return-item selection bounds test.
+- `pnpm.cmd build`: passed in 1.06 s. Existing warning: lazy `model-viewer` chunk is 1,024.72 kB, above Vite's 650 kB advisory threshold.
+- `SEEKIN_E2E_FIXTURES=1 pnpm.cmd test:e2e --workers 2`: passed 36/36 across desktop Chrome (1440x900) and mobile Chrome (320x640), 1.9m. Added order-detail test verifies current-stock reorder and explicit return line/quantity payload on both viewports.
+- The fixture suite uses fake Supabase host/responses. It verifies frontend request behavior, not live account ownership/RLS, actual stock transactions, maps provider uptime/GPS permission, fulfilment, or payment processing.
+- Vite emitted `Couldn't load preload assets` warnings during the fixture E2E navigation. The warning did not fail a test; its source remains unresolved and is tracked in `KNOWN_ISSUES.md`.
+
+## Premium storefront and promotional media — 2026-12-07
+
+- `pnpm.cmd lint`: pass, exit 0.
+- `pnpm.cmd test`: pass, 37/37 across 7 files.
+- `pnpm.cmd build`: pass (1.20 s); existing large lazy model-viewer chunk warning (1,024.72 kB).
+- Playwright Chrome browser script `.ai/screenshots/capture-homepage.mjs`: 1440×900 and 390×844, 0 horizontal overflow, 3/3 campaign images loaded, 0 axe violations; mobile drawer route, desktop mega-menu and search overlay verified.
+- Supabase/external requests were blocked by browser network restrictions; data-driven collections/search are unverified. One 404 console message was seen but not attributed. Full test suite not rerun; previous full attempt failed 14/34 as recorded in `TEST_REPORT.md`.
+
+
 ## Website completion audit
 
 Autonomous implementation final local regression: `pnpm lint` passed with exit 0, `pnpm test` passed 25/25, `pnpm build` passed with the existing main chunk size warning (760.15 kB minified, 221.03 kB gzip), and the complete fixture-enabled Playwright suite passed 24/24 with two workers. The suite includes axe checks, eight homepage widths, reduced-motion, catalogue search, size/colour and bag, retail and wholesale checkout navigation, signed-in support submission, staff direct-link denial, and owner dashboard links. Browser development runs showed preload warnings. The JavaScript-only project has no TypeScript check script. An earlier full browser run with Playwright-owned Vite passed its 18 test bodies but timed out in Windows server teardown. Final run used a manually started fixture server and exited cleanly.
@@ -51,3 +69,7 @@ The owner also supplied Block A findings: PostgreSQL 17.12 with phases 1–3 ins
 | Live Supabase Settings & Checkout Quote RPCs | `app_inspect_checkout_settings`, `storefront_get_home_payload`, `storefront_check_pincode`, `storefront_quote_checkout` (`2026-12-05T10:02:01+05:30`) | `PASS` | All returned HTTP `200`. `ready: true`, `gst_confirmed: true`, `shipping_confirmed: true`, `return_policy_confirmed: true`. Below threshold (`₹249` on `560001`): `shipping_paise: 4900`, `total_paise: 29800`, `cod_available: true`, `eta: 3-7d`, `tax_paise: 0` (`is_gst_registered: false`). Above threshold (`₹4,999` on `560100`): `shipping_paise: 0`, `total_paise: 499900`, `cod_available: false`. |
 | Built-In Browser Live Storefront Audit | Browser agent on `http://localhost:5173/` | `PARTIAL` | Earlier run verified `/`, `/shop` (87 products), `/product/seekin-pro-laces-demo` + `Add to Bag`, `/offers`, `/track-order`, `/help`, `/checkout` settings blocker, `/admin/login`. Post-edit `375px`/`320px` check hit subagent `RESOURCE_EXHAUSTED` (429). |
 | Playwright E2E + axe-core | `pnpm test:e2e` | `FAILED (Env)` | `chrome-headless-shell.exe` not installed locally (`pnpm exec playwright install` required) |
+# 2026-12-07 product media verification
+
+Latest checks: `pnpm.cmd lint` passed; `pnpm.cmd test` passed (36/36); `pnpm.cmd build` passed with the existing oversized lazy 3D viewer chunk warning. Playwright attempt was **14 passed / 20 failed**, not a pass: fixture server termination, mobile-project setup failures, and two desktop assertion failures are recorded in [TEST_REPORT.md](TEST_REPORT.md). No live Supabase write or Storage upload was performed.
+

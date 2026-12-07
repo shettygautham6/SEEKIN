@@ -1,7 +1,8 @@
+import { useEffect, useState } from "react";
 import { ArrowUpRight, Compass, Flame, Layers, Sparkles, Tag } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { Badge, ErrorState } from "../../../components/ui/Primitives.jsx";
+import { Badge } from "../../../components/ui/Primitives.jsx";
 import { ProductCard } from "../../../components/storefront/ProductCard.jsx";
 import { browseProducts, fetchHomePayload } from "../../../services/storefrontApi.js";
 import { useLocale } from "../../../lib/i18n.js";
@@ -58,17 +59,28 @@ function uniqueProducts(primary = [], secondary = [], excludeIds = new Set(), li
 
 export function HomePage() {
   const { t } = useLocale();
-  const home = useQuery({ queryKey: ["storefront-home"], queryFn: fetchHomePayload });
+  const [catalogueWaitExpired, setCatalogueWaitExpired] = useState(false);
+  const home = useQuery({ queryKey: ["storefront-home"], queryFn: fetchHomePayload, retry: 1 });
   const newestBrowse = useQuery({
     queryKey: ["storefront-home-newest"],
     queryFn: () => browseProducts({ product_type: "sneakers", page_size: 20, sort: "newest" }),
     staleTime: 60_000,
+    retry: 1,
   });
   const popularBrowse = useQuery({
     queryKey: ["storefront-home-popular"],
     queryFn: () => browseProducts({ product_type: "sneakers", page_size: 20, sort: "popular" }),
     staleTime: 60_000,
+    retry: 1,
   });
+  const cataloguePending = home.isPending || newestBrowse.isPending || popularBrowse.isPending;
+  const catalogueError = home.error || newestBrowse.error || popularBrowse.error;
+
+  useEffect(() => {
+    if (!cataloguePending) return undefined;
+    const timeout = window.setTimeout(() => setCatalogueWaitExpired(true), 8000);
+    return () => window.clearTimeout(timeout);
+  }, [cataloguePending]);
 
   const data = home.data || {};
   const newestCatalog = newestBrowse.data?.items || [];
@@ -107,11 +119,13 @@ export function HomePage() {
   const activeBrands = (data.brands || []).filter((brand) => Number(brand.product_count) > 0);
   const activePromos = data.active_promos || [];
   const sectionClass = "mx-auto w-full max-w-[1440px] px-4 md:px-8 lg:px-12";
+  const retryCatalogue = () => {
+    setCatalogueWaitExpired(false);
+    return Promise.all([home.refetch(), newestBrowse.refetch(), popularBrowse.refetch()]);
+  };
 
   return (
     <div className="space-y-12 pb-16 md:space-y-16">
-      <FeaturedProduct products={featured} shipping={data.shipping_summary} />
-
       {/* Editorial Campaign Hero (Generic Studio Artwork + HTML/CSS Typography) */}
       <section className={sectionClass} aria-labelledby="campaign-hero-heading">
         <div className="relative overflow-hidden rounded-2xl border border-[var(--subtle-border)] bg-[#121215] text-white shadow-[var(--shadow-elevated)]">
@@ -135,9 +149,9 @@ export function HomePage() {
                 <Sparkles className="h-3.5 w-3.5 text-[var(--energy-pink)]" aria-hidden="true" />
                 Kinetic Minimalism • Concept Campaign
               </span>
-              <h2 id="campaign-hero-heading" className="font-display text-4xl font-bold uppercase leading-[0.95] tracking-tight md:text-6xl">
+              <h1 id="campaign-hero-heading" className="font-display text-4xl font-bold uppercase leading-[0.95] tracking-tight md:text-6xl">
                 Built for pace. Styled for the street.
-              </h2>
+              </h1>
               <p className="text-sm leading-relaxed text-zinc-200 md:text-base">
                 Multi-brand footwear engineered with breathable mesh, supportive midsoles, and clean urban proportions.
               </p>
@@ -159,6 +173,8 @@ export function HomePage() {
           </div>
         </div>
       </section>
+
+      {featured.length > 0 && <FeaturedProduct products={featured} shipping={data.shipping_summary} />}
 
       {/* Shop SNEAKIN — Balanced 4-Column Row */}
       <section id="shop-home" className={`${sectionClass} scroll-mt-28 space-y-4`}>
@@ -188,14 +204,32 @@ export function HomePage() {
           ))}
         </div>
 
-        {home.isError && <ErrorState message="Featured products are temporarily unavailable." onRetry={home.refetch} />}
-        {home.isLoading && (
+        {catalogueError ? (
+          <div role="alert" className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[var(--error)]/30 bg-[var(--error)]/5 p-5">
+            <div>
+              <p className="text-sm font-semibold text-[var(--error)]">Featured collections unavailable</p>
+              <p className="mt-1 text-sm text-[var(--ink)]">We could not load product collections right now. You can retry or browse the full catalogue.</p>
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <button type="button" className="min-h-11 rounded-lg border border-[var(--control-border)] bg-[var(--surface)] px-4 text-sm font-semibold" onClick={retryCatalogue}>Try again</button>
+              <Link to="/shop" className="min-h-11 inline-flex items-center rounded-lg bg-[var(--ink)] px-4 text-sm font-semibold text-[var(--ink-inverse)]">Browse all sneakers</Link>
+            </div>
+          </div>
+        ) : cataloguePending && catalogueWaitExpired ? (
+          <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--subtle-border)] bg-[var(--soft-surface)] p-5">
+            <p className="text-sm text-[var(--muted-text)]">Product collections are taking longer than expected to load.</p>
+            <div className="flex items-center gap-4">
+              <button type="button" className="min-h-11 font-semibold underline" onClick={retryCatalogue}>Try again</button>
+              <Link to="/shop" className="min-h-11 inline-flex items-center font-semibold underline">Browse all sneakers</Link>
+            </div>
+          </div>
+        ) : cataloguePending ? (
           <div aria-label="Loading storefront collections" role="status" className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-5">
             {Array.from({ length: 4 }, (_, idx) => (
               <div key={idx} className="aspect-square animate-pulse rounded-2xl border border-[var(--subtle-border)] bg-[var(--soft-surface)]" />
             ))}
           </div>
-        )}
+        ) : null}
       </section>
 
       {/* New Arrivals */}

@@ -52,6 +52,7 @@ export function FeaturedProduct({ products, shipping }) {
     queryFn: () => fetchProductDetail(listing.slug),
     enabled: Boolean(listing?.slug),
   });
+  if (!products.length) return null;
   const product = detail.data?.product ?? listing;
   const variants = detail.data?.variants ?? [];
   const media = detail.data?.media ?? [];
@@ -124,7 +125,7 @@ export function FeaturedProduct({ products, shipping }) {
         </div>
         <div className="featured-product__details">
           <p className="featured-product__eyebrow">{demo ? "SNEAKIN Demo" : product?.brand_name || "SNEAKIN"}</p>
-          <h1 key={product?.id} className="featured-product__title font-display">{product?.title || "Best or Nothing"}</h1>
+          <h2 key={product?.id} className="featured-product__title font-display">{product?.title}</h2>
           {demo ? <p className="featured-product__eyebrow">Demonstration catalogue</p> : null}
           {product?.subtitle && <p className="featured-product__description">{product.subtitle}</p>}
           {price != null && <p className="featured-product__price">{!selected && Number(listing?.max_price_paise) > Number(price) ? "From " : ""}{formatInrFromPaise(Number(price))}</p>}

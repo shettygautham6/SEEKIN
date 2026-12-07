@@ -1,5 +1,25 @@
 # CURRENT_STATE.md — SEEKIN Resume Point
 
+## Customer shopping experience checkpoint — 2026-12-07
+
+- Preserved existing intelligent search, multi-select/filter URL behavior, wishlist/cart, demo checkout, comparison, UK/US/EU/CM size guide, Leaflet address picker with manual fallback, product recommendations, customer order pages, shipment timeline and PDF demo receipts after source review.
+- Fixed customer reorder to resolve each ordered variant through `storefront_resolve_variants` and use current listing/stock availability rather than a hard-coded stock allowance. Unavailable variants are skipped with a clear status message.
+- Fixed return requests to require explicit customer item and quantity selection. Payload quantities are capped to the purchased quantity; no item is silently selected. Added unit and fixture E2E coverage.
+- Verified: `pnpm.cmd lint` passed; `pnpm.cmd test` passed (38 tests); `pnpm.cmd build` passed (existing `model-viewer` chunk warning at 1,024.72 kB); fixture Playwright passed 36/36 across desktop Chrome and 320px mobile, including selected return items, reorder stock lookup, checkout, filters, product gallery, map, route/access checks and accessibility assertions. New order-flow test passed separately on both viewports.
+- Fixture data only. Live Supabase customer RLS, real address-provider connectivity/geolocation, actual fulfilment, return processing, payment, and deployed Storage/database behavior remain unverified. No live data or schema was changed.
+- Resume: use isolated fixture E2E for frontend work; complete approved backup/access-hardening and authenticated live QA prerequisites before production deployment.
+
+**Updated:** 2026-12-07 (IST)
+
+## Premium storefront and campaign checkpoint — 2026-12-07
+
+- Kept SNEAKIN logo, Kinetic Minimalism styling and the academic-demo INR notice. Promoted the generic campaign to the homepage H1 and made the interactive featured-product block render only when catalogue data exists, eliminating the blank hero observed in the browser.
+- Added bounded loading behavior: Supabase catalogue requests retry once; after 8 seconds a clear retry and “Browse all sneakers” fallback replaces indefinite skeletons. No fictional products or product images were introduced.
+- Reused local generic promo artwork in `public/promo/`; campaign images remain promotional visuals, not product photography. Promotional CTAs map to current routes/filter params.
+- Browser verification via Playwright system Chrome: desktop 1440×900 and mobile 390×844 screenshots at [desktop](screenshots/sneakin-home-desktop.png) and [mobile](screenshots/sneakin-home-mobile.png); all 3 visible campaign images loaded, no horizontal overflow, 0 axe violations on both viewports, mobile Running link navigated to `/shop?activity=running`, desktop mega-menu/search opened.
+- `pnpm.cmd lint` passed; `pnpm.cmd test` passed (7 files / 37 tests); `pnpm.cmd build` passed (1.20 s) with existing 1,024.72 kB model-viewer chunk warning. Full Playwright suite was not rerun; last full run remains 14 passed / 20 failed due fixture server/project setup and two desktop assertions. Browser reports external network access denied for the catalogue service and one unresolved 404 console message, so real data-backed home sections are unverified in this environment.
+- Resume: verify the configured Supabase endpoint/network in the local browser, then run fixture E2E with stable server and fix remaining gallery/filter assertions. Preserve the pending database backup/access-hardening gates.
+
 **Updated:** 2026-12-07 (IST)
 
 ## Product media checkpoint (2026-12-07)

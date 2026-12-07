@@ -61,6 +61,8 @@ export async function installCatalogueFixture(page, identity, state = {}) {
         break;
       }
       case "order_items":
+        result = state.orderItems || [];
+        break;
       case "order_addresses":
       case "payment_records":
       case "manual_payment_submissions":
@@ -81,6 +83,10 @@ export async function installCatalogueFixture(page, identity, state = {}) {
         break;
       case "storefront_create_support_ticket":
         result = { ticket_ref: "TKT-FIXTURE" };
+        break;
+      case "storefront_request_return":
+        state.returnRequest = body.p_items;
+        result = "fixture-return-id";
         break;
       case "storefront_get_home_payload":
         result = { new_arrivals: items, bestsellers: [], shipping_summary: { is_configured: true, free_threshold_paise: 599900 } };

@@ -4,6 +4,7 @@ import {
   WHOLESALE_MIN_ORDER_QTY,
   applyPincodeLookupToAddress,
   buildOsmEmbedUrl,
+  buildReturnItemRequests,
   evaluateWholesaleMinimum,
   filterRealSavedAddresses,
   formatStatusLabel,
@@ -25,6 +26,14 @@ describe("storefront variant matching & pricing helpers", () => {
     { id: "v2", color_name: "Obsidian", size_label: "UK 9", selling_price_paise: 399900, mrp_paise: 499900 },
     { id: "v3", color_name: "Sky", size_label: null, selling_price_paise: 149900, mrp_paise: 149900 },
   ];
+
+  it("builds explicit return item selections and caps quantities to the order", () => {
+    expect(buildReturnItemRequests(
+      [{ id: "oi-1", qty: 2 }, { id: "oi-2", qty: 1 }],
+      { "oi-1": 3, "oi-2": 0 }
+    )).toEqual([{ order_item_id: "oi-1", qty: 2 }]);
+    expect(buildReturnItemRequests([{ id: "oi-1", qty: 2 }], { "oi-1": "invalid" })).toEqual([]);
+  });
 
   it("matches exact color + size or single ONE_SIZE variant without auto-picking ambiguous size", () => {
     expect(resolveMatchingVariant(variants, "Obsidian", "")).toBeNull();

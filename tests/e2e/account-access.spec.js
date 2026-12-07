@@ -15,6 +15,28 @@ test("signed-in customer reaches support from an order without sending an untrus
   await expect(page.getByText("TKT-FIXTURE")).toBeVisible();
 });
 
+test("customer return request includes only chosen order items and reorder checks live variant stock", async ({ page }) => {
+  const state = {
+    orderItems: [{
+      id: "fixture-order-item", order_id: "local-order", variant_id: "fixture-1-0-0",
+      product_title_snapshot: "Studio Runner", variant_label_snapshot: "Pink / UK 8",
+      qty: 2, line_total_paise: 599800,
+    }],
+  };
+  await installCatalogueFixture(page, { role: "customer", aal: "aal1" }, state);
+  await page.goto("/account/orders/local-order");
+
+  await page.getByRole("button", { name: "Reorder" }).click();
+  await expect(page.getByRole("status")).toContainText("Added 1 available item");
+
+  await page.getByLabel("Include Studio Runner (Pink / UK 8)").check();
+  await page.getByLabel("Return quantity for Studio Runner").fill("2");
+  await page.getByLabel("Request Type").selectOption("size_exchange");
+  await page.getByLabel("Reason (unused with original tags)").fill("The size does not fit.");
+  await page.getByRole("button", { name: "Submit Return Request" }).click();
+  await expect.poll(() => state.returnRequest).toEqual([{ order_item_id: "fixture-order-item", qty: 2 }]);
+});
+
 test("MFA-verified staff without order permission cannot load the order page", async ({ page }) => {
   await installCatalogueFixture(page, { role: "staff_inventory", aal: "aal2", status: "active", permissions: ["inventory:read"] });
   const orderReads = [];

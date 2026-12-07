@@ -4,12 +4,13 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download, FileText, Printer, RotateCcw, ShoppingBag, XCircle } from "lucide-react";
 import { Badge, Button, Card, EmptyState, ErrorState, Input, Modal } from "../../../components/ui/Primitives.jsx";
 import { formatInrFromPaise } from "../../../lib/money.js";
-import { formatStatusLabel, mapOrderStatusTone } from "../../../lib/storefrontHelpers.js";
+import { buildReturnItemRequests, formatStatusLabel, mapOrderStatusTone, RETAIL_MAX_LINE_QTY } from "../../../lib/storefrontHelpers.js";
 import { downloadOrderReceiptPdf } from "../../../lib/receiptPdf.js";
 import {
   cancelCustomerOrder,
   fetchMyOrderDetail,
   fetchMyOrders,
+  resolveVariants,
   requestCustomerReturn,
 } from "../../../services/storefrontApi.js";
 import { ManualUpiPanel } from "../checkout/ManualUpiPanel.jsx";
@@ -80,6 +81,7 @@ export function CustomerOrderDetailPage() {
   const [cancelReason, setCancelReason] = useState("");
   const [returnReason, setReturnReason] = useState("");
   const [returnType, setReturnType] = useState("size_exchange");
+  const [returnSelections, setReturnSelections] = useState({});
   const [selectedInvoice, setSelectedInvoice] = useState(null);
   const [opError, setOpError] = useState("");
   const [reorderNotice, setReorderNotice] = useState("");
@@ -88,6 +90,13 @@ export function CustomerOrderDetailPage() {
     queryKey: ["customer-order-detail", id],
     queryFn: () => fetchMyOrderDetail(id),
     enabled: Boolean(id),
+  });
+
+  const orderVariantIds = (detailQuery.data?.items || []).map((item) => item.variant_id).filter(Boolean);
+  const currentVariantsQuery = useQuery({
+    queryKey: ["order-reorder-variants", orderVariantIds],
+    queryFn: () => resolveVariants(orderVariantIds),
+    enabled: orderVariantIds.length > 0,
   });
 
   const cancelMutation = useMutation({
@@ -107,7 +116,7 @@ export function CustomerOrderDetailPage() {
         orderId: id,
         returnType,
         reason: returnReason,
-        items: (detailQuery.data?.items || []).slice(0, 1).map((oi) => ({ order_item_id: oi.id, qty: 1 })),
+        items: buildReturnItemRequests(detailQuery.data?.items || [], returnSelections),
       }),
     onSuccess: () => {
       setOpError("");
@@ -144,18 +153,32 @@ export function CustomerOrderDetailPage() {
             type="button"
             variant="secondary"
             size="sm"
+            disabled={currentVariantsQuery.isLoading}
             onClick={async () => {
+              const currentById = new Map((currentVariantsQuery.data || []).map((variant) => [variant.variant_id, variant]));
               let count = 0;
+              let unavailable = 0;
               for (const oi of items) {
                 if (oi.variant_id) {
-                  const ok = await addToBag(oi.variant_id, Math.min(5, oi.qty || 1), 50, count === items.length - 1);
+                  const current = currentById.get(oi.variant_id);
+                  const availableQty = Number(current?.available_qty || 0);
+                  if (!current?.is_available || availableQty <= 0) {
+                    unavailable += 1;
+                    continue;
+                  }
+                  const ok = await addToBag(oi.variant_id, Math.min(oi.qty || 1, availableQty, RETAIL_MAX_LINE_QTY), availableQty, false);
                   if (ok) count += 1;
+                  else unavailable += 1;
                 }
               }
-              setReorderNotice(count > 0 ? `Added ${count} item(s) from ${order.order_number} to bag.` : "Unable to add items right now.");
+              if (count > 0) {
+                setReorderNotice(`Added ${count} available item(s) from ${order.order_number} to bag.${unavailable ? ` ${unavailable} item(s) were skipped because stock or listing availability changed.` : ""}`);
+              } else {
+                setReorderNotice(currentVariantsQuery.isError ? "Could not verify current stock. Please try again." : "No ordered items are currently available to reorder.");
+              }
             }}
           >
-            <ShoppingBag className="h-4 w-4 mr-1" aria-hidden="true" /> Reorder
+            <ShoppingBag className="h-4 w-4 mr-1" aria-hidden="true" /> {currentVariantsQuery.isLoading ? "Checking Stock…" : "Reorder"}
           </Button>
           <Button
             type="button"
@@ -307,6 +330,43 @@ export function CustomerOrderDetailPage() {
             }}
             className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end"
           >
+            <fieldset className="sm:col-span-3 space-y-2">
+              <legend className="text-xs font-semibold uppercase text-[var(--muted-text)] mb-2">Choose item quantities for this request</legend>
+              {items.map((oi) => (
+                <div key={oi.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--subtle-border)] p-3 text-xs">
+                  <span className="flex items-center gap-2 min-w-0">
+                    <input
+                      id={`return-item-${oi.id}`}
+                      type="checkbox"
+                      aria-label={`Include ${oi.product_title_snapshot} (${oi.variant_label_snapshot})`}
+                      checked={Number(returnSelections[oi.id]) > 0}
+                      onChange={(event) => setReturnSelections((current) => ({
+                        ...current,
+                        [oi.id]: event.target.checked ? 1 : 0,
+                      }))}
+                    />
+                    <label htmlFor={`return-item-${oi.id}`} className="truncate cursor-pointer"><strong>{oi.product_title_snapshot}</strong> ({oi.variant_label_snapshot}) · ordered {oi.qty}</label>
+                  </span>
+                  <div className="inline-flex items-center gap-2">
+                    <label htmlFor={`return-qty-${oi.id}`}>Qty</label>
+                    <input
+                      id={`return-qty-${oi.id}`}
+                      aria-label={`Return quantity for ${oi.product_title_snapshot}`}
+                      type="number"
+                      min="1"
+                      max={oi.qty}
+                      disabled={Number(returnSelections[oi.id]) <= 0}
+                      value={returnSelections[oi.id] || 1}
+                      onChange={(event) => {
+                        const qty = Math.max(1, Math.min(Number(oi.qty) || 1, Number(event.target.value) || 1));
+                        setReturnSelections((current) => ({ ...current, [oi.id]: qty }));
+                      }}
+                      className="w-20 min-h-9 rounded-md border border-[var(--control-border)] bg-[var(--surface)] px-2"
+                    />
+                  </div>
+                </div>
+              ))}
+            </fieldset>
             <div>
               <label htmlFor="ret-type" className="block text-xs font-semibold uppercase text-[var(--muted-text)] mb-1">Request Type</label>
               <select
@@ -321,7 +381,7 @@ export function CustomerOrderDetailPage() {
               </select>
             </div>
             <Input label="Reason (unused with original tags)" required value={returnReason} onChange={(e) => setReturnReason(e.target.value)} />
-            <Button type="submit" disabled={returnMutation.isPending}>
+            <Button type="submit" disabled={returnMutation.isPending || !items.some((oi) => Number(returnSelections[oi.id]) > 0)}>
               <RotateCcw className="h-4 w-4" aria-hidden="true" /> Submit Return Request
             </Button>
           </form>

@@ -109,6 +109,17 @@ export function getCartTotalQty(lines = []) {
   return (Array.isArray(lines) ? lines : []).reduce((sum, item) => sum + Math.max(0, Number(item?.qty || 0)), 0);
 }
 
+/** Convert an explicit customer return selection into the RPC item payload. */
+export function buildReturnItemRequests(orderItems = [], selections = {}) {
+  if (!Array.isArray(orderItems) || !selections || typeof selections !== "object") return [];
+  return orderItems.flatMap((item) => {
+    const orderedQty = Number(item?.qty);
+    const requestedQty = Number(selections[item?.id]);
+    if (!item?.id || !Number.isFinite(orderedQty) || orderedQty < 1 || !Number.isFinite(requestedQty) || requestedQty < 1) return [];
+    return [{ order_item_id: item.id, qty: Math.min(orderedQty, Math.floor(requestedQty)) }];
+  });
+}
+
 export function evaluateWholesaleMinimum(lines = [], minUnits = WHOLESALE_MIN_ORDER_QTY) {
   const totalQty = getCartTotalQty(lines);
   return {
