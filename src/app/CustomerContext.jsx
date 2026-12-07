@@ -158,6 +158,28 @@ export function CustomerProvider({ children }) {
     [cartLines, commitCart]
   );
 
+  const changeBagVariant = useCallback(
+    async (oldVariantId, newVariantId, availableQty = RETAIL_MAX_LINE_QTY, maxCap = RETAIL_MAX_LINE_QTY) => {
+      if (!oldVariantId || !newVariantId || oldVariantId === newVariantId) return false;
+      const existingLine = cartLines.find((c) => c.variant_id === oldVariantId);
+      if (!existingLine) return false;
+      const withoutOld = cartLines.filter((c) => c.variant_id !== oldVariantId);
+      const merged = mergeCartLines(
+        withoutOld,
+        [{ variant_id: newVariantId, qty: existingLine.qty }],
+        { [newVariantId]: availableQty },
+        maxCap
+      );
+      if (merged.length === withoutOld.length && !withoutOld.some((c) => c.variant_id === newVariantId)) {
+        return false;
+      }
+      await commitCart(merged);
+      setAnnouncement("Updated bag item size");
+      return true;
+    },
+    [cartLines, commitCart]
+  );
+
   const clearBag = useCallback(async () => {
     await commitCart([]);
   }, [commitCart]);
@@ -221,6 +243,7 @@ export function CustomerProvider({ children }) {
         addToBag,
         updateBagQty,
         removeFromBag,
+        changeBagVariant,
         clearBag,
         toggleWishlist,
         isWishlisted,

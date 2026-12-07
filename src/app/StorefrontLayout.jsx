@@ -280,12 +280,12 @@ export function StorefrontLayout() {
 
             <Link
               to="/wishlist"
-              aria-label={`${t("wishlist")} (${wishlistCount})`}
+              aria-label={`${t("wishlist")} ${wishlistCount}`}
               className="hidden sm:inline-flex relative h-11 w-11 items-center justify-center rounded-lg hover:bg-[var(--soft-surface)]"
             >
               <Heart className="h-5 w-5" aria-hidden="true" />
               {wishlistCount > 0 ? (
-                <span className="absolute top-1.5 right-1 rounded-full bg-[var(--strong-accent)] px-1.5 text-[10px] font-bold text-white tabular-nums">
+                <span aria-hidden="true" className="absolute top-1.5 right-1 rounded-full bg-[var(--strong-accent)] px-1.5 text-[10px] font-bold text-white tabular-nums">
                   {wishlistCount}
                 </span>
               ) : null}
@@ -342,13 +342,13 @@ export function StorefrontLayout() {
 
             <button
               type="button"
-              aria-label={`${t("bag")} (${bagCount})`}
+              aria-label={`${t("bag")} ${bagCount}`}
               onClick={() => setCartOpen(true)}
               className="relative inline-flex h-11 w-11 items-center justify-center rounded-lg hover:bg-[var(--soft-surface)] cursor-pointer"
             >
               <ShoppingBag className="h-5 w-5" aria-hidden="true" />
               {bagCount > 0 ? (
-                <span className="absolute top-1.5 right-1 rounded-full bg-[var(--ink)] px-1.5 text-[10px] font-bold text-[var(--ink-inverse)] tabular-nums">
+                <span aria-hidden="true" className="absolute top-1.5 right-1 rounded-full bg-[var(--ink)] px-1.5 text-[10px] font-bold text-[var(--ink-inverse)] tabular-nums">
                   {bagCount}
                 </span>
               ) : null}

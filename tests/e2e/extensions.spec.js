@@ -60,6 +60,21 @@ test("PDP 360 viewer, UK/US/EU/CM size guide, intelligent search, and /compare u
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.getByRole("button", { name: /Close/i }).first().click();
 
+  // Wishlist save -> Move to Bag + Interactive Leaflet Map check
+  await page.goto("/shop");
+  await page.getByRole("button", { name: /^Save /i }).first().click();
+  await page.goto("/wishlist");
+  await expect(page.getByRole("button", { name: /Move to Bag/i }).first()).toBeVisible({ timeout: 10000 });
+  await page.getByRole("button", { name: /Move to Bag/i }).first().click();
+  await expect(page.getByRole("dialog", { name: /Shopping Bag/i })).toBeVisible();
+  await page.getByRole("button", { name: /Proceed to Checkout/i }).click();
+  await expect(page).toHaveURL(/\/checkout/);
+  await page.getByRole("button", { name: /Update via Map/i }).click();
+  const mapApp = page.getByRole("application", { name: /Interactive delivery address map/i });
+  await expect(mapApp).toBeVisible();
+  await expect(page.getByText(/Lat:/)).toBeVisible();
+  await page.getByRole("button", { name: /Cancel/i }).click();
+
   const axe = await new AxeBuilder({ page }).analyze();
   expect(axe.violations).toEqual([]);
   expect(pageErrors).toEqual([]);

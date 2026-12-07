@@ -1,13 +1,15 @@
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { Minus, Plus, Trash2 } from "lucide-react";
+import { Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
 import { Badge, Button, Card, EmptyState } from "../../../components/ui/Primitives.jsx";
 import { formatInrFromPaise } from "../../../lib/money.js";
 import { resolveProductImage, RETAIL_MAX_LINE_QTY } from "../../../lib/storefrontHelpers.js";
 import { CatalogueImage } from "../../../components/storefront/CatalogueImage.jsx";
+import { BagSizeChanger } from "../../../components/storefront/BagSizeChanger.jsx";
 import { useCustomer } from "../../../app/CustomerContext.jsx";
 import { useAuth } from "../../../app/AuthContext.jsx";
-import { browseProducts, syncServerWishlist } from "../../../services/storefrontApi.js";
+import { browseProducts, fetchProductDetail, syncServerWishlist } from "../../../services/storefrontApi.js";
 import { useLocale } from "../../../lib/i18n.js";
 
 export function CartPage() {
@@ -64,6 +66,12 @@ export function CartPage() {
                       <p className="text-xs text-[var(--muted-text)]">
                         {d.brand_name} • {d.size_label || "ONE SIZE"} / {d.color_name}
                       </p>
+                      <BagSizeChanger
+                        variantId={line.variant_id}
+                        productSlug={d.product_slug}
+                        productTitle={d.product_title}
+                        colorName={d.color_name}
+                      />
                       <p className="text-xs font-mono text-[var(--muted-text)]">{d.sku}</p>
                       {lowOrOos ? (
                         <Badge tone="danger">
@@ -132,6 +140,79 @@ export function CartPage() {
   );
 }
 
+function WishlistCard({ item, savedVariantId, onRemove }) {
+  const { addToBag } = useCustomer();
+  const navigate = useNavigate();
+  const pid = item.product_id || item.id;
+
+  const detailQuery = useQuery({
+    queryKey: ["storefront-pdp", item.slug],
+    queryFn: () => fetchProductDetail(item.slug),
+    enabled: Boolean(item.slug),
+    staleTime: 60_000,
+  });
+  const variants = (detailQuery.data?.variants || []).filter((v) => Number(v.available_qty || 0) > 0);
+  const defaultVariant = variants.find((v) => v.id === savedVariantId) || variants[0] || null;
+  const [chosenId, setChosenId] = useState("");
+  const activeId = variants.some((v) => v.id === chosenId) ? chosenId : defaultVariant?.id || "";
+  const activeVar = variants.find((v) => v.id === activeId) || null;
+
+  async function handleMoveToBag() {
+    if (!activeVar) {
+      navigate(`/product/${item.slug}`);
+      return;
+    }
+    const added = await addToBag(activeVar.id, 1, Number(activeVar.available_qty || 0), true);
+    if (added) await onRemove(pid);
+  }
+
+  return (
+    <div className="rounded-2xl border border-[var(--subtle-border)] p-4 flex flex-col justify-between gap-3 bg-[var(--surface)]">
+      <Link to={`/product/${item.slug}`} className="space-y-3">
+        <div className="aspect-square rounded-xl bg-[var(--soft-surface)] p-4 flex items-center justify-center">
+          <CatalogueImage
+            src={resolveProductImage(item.image_path)}
+            alt={item.title}
+            className="h-full w-full object-contain"
+          />
+        </div>
+        <div>
+          <p className="text-xs font-semibold uppercase text-[var(--muted-text)]">{item.brand_name}</p>
+          <p className="font-semibold text-sm line-clamp-2">{item.title}</p>
+          <p className="text-sm font-bold tabular-nums mt-1">{formatInrFromPaise(item.min_price_paise)}</p>
+        </div>
+      </Link>
+
+      <div className="space-y-2">
+        {variants.length > 0 ? (
+          <select
+            aria-label={`Select size to move ${item.title} to bag`}
+            value={activeId}
+            onChange={(e) => setChosenId(e.target.value)}
+            className="min-h-[38px] w-full rounded-lg border border-[var(--control-border)] bg-[var(--surface)] px-2.5 py-1 text-xs font-medium leading-tight"
+          >
+            {variants.map((v) => (
+              <option key={v.id} value={v.id}>
+                {v.size_label || "ONE SIZE"} • {v.color_name} ({v.available_qty} left)
+              </option>
+            ))}
+          </select>
+        ) : null}
+
+        <div className="flex gap-2">
+          <Button size="sm" className="flex-1" onClick={handleMoveToBag}>
+            <ShoppingBag className="h-3.5 w-3.5" aria-hidden="true" />
+            {activeVar ? "Move to Bag" : "Select Size"}
+          </Button>
+          <Button size="sm" variant="ghost" aria-label={`Remove ${item.title} from wishlist`} onClick={() => onRemove(pid)}>
+            <Trash2 className="h-4 w-4 text-[var(--error)]" />
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function WishlistPage() {
   const auth = useAuth();
   const { wishlistItems, toggleWishlist } = useCustomer();
@@ -170,32 +251,14 @@ export function WishlistPage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
           {items.map((item) => {
             const pid = item.product_id || item.id;
+            const savedMeta = wishlistItems.find((w) => w.product_id === pid);
             return (
-              <div key={pid} className="rounded-2xl border border-[var(--subtle-border)] p-4 flex flex-col justify-between gap-3">
-                <Link to={`/product/${item.slug}`} className="space-y-3">
-                  <div className="aspect-[4/5] rounded-xl bg-[var(--soft-surface)] p-3 flex items-center justify-center">
-                    <CatalogueImage
-                      src={resolveProductImage(item.image_path)}
-                      alt={item.title}
-                      className="h-full w-full object-contain"
-                    />
-                  </div>
-                  <div>
-                    <p className="text-xs font-semibold uppercase text-[var(--muted-text)]">{item.brand_name}</p>
-                    <p className="font-semibold text-sm">{item.title}</p>
-                    <p className="text-sm font-bold tabular-nums mt-1">{formatInrFromPaise(item.min_price_paise)}</p>
-                  </div>
-                </Link>
-
-                <div className="flex gap-2">
-                  <Button size="sm" className="flex-1" onClick={() => navigate(`/product/${item.slug}`)}>
-                    Select Size
-                  </Button>
-                  <Button size="sm" variant="ghost" aria-label="Remove from wishlist" onClick={() => toggleWishlist(pid)}>
-                    <Trash2 className="h-4 w-4 text-[var(--error)]" />
-                  </Button>
-                </div>
-              </div>
+              <WishlistCard
+                key={pid}
+                item={item}
+                savedVariantId={savedMeta?.variant_id || null}
+                onRemove={toggleWishlist}
+              />
             );
           })}
         </div>

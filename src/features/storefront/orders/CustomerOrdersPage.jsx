@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FileText, Printer, RotateCcw, ShoppingBag, XCircle } from "lucide-react";
+import { Download, FileText, Printer, RotateCcw, ShoppingBag, XCircle } from "lucide-react";
 import { Badge, Button, Card, EmptyState, ErrorState, Input, Modal } from "../../../components/ui/Primitives.jsx";
 import { formatInrFromPaise } from "../../../lib/money.js";
 import { formatStatusLabel, mapOrderStatusTone } from "../../../lib/storefrontHelpers.js";
+import { downloadOrderReceiptPdf } from "../../../lib/receiptPdf.js";
 import {
   cancelCustomerOrder,
   fetchMyOrderDetail,
@@ -155,6 +156,14 @@ export function CustomerOrderDetailPage() {
             }}
           >
             <ShoppingBag className="h-4 w-4 mr-1" aria-hidden="true" /> Reorder
+          </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={() => downloadOrderReceiptPdf({ order, items, shipAddr, shipments })}
+          >
+            <Download className="h-4 w-4 mr-1" aria-hidden="true" /> Download PDF Receipt
           </Button>
           {invoices[0] ? (
             <Button variant="secondary" size="sm" onClick={() => setSelectedInvoice(invoices[0])}>

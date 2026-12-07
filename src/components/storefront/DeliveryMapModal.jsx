@@ -1,11 +1,14 @@
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Crosshair, MapPin, Search } from "lucide-react";
 import { Button, Input, Modal } from "../ui/Primitives.jsx";
-import { buildOsmEmbedUrl, parseNominatimPlace } from "../../lib/storefrontHelpers.js";
+import { parseNominatimPlace } from "../../lib/storefrontHelpers.js";
+
+const DEFAULT_COORDS = { lat: 12.9716, lon: 77.5946 };
 
 /**
- * Interactive Map Location Picker powered by OpenStreetMap embed + Nominatim search/reverse-geocode.
- * Works cleanly with zero paid API keys and degrades gracefully to manual typing if offline/blocked.
+ * Interactive Leaflet + OpenStreetMap Address Picker with draggable location marker,
+ * reverse-geocoding, browser GPS permission, explicit lat/lng coordinates,
+ * and automatic manual-entry fallback if offline or blocked.
  */
 export function DeliveryMapModal({ open, onClose, initialQuery = "", onApplyAddress }) {
   const [searchInput, setSearchInput] = useState(initialQuery);
@@ -13,6 +16,117 @@ export function DeliveryMapModal({ open, onClose, initialQuery = "", onApplyAddr
   const [error, setError] = useState("");
   const [results, setResults] = useState([]);
   const [selected, setSelected] = useState(null);
+  const [coords, setCoords] = useState(DEFAULT_COORDS);
+
+  const mapContainerRef = useRef(null);
+  const leafletRef = useRef({ map: null, marker: null, L: null });
+
+  const reverseGeocodeCoords = useCallback(async (lat, lon) => {
+    setCoords({ lat, lon });
+    setLoading(true);
+    setError("");
+    try {
+      const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}`;
+      const res = await fetch(url, { headers: { Accept: "application/json" } });
+      if (!res.ok) throw new Error(`Reverse geocode returned HTTP ${res.status}`);
+      const data = await res.json();
+      const parsed = parseNominatimPlace(data);
+      if (parsed) {
+        setSelected(parsed);
+        setResults([parsed]);
+        if (parsed.displayName) setSearchInput(parsed.displayName);
+      } else {
+        setSelected((prev) => ({
+          ...(prev || {}),
+          lat,
+          lon,
+          displayName: prev?.displayName || `${lat.toFixed(5)}, ${lon.toFixed(5)}`,
+        }));
+      }
+    } catch {
+      setSelected((prev) => ({
+        ...(prev || {}),
+        lat,
+        lon,
+        displayName: `${lat.toFixed(5)}, ${lon.toFixed(5)}`,
+      }));
+      setError("Coordinates updated. Network reverse-lookup unavailable — enter street/PIN details manually after closing or applying.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!open || !mapContainerRef.current) return;
+    let active = true;
+    let resizeTimer = null;
+
+    async function initLeaflet() {
+      const [{ default: L }] = await Promise.all([
+        import("leaflet"),
+        import("leaflet/dist/leaflet.css"),
+      ]);
+      if (!active || !mapContainerRef.current) return;
+
+      if (leafletRef.current.map) {
+        leafletRef.current.map.remove();
+        leafletRef.current = { map: null, marker: null, L: null };
+      }
+
+      const startLat = selected?.lat ?? coords.lat;
+      const startLon = selected?.lon ?? coords.lon;
+      const map = L.map(mapContainerRef.current, { zoomControl: true, zoomAnimation: false }).setView([startLat, startLon], 14);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: "&copy; OpenStreetMap contributors",
+        maxZoom: 19,
+      }).addTo(map);
+
+      const pinIcon = L.divIcon({
+        className: "sneakin-map-pin",
+        html: `<div style="width:24px;height:24px;border-radius:9999px;background:#f04485;border:3px solid #ffffff;box-shadow:0 3px 10px rgba(0,0,0,0.45);"></div>`,
+        iconSize: [24, 24],
+        iconAnchor: [12, 12],
+      });
+
+      const marker = L.marker([startLat, startLon], { draggable: true, icon: pinIcon }).addTo(map);
+      marker.on("dragend", () => {
+        const pos = marker.getLatLng();
+        reverseGeocodeCoords(pos.lat, pos.lng);
+      });
+      map.on("click", (ev) => {
+        marker.setLatLng(ev.latlng);
+        reverseGeocodeCoords(ev.latlng.lat, ev.latlng.lng);
+      });
+
+      leafletRef.current = { map, marker, L };
+      resizeTimer = setTimeout(() => {
+        if (active && leafletRef.current.map === map) {
+          map.invalidateSize({ animate: false });
+        }
+      }, 150);
+    }
+
+    initLeaflet();
+    return () => {
+      active = false;
+      if (resizeTimer) clearTimeout(resizeTimer);
+      if (leafletRef.current.map) {
+        leafletRef.current.map.remove();
+        leafletRef.current = { map: null, marker: null, L: null };
+      }
+    };
+    // Initialize map cleanly once per modal open; programmatic updates move existing marker below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
+  useEffect(() => {
+    const { map, marker } = leafletRef.current;
+    if (!map || !marker || !selected) return;
+    if (Number.isFinite(selected.lat) && Number.isFinite(selected.lon)) {
+      marker.setLatLng([selected.lat, selected.lon]);
+      map.setView([selected.lat, selected.lon], Math.max(map.getZoom(), 15));
+    }
+  }, [selected]);
 
   async function runSearch(queryText) {
     const q = String(queryText || "").trim();
@@ -31,14 +145,14 @@ export function DeliveryMapModal({ open, onClose, initialQuery = "", onApplyAddr
       setResults(parsed);
       if (parsed.length > 0) {
         setSelected(parsed[0]);
+        setCoords({ lat: parsed[0].lat, lon: parsed[0].lon });
       } else {
-        setSelected(null);
-        setError("No matching locations found. Try adding your landmark, city, or 6-digit PIN code.");
+        setError("No matching locations found. Drag the marker on the map or enter your address manually.");
       }
     } catch (err) {
       setError(
         err?.message
-          ? `Map lookup unavailable (${err.message}). Close to type your address manually.`
+          ? `Map lookup unavailable (${err.message}). Drag the marker or close to type your address manually.`
           : "Map lookup unavailable. Close to type your address manually."
       );
     } finally {
@@ -48,52 +162,38 @@ export function DeliveryMapModal({ open, onClose, initialQuery = "", onApplyAddr
 
   function handleUseGps() {
     if (typeof navigator === "undefined" || !navigator.geolocation) {
-      setError("Browser geolocation is unavailable on this device. Search by area/PIN or type manually.");
+      setError("Browser geolocation is unavailable on this device. Search by area/PIN, drag the map pin, or type manually.");
       return;
     }
     setLoading(true);
     setError("");
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
-        try {
-          const { latitude, longitude } = pos.coords;
-          const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&lat=${encodeURIComponent(latitude)}&lon=${encodeURIComponent(longitude)}`;
-          const res = await fetch(url, { headers: { Accept: "application/json" } });
-          if (!res.ok) throw new Error(`Reverse geocode returned HTTP ${res.status}`);
-          const data = await res.json();
-          const parsed = parseNominatimPlace(data);
-          if (!parsed) throw new Error("Unable to parse street details from GPS coordinates");
-          setResults([parsed]);
-          setSelected(parsed);
-          if (parsed.displayName) setSearchInput(parsed.displayName);
-        } catch (err) {
-          setError(err?.message || "Unable to fetch address for your GPS coordinates.");
-        } finally {
-          setLoading(false);
-        }
+        await reverseGeocodeCoords(pos.coords.latitude, pos.coords.longitude);
       },
       (geoErr) => {
         setLoading(false);
-        setError(geoErr?.message || "Location permission declined. Search by landmark or enter manually.");
+        setError(geoErr?.message || "Location permission declined. Search by landmark, drag the pin, or enter manually.");
       },
       { enableHighAccuracy: true, timeout: 10000 }
     );
   }
 
-  const embedUrl = selected ? buildOsmEmbedUrl(selected.lat, selected.lon) : "";
+  const activeLat = selected?.lat ?? coords.lat;
+  const activeLon = selected?.lon ?? coords.lon;
 
   return (
     <Modal open={open} onClose={onClose} title="Select or Update Address via Map" maxWidth="max-w-3xl">
       <div className="space-y-4">
         <p className="text-xs text-[var(--muted-text)]">
-          Search a street, landmark, area, or 6-digit PIN code, or use your current GPS location to populate delivery address fields and verify PIN serviceability.
+          Search a street, landmark, area, or 6-digit PIN code, use GPS, or drag the pink map marker directly to pin your exact coordinates.
         </p>
 
         <div className="flex flex-wrap gap-2 items-end">
           <div className="flex-1 min-w-[220px]">
             <Input
               label="Search Location on Map"
-              placeholder="Street, area, landmark, or 6-digit PIN"
+              placeholder="House/street, landmark, area, or 6-digit PIN"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               onKeyDown={(e) => {
@@ -120,19 +220,39 @@ export function DeliveryMapModal({ open, onClose, initialQuery = "", onApplyAddr
           </p>
         ) : null}
 
+        <div className="space-y-2">
+          <div
+            ref={mapContainerRef}
+            role="application"
+            aria-label="Interactive delivery address map with draggable location marker"
+            className="h-64 w-full overflow-hidden rounded-xl border border-[var(--subtle-border)] bg-[var(--soft-surface)] z-0"
+          />
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted-text)]">
+            <span>Tip: Click anywhere on the map or drag the pink pin to adjust location.</span>
+            <span className="font-mono font-semibold text-[var(--ink)]">
+              Lat: {Number(activeLat).toFixed(5)} • Lng: {Number(activeLon).toFixed(5)}
+            </span>
+          </div>
+        </div>
+
         {results.length > 0 ? (
           <div className="space-y-2">
             <p className="text-xs font-semibold uppercase tracking-[0.05em] text-[var(--muted-text)]">
               Matching Locations ({results.length})
             </p>
-            <div className="max-h-36 overflow-y-auto space-y-1.5">
+            <div className="max-h-32 overflow-y-auto space-y-1.5 sneakin-scroll-thin">
               {results.map((item, idx) => {
                 const isSelected = selected === item;
                 return (
                   <button
                     key={`${item.displayName}-${idx}`}
                     type="button"
-                    onClick={() => setSelected(item)}
+                    onClick={() => {
+                      setSelected(item);
+                      if (Number.isFinite(item.lat) && Number.isFinite(item.lon)) {
+                        setCoords({ lat: item.lat, lon: item.lon });
+                      }
+                    }}
                     className={`w-full text-left rounded-lg border px-3 py-2 text-xs transition-colors cursor-pointer ${
                       isSelected
                         ? "border-[var(--ink)] bg-[var(--soft-surface)] font-medium"
@@ -150,37 +270,25 @@ export function DeliveryMapModal({ open, onClose, initialQuery = "", onApplyAddr
           </div>
         ) : null}
 
-        {embedUrl ? (
-          <div className="space-y-3">
-            <div className="overflow-hidden rounded-xl border border-[var(--subtle-border)]">
-              <iframe
-                title="Selected delivery location map preview"
-                src={embedUrl}
-                className="h-64 w-full border-0"
-                loading="lazy"
-                referrerPolicy="no-referrer-when-downgrade"
-              />
+        {selected ? (
+          <div className="rounded-xl border border-[var(--subtle-border)] bg-[var(--soft-surface)] p-3 grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+            <div>
+              <span className="text-[var(--muted-text)]">House / Street (Line 1): </span>
+              <span className="font-semibold">{selected.line1 || "—"}</span>
             </div>
-
-            <div className="rounded-xl border border-[var(--subtle-border)] bg-[var(--soft-surface)] p-3 grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-              <div>
-                <span className="text-[var(--muted-text)]">Line 1: </span>
-                <span className="font-semibold">{selected.line1 || "—"}</span>
-              </div>
-              <div>
-                <span className="text-[var(--muted-text)]">Area / Line 2: </span>
-                <span className="font-semibold">{selected.line2 || "—"}</span>
-              </div>
-              <div>
-                <span className="text-[var(--muted-text)]">City / State: </span>
-                <span className="font-semibold">
-                  {[selected.city, selected.state].filter(Boolean).join(", ") || "—"}
-                </span>
-              </div>
-              <div>
-                <span className="text-[var(--muted-text)]">Detected PIN: </span>
-                <span className="font-mono font-semibold">{selected.pincode || "Not in map metadata"}</span>
-              </div>
+            <div>
+              <span className="text-[var(--muted-text)]">Landmark / Area (Line 2): </span>
+              <span className="font-semibold">{selected.line2 || "—"}</span>
+            </div>
+            <div>
+              <span className="text-[var(--muted-text)]">City / State: </span>
+              <span className="font-semibold">
+                {[selected.city, selected.state].filter(Boolean).join(", ") || "—"}
+              </span>
+            </div>
+            <div>
+              <span className="text-[var(--muted-text)]">Detected PIN: </span>
+              <span className="font-mono font-semibold">{selected.pincode || "Enter manually"}</span>
             </div>
           </div>
         ) : null}
@@ -194,7 +302,7 @@ export function DeliveryMapModal({ open, onClose, initialQuery = "", onApplyAddr
             disabled={!selected}
             onClick={() => {
               if (!selected) return;
-              onApplyAddress?.(selected);
+              onApplyAddress?.({ ...selected, lat: activeLat, lon: activeLon });
               onClose();
             }}
           >

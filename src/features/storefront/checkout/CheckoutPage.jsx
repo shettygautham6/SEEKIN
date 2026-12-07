@@ -635,8 +635,15 @@ export function CheckoutPage({ mode = "retail" }) {
                 </div>
               </label>
 
-              <div className="flex items-start gap-3 rounded-xl border border-[var(--subtle-border)] bg-[var(--soft-surface)] p-4 opacity-70">
-                <input type="radio" name="pay_method_live" disabled checked={false} className="mt-1 h-4 w-4" />
+              <div className="flex items-start gap-3 rounded-xl border border-[var(--subtle-border)] bg-[var(--soft-surface)] p-4">
+                <input
+                  type="radio"
+                  name="pay_method_live"
+                  aria-label="Live Razorpay Gateway (disabled in demonstration mode)"
+                  disabled
+                  checked={false}
+                  className="mt-1 h-4 w-4"
+                />
                 <div className="text-sm">
                   <p className="font-semibold">
                     Live Razorpay Gateway <Badge tone="neutral">{liveRazorpayEnabled ? "CONFIGURED" : "DISABLED"}</Badge>

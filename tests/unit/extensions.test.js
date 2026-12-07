@@ -11,6 +11,7 @@ import {
   clearRecentSearches,
 } from "@/lib/storefrontDiscovery.js";
 import { createSimulatedRazorpayTestPayment } from "@/lib/razorpayTest.js";
+import { buildOrderReceiptPdfBytes } from "@/lib/receiptPdf.js";
 
 describe("Module 6-12 Storefront Extension Helpers", () => {
   it("converts UK/US/EU/CM sizes accurately and preserves non-footwear ONE_SIZE", () => {
@@ -75,5 +76,38 @@ describe("Module 6-12 Storefront Extension Helpers", () => {
     expect(sim.razorpay_payment_id).toMatch(/^pay_TEST_/);
     expect(sim.razorpay_order_id).toContain("SKN-1001");
     expect(sim.simulated).toBe(true);
+  });
+
+  it("builds a valid PDF 1.4 demonstration order receipt document", () => {
+    const bytes = buildOrderReceiptPdfBytes({
+      order: {
+        order_number: "SKN-9001",
+        order_status: "confirmed",
+        payment_status: "authorized",
+        subtotal_paise: 299900,
+        discount_paise: 30000,
+        shipping_paise: 0,
+        tax_paise: 0,
+        total_paise: 269900,
+        created_at: "2026-12-07T06:00:00Z",
+      },
+      items: [
+        { product_title_snapshot: "Studio Runner", variant_label_snapshot: "UK 8 / Pink", qty: 1, line_total_paise: 299900 },
+      ],
+      shipAddr: {
+        recipient_name: "Demo Shopper",
+        line1: "14 MG Road",
+        city: "Bengaluru",
+        state: "Karnataka",
+        pincode: "560001",
+      },
+    });
+    const text = new TextDecoder().decode(bytes);
+    expect(text.startsWith("%PDF-1.4")).toBe(true);
+    expect(text).toContain("ACADEMIC DEMONSTRATION ORDER RECEIPT");
+    expect(text).toContain("SKN-9001");
+    expect(text).toContain("Studio Runner");
+    expect(text).toContain("Rs. 2699.00");
+    expect(text.trim().endsWith("%%EOF")).toBe(true);
   });
 });

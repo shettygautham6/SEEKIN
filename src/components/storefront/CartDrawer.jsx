@@ -5,6 +5,7 @@ import { Button } from "../ui/Primitives.jsx";
 import { formatInrFromPaise } from "../../lib/money.js";
 import { resolveProductImage, RETAIL_MAX_LINE_QTY } from "../../lib/storefrontHelpers.js";
 import { CatalogueImage } from "./CatalogueImage.jsx";
+import { BagSizeChanger } from "./BagSizeChanger.jsx";
 import { useCustomer } from "../../app/CustomerContext.jsx";
 import { useLocale } from "../../lib/i18n.js";
 
@@ -96,6 +97,13 @@ export function CartDrawer() {
                     <p className="text-xs text-[var(--muted-text)]">
                       {d.size_label || "ONE SIZE"} • {d.color_name}
                     </p>
+                    <BagSizeChanger
+                      variantId={line.variant_id}
+                      productSlug={d.product_slug}
+                      productTitle={d.product_title}
+                      colorName={d.color_name}
+                      compact
+                    />
                     {!d.is_available || d.available_qty <= 0 ? (
                       <p className="text-xs font-semibold text-[var(--error)]">Currently unavailable</p>
                     ) : null}

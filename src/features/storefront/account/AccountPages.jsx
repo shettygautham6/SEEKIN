@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import { NavLink, Outlet } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bell, LogOut, MapPin, Package, Plus, Trash2, User } from "lucide-react";
+import { Bell, Check, LogOut, MapPin, Package, Pencil, Plus, Trash2, User } from "lucide-react";
 import { Badge, Button, Card, EmptyState, ErrorState, Input } from "../../../components/ui/Primitives.jsx";
 import { DeliveryMapModal } from "../../../components/storefront/DeliveryMapModal.jsx";
 import { getStockAlerts } from "../../../lib/storefrontDiscovery.js";
@@ -194,7 +194,9 @@ export function AddressesPage() {
   });
 
   const [formOpen, setFormOpen] = useState(false);
+  const [editingId, setEditingId] = useState(null);
   const [mapOpen, setMapOpen] = useState(false);
+  const [mapCoords, setMapCoords] = useState(null);
   const [form, setForm] = useState({
     label: "Home",
     recipient_name: "",
@@ -207,6 +209,13 @@ export function AddressesPage() {
     is_default: true,
   });
   const [err, setErr] = useState("");
+
+  function resetForm() {
+    setEditingId(null);
+    setMapCoords(null);
+    resetLookup();
+    setForm({ label: "Home", recipient_name: "", phone: "", line1: "", line2: "", city: "", state: "", pincode: "", is_default: false });
+  }
 
   const handleAddrPinChange = useCallback((pin) => {
     setForm((prev) => ({ ...prev, pincode: pin }));
@@ -224,14 +233,28 @@ export function AddressesPage() {
   const saveMutation = useMutation({
     mutationFn: () =>
       saveCustomerAddress({
+        id: editingId || undefined,
         customerId: profileQuery.data.customer.id,
         values: form,
       }),
     onSuccess: () => {
       setErr("");
       setFormOpen(false);
-      resetLookup();
-      setForm({ label: "Home", recipient_name: "", phone: "", line1: "", line2: "", city: "", state: "", pincode: "", is_default: false });
+      resetForm();
+      qc.invalidateQueries({ queryKey: ["customer-addresses", userId] });
+    },
+    onError: (e) => setErr(e.message),
+  });
+
+  const setDefaultMutation = useMutation({
+    mutationFn: (addr) =>
+      saveCustomerAddress({
+        id: addr.id,
+        customerId: profileQuery.data.customer.id,
+        values: { is_default: true },
+      }),
+    onSuccess: () => {
+      setErr("");
       qc.invalidateQueries({ queryKey: ["customer-addresses", userId] });
     },
     onError: (e) => setErr(e.message),
@@ -253,8 +276,14 @@ export function AddressesPage() {
       title="Saved Delivery Addresses"
       subtitle="Protected by customer ownership RLS."
       actions={
-        <Button size="sm" onClick={() => setFormOpen((v) => !v)}>
-          <Plus className="h-4 w-4" aria-hidden="true" /> Add Address
+        <Button
+          size="sm"
+          onClick={() => {
+            if (formOpen && editingId) resetForm();
+            setFormOpen((v) => !v);
+          }}
+        >
+          <Plus className="h-4 w-4" aria-hidden="true" /> {formOpen && editingId ? "New Address" : "Add Address"}
         </Button>
       }
     >
@@ -280,10 +309,15 @@ export function AddressesPage() {
             value={form.pincode}
             onChange={(e) => handlePincodeInput(e.target.value)}
           />
-          <Input label="Address Line 1" required value={form.line1} onChange={(e) => setForm({ ...form, line1: e.target.value })} />
-          <Input label="Address Line 2" value={form.line2} onChange={(e) => setForm({ ...form, line2: e.target.value })} />
+          <Input label="Address Line 1 (House / Flat / Street)" required value={form.line1} onChange={(e) => setForm({ ...form, line1: e.target.value })} />
+          <Input label="Address Line 2 / Landmark (Optional)" value={form.line2} onChange={(e) => setForm({ ...form, line2: e.target.value })} />
           <Input label="City" required value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} />
           <Input label="State" required value={form.state} onChange={(e) => setForm({ ...form, state: e.target.value })} />
+          {mapCoords ? (
+            <p className="sm:col-span-2 text-xs text-[var(--muted-text)] font-mono">
+              Pinned Coordinates: {Number(mapCoords.lat).toFixed(5)}, {Number(mapCoords.lon).toFixed(5)}
+            </p>
+          ) : null}
           {pinStatus.loading ? (
             <p className="sm:col-span-2 text-xs text-[var(--muted-text)]">Checking PIN {form.pincode}...</p>
           ) : pinStatus.result?.serviceable ? (
@@ -304,9 +338,9 @@ export function AddressesPage() {
               <MapPin className="h-3.5 w-3.5" aria-hidden="true" /> Update via Map
             </Button>
             <div className="flex gap-2">
-              <Button type="button" variant="secondary" size="sm" onClick={() => setFormOpen(false)}>Cancel</Button>
+              <Button type="button" variant="secondary" size="sm" onClick={() => { setFormOpen(false); resetForm(); }}>Cancel</Button>
               <Button type="submit" size="sm" disabled={saveMutation.isPending}>
-                {saveMutation.isPending ? "Saving..." : "Save Address"}
+                {saveMutation.isPending ? "Saving..." : editingId ? "Update Address" : "Save Address"}
               </Button>
             </div>
           </div>
@@ -318,24 +352,61 @@ export function AddressesPage() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {addresses.map((a) => (
-            <div key={a.id} className="rounded-xl border border-[var(--subtle-border)] p-4 flex justify-between items-start gap-3 text-sm">
-              <div className="space-y-1">
-                <div className="flex items-center gap-2">
-                  <span className="font-bold">{a.label}</span>
-                  {a.is_default ? <Badge tone="accent">Default</Badge> : null}
+            <div key={a.id} className="rounded-xl border border-[var(--subtle-border)] p-4 flex flex-col justify-between gap-3 text-sm">
+              <div className="flex justify-between items-start gap-3">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <span className="font-bold">{a.label}</span>
+                    {a.is_default ? <Badge tone="accent">Default</Badge> : null}
+                  </div>
+                  <p className="font-medium">{a.recipient_name} • {a.phone}</p>
+                  <p className="text-xs text-[var(--muted-text)]">{a.line1}{a.line2 ? `, ${a.line2}` : ""}</p>
+                  <p className="text-xs text-[var(--muted-text)]">{a.city}, {a.state} — {a.pincode}</p>
                 </div>
-                <p className="font-medium">{a.recipient_name} • {a.phone}</p>
-                <p className="text-xs text-[var(--muted-text)]">{a.line1}{a.line2 ? `, ${a.line2}` : ""}</p>
-                <p className="text-xs text-[var(--muted-text)]">{a.city}, {a.state} — {a.pincode}</p>
+                <button
+                  type="button"
+                  aria-label="Delete address"
+                  onClick={() => delMutation.mutate(a.id)}
+                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-[var(--error)] hover:bg-[var(--soft-surface)] cursor-pointer"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
               </div>
-              <button
-                type="button"
-                aria-label="Delete address"
-                onClick={() => delMutation.mutate(a.id)}
-                className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-[var(--error)] hover:bg-[var(--soft-surface)] cursor-pointer"
-              >
-                <Trash2 className="h-4 w-4" />
-              </button>
+              <div className="flex flex-wrap gap-2 border-t border-[var(--subtle-border)] pt-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => {
+                    setEditingId(a.id);
+                    setForm({
+                      label: a.label || "Home",
+                      recipient_name: a.recipient_name || "",
+                      phone: a.phone || "",
+                      line1: a.line1 || "",
+                      line2: a.line2 || "",
+                      city: a.city || "",
+                      state: a.state || "",
+                      pincode: a.pincode || "",
+                      is_default: Boolean(a.is_default),
+                    });
+                    setFormOpen(true);
+                  }}
+                >
+                  <Pencil className="h-3.5 w-3.5" aria-hidden="true" /> Edit
+                </Button>
+                {!a.is_default ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    disabled={setDefaultMutation.isPending}
+                    onClick={() => setDefaultMutation.mutate(a)}
+                  >
+                    <Check className="h-3.5 w-3.5" aria-hidden="true" /> Set Default
+                  </Button>
+                ) : null}
+              </div>
             </div>
           ))}
         </div>
@@ -347,6 +418,9 @@ export function AddressesPage() {
         onClose={() => setMapOpen(false)}
         initialQuery={[form.line1, form.city, form.state, form.pincode].filter(Boolean).join(", ")}
         onApplyAddress={(mapped) => {
+          if (Number.isFinite(mapped.lat) && Number.isFinite(mapped.lon)) {
+            setMapCoords({ lat: mapped.lat, lon: mapped.lon });
+          }
           setForm((prev) => ({
             ...prev,
             line1: mapped.line1 || prev.line1,
