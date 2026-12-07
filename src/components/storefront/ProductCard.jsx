@@ -1,4 +1,4 @@
-import { Heart, Star } from "lucide-react";
+import { GitCompareArrows, Heart, Star } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Badge } from "../ui/Primitives.jsx";
 import { formatInrFromPaise } from "../../lib/money.js";
@@ -7,8 +7,9 @@ import { CatalogueImage } from "./CatalogueImage.jsx";
 import { useCustomer } from "../../app/CustomerContext.jsx";
 
 export function ProductCard({ product, wholesale = false }) {
-  const { isWishlisted, toggleWishlist } = useCustomer();
+  const { isWishlisted, toggleWishlist, isCompared, toggleCompare } = useCustomer();
   const saved = isWishlisted(product.id);
+  const compared = isCompared ? isCompared(product.id) : false;
   const productUrl = `/product/${product.slug}${wholesale ? "?mode=wholesale" : ""}`;
   const imgSrc = getPublicMediaUrl(product.image_path);
   const minPrice = Number(product.min_price_paise || 0);
@@ -37,18 +38,33 @@ export function ProductCard({ product, wholesale = false }) {
           ) : null}
         </div>
 
-        <button
-          type="button"
-          onClick={() => toggleWishlist(product.id)}
-          aria-label={saved ? `Remove ${product.title} from wishlist` : `Save ${product.title} to wishlist`}
-          aria-pressed={saved}
-          className="absolute top-2 right-2 inline-flex h-11 w-11 items-center justify-center rounded-full border border-[var(--subtle-border)] bg-[var(--surface)]/95 text-[var(--ink)] shadow-sm transition-colors hover:bg-[var(--soft-surface)] cursor-pointer"
-        >
-          <Heart
-            className={`h-4 w-4 ${saved ? "fill-[var(--energy-pink)] text-[var(--energy-pink)]" : ""}`}
-            aria-hidden="true"
-          />
-        </button>
+        <div className="absolute top-2 right-2 flex flex-col gap-1.5">
+          <button
+            type="button"
+            onClick={() => toggleWishlist(product.id)}
+            aria-label={saved ? `Remove ${product.title} from wishlist` : `Save ${product.title} to wishlist`}
+            aria-pressed={saved}
+            className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[var(--subtle-border)] bg-[var(--surface)]/95 text-[var(--ink)] shadow-sm transition-colors hover:bg-[var(--soft-surface)] cursor-pointer"
+          >
+            <Heart
+              className={`h-4 w-4 ${saved ? "fill-[var(--energy-pink)] text-[var(--energy-pink)]" : ""}`}
+              aria-hidden="true"
+            />
+          </button>
+          <button
+            type="button"
+            onClick={() => toggleCompare && toggleCompare(product.id)}
+            aria-label={compared ? `Remove ${product.title} from compare` : `Compare ${product.title}`}
+            aria-pressed={compared}
+            className={`inline-flex h-11 w-11 items-center justify-center rounded-full border shadow-sm transition-colors cursor-pointer ${
+              compared
+                ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--ink-inverse)]"
+                : "border-[var(--subtle-border)] bg-[var(--surface)]/95 text-[var(--ink)] hover:bg-[var(--soft-surface)]"
+            }`}
+          >
+            <GitCompareArrows className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
       </div>
 
       <div className="mt-3 flex flex-1 flex-col justify-between gap-2 px-1">

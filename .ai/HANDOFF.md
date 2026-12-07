@@ -1,8 +1,8 @@
 # HANDOFF.md — SEEKIN Complete Agent-Independent Development Handoff
 
-**Last Updated:** 2026-12-06T16:45:00+05:30 (Asia/Kolkata / IST)  
+**Last Updated:** 2026-12-07T10:02:00+05:30 (Asia/Kolkata / IST)  
 **Workspace Root:** `c:\ecommerce`  
-**Git Status:** Local repository initialized on `main` (`origin` -> `https://github.com/shettygautham6/SEEKIN.git`); Phase 3 changes present as uncommitted working tree / untracked files awaiting commit & GitHub auth push.
+**Git Status:** Local checkpoint `32c042d` on `main`; Advanced Implementation Extension (`Modules 5–19`) applied cleanly on top. Keep strictly B2C single-retailer multi-brand (zero wholesale/marketplace/B2B).
 
 ---
 
@@ -118,21 +118,18 @@
 ---
 
 ## 8. Testing Results Summary (Exact Observed State)
-- **After final source edit (`StaffInventoryPages.jsx` `low_stock_threshold` fix, `2026-12-06T16:08`):**
+- **After final source edit (`StorefrontLayout.jsx` landmark/mobile tray fix, `2026-12-07`):**
   - `pnpm lint` -> **PASS** (`0` errors, `0` warnings).
-  - `pnpm test` -> **PASS** (`4` files, `25/25` unit tests in `747ms`: `core.test.js` 8, `settings.test.js` 6, `storefront.test.js` 8, `staff.test.js` 3).
-  - `pnpm build` -> **PASS** (`vite build` succeeded in `1.04s`).
-- **Before the 2-line `low_stock_threshold` edit (`2026-12-05T12:51`):**
-  - `pnpm test:e2e` -> **PASS** (`12/12` Playwright + `axe-core` tests in `14.9s` across `desktop-chrome` 1440px & `mobile-320` 320px). **Needs re-run after documentation/SQL updates to establish fresh post-final-edit E2E signoff.**
-- **SQL Migration Verification:** Live execution of `phase_3_staff_panel_upgrade.sql` is **NOT YET VERIFIED** in Supabase.
+  - `pnpm test` -> **PASS** (`6` files, `32/32` unit tests in `430ms`: `core.test.js` 8, `settings.test.js` 6, `storefront.test.js` 8, `staff.test.js` 3, `catalogue-filters.test.js` 3, `extensions.test.js` 4).
+  - `pnpm build` -> **PASS** (`vite build` succeeded in `893ms`; main `index` chunk reduced to `216.69 kB` / `61.15 kB` gzip; `@google/model-viewer` isolated into lazy `model-viewer-*.js`).
+  - `SEEKIN_E2E_FIXTURES=1 pnpm.cmd test:e2e --workers 2` -> **PASS** (`32/32` Playwright + `axe-core` tests in `37.8s` across `desktop-chrome` & `mobile-320` with `0` accessibility violations).
+  - Direct Chromium screenshots (`1440x900`, `768x1024`, `390x844`) across `/`, `/shop`, PDP, `/compare` -> `0` broken images, `0`px horizontal overflow, `0` console/page errors.
+- **SQL Migration Verification:** Live execution of `sneakin_extensions_upgrade.sql` (`3.1.0-extensions`) and `phase_3_access_hardening.sql` remains **PENDING MANUAL OWNER SQL EXECUTION**.
 
 ---
 
 ## 9. Remaining Tasks in Priority Order & Exact Next Task
-1. **Priority 1 (Exact Next Action — Owner Manual Gate):** Execute `wholesale_checkout_and_address_fix.sql` (if not yet executed) and `phase_3_staff_panel_upgrade.sql` in Supabase SQL Editor, then run and inspect the 4 verification queries in `PHASE_3_DATABASE_SETUP_GUIDE.md` Section 4.
-2. **Priority 2:** Re-run `pnpm test:e2e` cleanly (note: ensure dev server or Playwright `webServer` is running at `http://localhost:5173`).
-3. **Priority 3:** Live interactive verification of Phase 3 against Supabase:
-   - Owner `/admin/staff/create` -> create Supabase Auth user -> Staff `/staff/login` -> `/staff/mfa` -> `/staff/activate`.
-   - Test `allow`/`deny` overrides, suspension revocation, `staff_orders` payment/refund denial, masked PII toggle, inventory transfers/adjustments, support ticket internal notes vs customer replies, and task Kanban updates.
-4. **Priority 4:** Add a quick "Raise Support Ticket for This Order" link/form inside `/account/orders/:id` (`CustomerOrdersPage.jsx`) prefilling `order_id`.
-5. **Priority 5:** Commit Phase 3 files cleanly to `main` and push to `https://github.com/shettygautham6/SEEKIN.git` once GitHub auth completes.
+1. **Priority 1 (Exact Next Action — Owner Manual Gate):** Execute `sneakin_extensions_upgrade.sql` (and verify prior Phase 3 / access hardening SQL status) in Supabase SQL Editor.
+2. **Priority 2:** Live authenticated QA against Supabase for Razorpay Test Mode RPC (`storefront_record_razorpay_test_payment`), 3D `.glb`/`.gltf` Storage upload (`product-media`), and multi-role staff RBAC.
+3. **Priority 3:** For any future commercial deployment, replace synthetic demo inventory/pricing with verified merchant SKUs/photos, implement server-side Razorpay webhook verification, and enable public indexing only when ready.
+4. **Priority 4:** Commit & push final changes to `origin main` once ready.

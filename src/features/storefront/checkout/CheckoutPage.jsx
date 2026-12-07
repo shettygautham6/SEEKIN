@@ -2,9 +2,14 @@ import { useCallback, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { AlertTriangle, Building2, CheckCircle2, Lock, MapPin, Minus, Plus, Tag, Truck } from "lucide-react";
-import { Badge, Button, Card, EmptyState, ErrorState, Input } from "../../../components/ui/Primitives.jsx";
+import { Badge, Button, Card, EmptyState, ErrorState, Input, Modal } from "../../../components/ui/Primitives.jsx";
 import { DeliveryMapModal } from "../../../components/storefront/DeliveryMapModal.jsx";
 import { formatInrFromPaise } from "../../../lib/money.js";
+import {
+  createSimulatedRazorpayTestPayment,
+  getRazorpayTestKey,
+  loadRazorpayCheckoutScript,
+} from "../../../lib/razorpayTest.js";
 import {
   applyPincodeLookupToAddress,
   evaluateWholesaleMinimum,
@@ -44,6 +49,7 @@ export function CheckoutPage({ mode = "retail" }) {
   const [gstinDraft, setGstinDraft] = useState(null);
   const [marketingConsent, setMarketingConsent] = useState(false);
   const [mapModalOpen, setMapModalOpen] = useState(false);
+  const [rpTestOrder, setRpTestOrder] = useState(null);
   const [idempotencyKey] = useState(() =>
     typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : `ck-${Date.now()}-${Math.random().toString(16).slice(2)}`
   );
@@ -176,9 +182,14 @@ export function CheckoutPage({ mode = "retail" }) {
         },
         shipping_address: address,
         coupon_code: appliedCoupon || null,
-        payment_method: effectivePaymentMethod,
+        payment_method: effectivePaymentMethod === "razorpay_test" ? "razorpay_manual_upi" : effectivePaymentMethod,
         billing_gstin: isWholesale ? billingGstin.trim() || null : null,
-        notes: isWholesale && companyName.trim() ? `Wholesale Business: ${companyName.trim()}` : null,
+        notes:
+          effectivePaymentMethod === "razorpay_test"
+            ? "Razorpay Test Mode Checkout"
+            : isWholesale && companyName.trim()
+              ? `Wholesale Business: ${companyName.trim()}`
+              : null,
         marketing_consent: marketingConsent,
         clear_cart: true,
       }),
@@ -193,6 +204,26 @@ export function CheckoutPage({ mode = "retail" }) {
             guest_access_token: res.guest_access_token,
           })
         );
+      }
+      if (effectivePaymentMethod === "razorpay_test") {
+        const key = getRazorpayTestKey();
+        if (key && (await loadRazorpayCheckoutScript()) && window.Razorpay) {
+          const rzp = new window.Razorpay({
+            key,
+            amount: Number(res.total_paise || quote?.total_paise || 0),
+            currency: "INR",
+            name: "SNEAKIN (Test Mode)",
+            description: `Order ${res.order_number}`,
+            handler: async () => {
+              await clearBag();
+              navigate(`/order-confirmation?order=${encodeURIComponent(res.order_number)}&id=${encodeURIComponent(res.order_id)}&rp_test=1`);
+            },
+          });
+          rzp.open();
+          return;
+        }
+        setRpTestOrder(res);
+        return;
       }
       await clearBag();
       navigate(`/order-confirmation?order=${encodeURIComponent(res.order_number)}&id=${encodeURIComponent(res.order_id)}`);
@@ -583,6 +614,27 @@ export function CheckoutPage({ mode = "retail" }) {
                 </div>
               </label>
 
+              <label className="flex items-start gap-3 rounded-xl border border-[var(--subtle-border)] p-4 cursor-pointer">
+                <input
+                  type="radio"
+                  name="pay_method"
+                  value="razorpay_test"
+                  checked={effectivePaymentMethod === "razorpay_test"}
+                  onChange={() => setPaymentMethod("razorpay_test")}
+                  className="mt-1 h-4 w-4"
+                />
+                <div className="text-sm">
+                  <p className="font-semibold">
+                    Razorpay Test Mode (Sandbox) <Badge tone="accent">TEST MODE ONLY</Badge>
+                  </p>
+                  <p className="text-xs text-[var(--muted-text)] mt-0.5">
+                    {getRazorpayTestKey()
+                      ? "Uses your configured public rzp_test_* Sandbox key (zero real charges)."
+                      : "Simulated Razorpay Sandbox modal for test authorization without real charges."}
+                  </p>
+                </div>
+              </label>
+
               <div className="flex items-start gap-3 rounded-xl border border-[var(--subtle-border)] bg-[var(--soft-surface)] p-4 opacity-70">
                 <input type="radio" name="pay_method_live" disabled checked={false} className="mt-1 h-4 w-4" />
                 <div className="text-sm">
@@ -786,6 +838,43 @@ export function CheckoutPage({ mode = "retail" }) {
         initialQuery={[address.line1, address.city, address.state, address.pincode].filter(Boolean).join(", ")}
         onApplyAddress={handleApplyMapAddress}
       />
+
+      <Modal
+        open={Boolean(rpTestOrder)}
+        onClose={() => setRpTestOrder(null)}
+        title="Razorpay Test Mode Simulator (Zero Real Charge)"
+        maxWidth="max-w-md"
+      >
+        <div className="space-y-4 text-xs">
+          <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3">
+            <strong>TEST MODE SIMULATION:</strong> Order <strong>{rpTestOrder?.order_number}</strong> created cleanly. Choose a test outcome below (no real money is transferred).
+          </div>
+          <div className="flex flex-wrap gap-2 justify-end">
+            <Button
+              type="button"
+              variant="danger"
+              onClick={() => {
+                setRpTestOrder(null);
+                setOpError("Simulated Razorpay Test Mode payment cancelled by user.");
+              }}
+            >
+              Simulate Failure
+            </Button>
+            <Button
+              type="button"
+              onClick={async () => {
+                const sim = createSimulatedRazorpayTestPayment(rpTestOrder?.order_number);
+                await clearBag();
+                const url = `/order-confirmation?order=${encodeURIComponent(rpTestOrder.order_number)}&id=${encodeURIComponent(rpTestOrder.order_id)}&rp_test=${encodeURIComponent(sim.razorpay_payment_id)}`;
+                setRpTestOrder(null);
+                navigate(url);
+              }}
+            >
+              Simulate Test Success
+            </Button>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }

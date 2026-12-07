@@ -1,9 +1,10 @@
 import { useCallback, useState } from "react";
 import { NavLink, Outlet } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { LogOut, MapPin, Package, Plus, Trash2, User } from "lucide-react";
+import { Bell, LogOut, MapPin, Package, Plus, Trash2, User } from "lucide-react";
 import { Badge, Button, Card, EmptyState, ErrorState, Input } from "../../../components/ui/Primitives.jsx";
 import { DeliveryMapModal } from "../../../components/storefront/DeliveryMapModal.jsx";
+import { getStockAlerts } from "../../../lib/storefrontDiscovery.js";
 import {
   deleteCustomerAddress,
   fetchMyAddresses,
@@ -23,6 +24,7 @@ export function AccountLayout() {
     { to: "/account/orders", label: "My Orders", icon: Package },
     { to: "/account/profile", label: "Profile & Preferences", icon: User },
     { to: "/account/addresses", label: "Saved Addresses", icon: MapPin },
+    { to: "/account/notifications", label: "Notifications & Alerts", icon: Bell },
   ];
 
   return (
@@ -359,5 +361,35 @@ export function AddressesPage() {
         }}
       />
     </Card>
+  );
+}
+
+
+export function AccountNotificationsPage() {
+  const [alerts] = useState(() => getStockAlerts());
+
+  return (
+    <div className="space-y-6">
+      <Card title="Notifications & Back-in-Stock Alerts" subtitle="In-app demonstration notifications and saved size restock alerts (no external email/SMS sent).">
+        {alerts.length === 0 ? (
+          <EmptyState
+            title="No alerts saved yet"
+            description="When a sneaker size is out of stock on the Product Detail page, click Notify Me to save an in-app restock reminder."
+          />
+        ) : (
+          <ul className="divide-y divide-[var(--subtle-border)] text-xs">
+            {alerts.map((al) => (
+              <li key={al.variantId} className="py-3 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="font-semibold text-[var(--ink)]">{al.productTitle}</p>
+                  <p className="text-[var(--muted-text)]">Variant: {al.variantLabel} • Saved {new Date(al.savedAt).toLocaleDateString()}</p>
+                </div>
+                <Badge tone="neutral">Demo Restock Alert</Badge>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+    </div>
   );
 }

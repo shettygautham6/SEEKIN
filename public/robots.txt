@@ -1,0 +1,3 @@
+User-agent: *
+Disallow: /
+# Academic demonstration environment — do not index as a live commercial storefront.

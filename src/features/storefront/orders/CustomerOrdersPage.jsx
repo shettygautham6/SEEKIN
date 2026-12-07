@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FileText, Printer, RotateCcw, XCircle } from "lucide-react";
+import { FileText, Printer, RotateCcw, ShoppingBag, XCircle } from "lucide-react";
 import { Badge, Button, Card, EmptyState, ErrorState, Input, Modal } from "../../../components/ui/Primitives.jsx";
 import { formatInrFromPaise } from "../../../lib/money.js";
 import { formatStatusLabel, mapOrderStatusTone } from "../../../lib/storefrontHelpers.js";
@@ -13,6 +13,7 @@ import {
 } from "../../../services/storefrontApi.js";
 import { ManualUpiPanel } from "../checkout/ManualUpiPanel.jsx";
 import { useAuth } from "../../../app/AuthContext.jsx";
+import { useCustomer } from "../../../app/CustomerContext.jsx";
 
 export function CustomerOrdersListPage() {
   const auth = useAuth();
@@ -74,11 +75,13 @@ export function CustomerOrdersListPage() {
 export function CustomerOrderDetailPage() {
   const { id } = useParams();
   const qc = useQueryClient();
+  const { addToBag } = useCustomer();
   const [cancelReason, setCancelReason] = useState("");
   const [returnReason, setReturnReason] = useState("");
   const [returnType, setReturnType] = useState("size_exchange");
   const [selectedInvoice, setSelectedInvoice] = useState(null);
   const [opError, setOpError] = useState("");
+  const [reorderNotice, setReorderNotice] = useState("");
 
   const detailQuery = useQuery({
     queryKey: ["customer-order-detail", id],
@@ -134,13 +137,72 @@ export function CustomerOrderDetailPage() {
           </div>
         </div>
 
-        <Link to="/help" state={{ orderReference: order.order_number }} className="inline-flex min-h-11 items-center px-2 font-semibold underline">Get help with this order</Link>
-        {invoices[0] ? (
-          <Button variant="secondary" size="sm" onClick={() => setSelectedInvoice(invoices[0])}>
-            <FileText className="h-4 w-4" aria-hidden="true" /> DEMO Invoice ({invoices[0].invoice_number})
+        <div className="flex flex-wrap items-center gap-2">
+          <Link to="/help" state={{ orderReference: order.order_number }} className="inline-flex min-h-11 items-center px-2 text-xs font-semibold underline">Get help with this order</Link>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={async () => {
+              let count = 0;
+              for (const oi of items) {
+                if (oi.variant_id) {
+                  const ok = await addToBag(oi.variant_id, Math.min(5, oi.qty || 1), 50, count === items.length - 1);
+                  if (ok) count += 1;
+                }
+              }
+              setReorderNotice(count > 0 ? `Added ${count} item(s) from ${order.order_number} to bag.` : "Unable to add items right now.");
+            }}
+          >
+            <ShoppingBag className="h-4 w-4 mr-1" aria-hidden="true" /> Reorder
           </Button>
-        ) : null}
+          {invoices[0] ? (
+            <Button variant="secondary" size="sm" onClick={() => setSelectedInvoice(invoices[0])}>
+              <FileText className="h-4 w-4 mr-1" aria-hidden="true" /> Printable DEMO Receipt
+            </Button>
+          ) : (
+            <Button variant="secondary" size="sm" onClick={() => window.print()}>
+              <Printer className="h-4 w-4 mr-1" aria-hidden="true" /> Print Receipt
+            </Button>
+          )}
+        </div>
       </div>
+
+      {reorderNotice ? <p role="status" className="text-xs font-semibold text-[var(--success)]">{reorderNotice}</p> : null}
+
+      {/* Visual Order Lifecycle Indicator */}
+      <Card title="Order Progress (Demonstration Lifecycle)">
+        {(() => {
+          const steps = ["Pending", "Confirmed", "Processing", "Shipped", "Out for delivery", "Delivered"];
+          const shipStatus = shipments[0]?.status;
+          const idxMap = {
+            pending_payment: 0,
+            confirmed: 1,
+            processing: 2,
+            partially_shipped: 3,
+            shipped: shipStatus === "in_transit" ? 4 : 3,
+            delivered: 5,
+          };
+          const activeIdx = idxMap[order.order_status] ?? -1;
+          return (
+            <div className="grid grid-cols-2 sm:grid-cols-6 gap-2 text-[11px]">
+              {steps.map((lbl, idx) => {
+                const done = activeIdx >= idx;
+                return (
+                  <div
+                    key={lbl}
+                    className={`rounded-lg border px-2.5 py-2 text-center font-semibold ${
+                      done ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--ink-inverse)]" : "border-[var(--subtle-border)] text-[var(--muted-text)]"
+                    }`}
+                  >
+                    {lbl}
+                  </div>
+                );
+              })}
+            </div>
+          );
+        })()}
+      </Card>
 
       {opError ? <ErrorState message={opError} /> : null}
 

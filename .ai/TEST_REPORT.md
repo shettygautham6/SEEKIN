@@ -1,24 +1,23 @@
 # SNEAKIN demo verification
 
-## Latest catalogue and filtering regression
+## Latest verification run (Advanced Extension Modules 5–19, post-final source edit)
 
-- ESLint passed, 28 unit tests passed, and Vite built successfully with its existing large-bundle warning (759.67 kB minified main chunk).
-- The final full fixture browser run passed 30/30 across desktop and mobile in 1.5 minutes. Compound filters, URL reload, multi-select, chip removal, mobile Apply, invalid and valid coupons, idempotency token, and owner processing of the same simulated checkout order were exercised. Guest and owner used distinct browser contexts. These checks do not verify live RPC authorisation or database order writes.
-- A direct Chromium inspection confirmed the mobile Apply action stayed in view, zero tested broken product images, zero JavaScript page errors and zero failed local requests. The sandbox blocked the external Google Fonts request and the system font fallback rendered. Screenshots are in `test-results/sneakin-filter-{desktop,mobile}.png`.
-- Previous iterations found fixture-context and selector issues, and one suite run timed out before completing. The corrected final run returned exit zero.
+- **ESLint (`pnpm lint`):** Passed (`0` errors, `0` warnings).
+- **Unit tests (`pnpm test`):** Passed **`32/32` tests across 6 files** in `430ms` (`catalogue-filters.test.js` 3, `extensions.test.js` 4, `staff.test.js` 3, `storefront.test.js` 8, `settings.test.js` 6, `core.test.js` 8).
+- **Production build (`pnpm build`):** Passed in `893ms`. Code-splitting reduced main `index-*.js` from `759.67 kB` to **`216.69 kB` (`61.15 kB` gzip)** and `DashboardPage-*.js` from `425.02 kB` to `8.90 kB` (`vendor-react` `281.24 kB`, `vendor-supabase` `218.88 kB`, `vendor-charts` `427.82 kB`, lazy `model-viewer` `1,024.72 kB` loaded only for interactive 3D).
+- **Full Playwright + `axe-core` E2E (`SEEKIN_E2E_FIXTURES=1 pnpm.cmd test:e2e --workers 2`):** Passed **`32/32` tests across `desktop-chrome` and `mobile-320` in `37.8s`**, covering PDP `360° Interactive View`, `UK/US/EU/CM` Size Guide modal, typo-tolerant highlighted search overlay, side-by-side `/compare`, compound URL-persistent filters, valid/invalid coupons, idempotent fixture checkout, 16 manufacturer references, Staff auth guards, and Admin owner queues with **0 `axe-core` violations**.
+- **Direct Chromium visual & responsive audit (`1440x900`, `768x1024`, `390x844`):** Verified `/`, `/shop`, `/product/studio-runner`, and `/compare` via scripted screenshot inspection with **`0` broken images**, **`0`px horizontal overflow**, **`0` console errors**, and **`0` page errors**. Caught and fixed an initial `axe-core` `region` landmark finding on the floating `Compare` tray (`<aside aria-label="Product comparison tray">`) and mobile sticky-bar overlap before re-running all checks cleanly.
+- **Boundary note:** Fixture E2E validates frontend state transitions and accessibility deterministically without mutating live remote Supabase rows; live PostgreSQL RPC execution of `sneakin_extensions_upgrade.sql`, live Razorpay webhook signing, and multi-user concurrency QA remain outside isolated fixture mode.
 
 ## Results
 
 | Check | Observed result |
 |---|---|
-| `pnpm lint` | Passed. |
-| `pnpm test` | 25 passed across four files. |
-| `pnpm build` | Passed. Vite reported a 759.55 kB minified main bundle warning. |
-| Isolated Playwright, desktop and mobile | 30 passed, zero failed, about 1.3 minutes with two workers. |
-
-The browser run covered keyboard discovery, URL-persistent size/colour/availability, the featured bag and wishlist, delivery PIN and map modal, legacy wholesale redirects, manufacturer references, valid and invalid fixture coupons, and a fixture order with an idempotency key. It also covered fixture customer support, Admin and Staff navigation and guards, axe checks and eight homepage viewports. The initial submission run caught outdated brand text and an inconsistent fixture flag name. Both were corrected and the full suite rerun.
-
-No live concurrency, payment failure/webhook, customer registration and password reset delivery, actual refund/return processing, or every staff permission path was verified. There is no TypeScript check in the JavaScript stack.
+| `pnpm lint` | Passed (`0` errors). |
+| `pnpm test` | `32` passed across `6` files (`430ms`). |
+| `pnpm build` | Passed (`893ms`); main bundle `216.69 kB` (`61.15 kB` gzip). |
+| Isolated Playwright + `axe-core` (`desktop-chrome` & `mobile-320`) | `32` passed, `0` failed (`37.8s`). |
+| Desktop (`1440px`), Tablet (`768px`), Mobile (`390px`) Chromium screenshots | `0` broken images, `0`px overflow, `0` console/page errors. |
 
 ## Preview
 

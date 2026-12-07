@@ -20,6 +20,9 @@ const HomePage = lazy(() => import("../features/storefront/home/HomePage.jsx").t
 const CatalogueBrowsePage = lazy(() =>
   import("../features/storefront/catalogue/CatalogueBrowsePage.jsx").then((m) => ({ default: m.CatalogueBrowsePage }))
 );
+const ComparePage = lazy(() =>
+  import("../features/storefront/catalogue/ComparePage.jsx").then((m) => ({ default: m.ComparePage }))
+);
 const ProductDetailPage = lazy(() =>
   import("../features/storefront/product/ProductDetailPage.jsx").then((m) => ({ default: m.ProductDetailPage }))
 );
@@ -60,6 +63,9 @@ const ProfilePage = lazy(() =>
 );
 const AddressesPage = lazy(() =>
   import("../features/storefront/account/AccountPages.jsx").then((m) => ({ default: m.AddressesPage }))
+);
+const AccountNotificationsPage = lazy(() =>
+  import("../features/storefront/account/AccountPages.jsx").then((m) => ({ default: m.AccountNotificationsPage }))
 );
 const CustomerOrdersListPage = lazy(() =>
   import("../features/storefront/orders/CustomerOrdersPage.jsx").then((m) => ({ default: m.CustomerOrdersListPage }))
@@ -215,6 +221,7 @@ export function App() {
                 <Route path="b2b" element={<Navigate to="/shop" replace />} />
                 <Route path="b2b/*" element={<Navigate to="/shop" replace />} />
                 <Route path="product/:slug" element={<ProductDetailPage />} />
+                <Route path="compare" element={<ComparePage />} />
                 <Route path="cart" element={<CartPage />} />
                 <Route path="wishlist" element={<WishlistPage />} />
                 <Route path="checkout" element={<CheckoutPage mode="retail" />} />
@@ -243,6 +250,7 @@ export function App() {
                   <Route path="addresses" element={<AddressesPage />} />
                   <Route path="orders" element={<CustomerOrdersListPage />} />
                   <Route path="orders/:id" element={<CustomerOrderDetailPage />} />
+                  <Route path="notifications" element={<AccountNotificationsPage />} />
                 </Route>
 
                 <Route path="*" element={<NotFoundPage />} />

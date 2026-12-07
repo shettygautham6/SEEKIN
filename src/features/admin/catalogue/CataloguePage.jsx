@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Archive, Image as ImageIcon, Plus, Trash2, Upload } from "lucide-react";
+import { Archive, ArrowDown, ArrowUp, Download, Image as ImageIcon, Plus, Trash2, Upload } from "lucide-react";
 import {
   Badge,
   Button,
@@ -22,7 +22,7 @@ import {
   uploadProductMediaFile,
 } from "../../../services/adminApi.js";
 import { formatInrFromPaise, inrToPaise, paiseToInr } from "../../../lib/money.js";
-import { parseCsvText } from "../../../lib/csv.js";
+import { downloadSafeCsv, parseCsvText } from "../../../lib/csv.js";
 import { brandSchema, categorySchema, productVariantSchema } from "../../../lib/validators.js";
 import { useAuth } from "../../../app/AuthContext.jsx";
 
@@ -37,6 +37,7 @@ export function CataloguePage() {
   const [archiveTarget, setArchiveTarget] = useState(null);
   const [mediaProductId, setMediaProductId] = useState("");
   const [mediaFilterProductId, setMediaFilterProductId] = useState("all");
+  const [mediaKind, setMediaKind] = useState("auto");
   const [pendingModalFile, setPendingModalFile] = useState(null);
   const [modalUploading, setModalUploading] = useState(false);
 
@@ -68,18 +69,27 @@ export function CataloguePage() {
     },
   });
 
-  async function uploadAndAttachMedia(productId, file) {
+  async function uploadAndAttachMedia(productId, file, forcedType = "auto") {
     const storagePath = await uploadProductMediaFile(productId, file);
     const sb = requireClient();
     const existingCount = (catQuery.data?.media || []).filter((m) => m.product_id === productId).length;
+    const isModel = /\.(glb|gltf)$/i.test(file.name) || file.type.startsWith("model/");
+    const resolvedType =
+      forcedType && forcedType !== "auto"
+        ? forcedType
+        : isModel
+          ? "model_3d"
+          : file.type.startsWith("video/")
+            ? "video"
+            : "image";
     await runQuery(
       sb.from("product_media").insert({
         product_id: productId,
-        media_type: file.type.startsWith("video/") ? "video" : "image",
+        media_type: resolvedType,
         storage_bucket: "product-media",
         storage_path: storagePath,
         alt_text: file.name.replace(/\.[^.]+$/, ""),
-        is_primary: existingCount === 0,
+        is_primary: resolvedType === "image" && existingCount === 0,
         sort_order: existingCount,
       })
     );
@@ -379,17 +389,34 @@ export function CataloguePage() {
     setImportPreview(validated);
   }
 
-  async function handleMediaUploadForProduct(productId, file) {
-    if (!file || !productId) return;
+  async function handleMediaUploadForProduct(productId, fileOrList, forcedType = "auto") {
+    if (!fileOrList || !productId) return;
+    const files = Array.isArray(fileOrList) ? fileOrList : [fileOrList];
+    if (files.length === 0) return;
     setOpError("");
     setModalUploading(true);
     try {
-      await uploadAndAttachMedia(productId, file);
+      for (const f of files) {
+        await uploadAndAttachMedia(productId, f, forcedType);
+      }
       qc.invalidateQueries({ queryKey: ["admin-catalogue"] });
     } catch (err) {
       setOpError(err.message);
     } finally {
       setModalUploading(false);
+    }
+  }
+
+  async function handleMoveMediaOrder(m, delta) {
+    setOpError("");
+    try {
+      const sb = requireClient();
+      await runQuery(
+        sb.from("product_media").update({ sort_order: Math.max(0, Number(m.sort_order || 0) + delta) }).eq("id", m.id)
+      );
+      qc.invalidateQueries({ queryKey: ["admin-catalogue"] });
+    } catch (err) {
+      setOpError(err.message);
     }
   }
 
@@ -424,9 +451,35 @@ export function CataloguePage() {
         title="Catalogue, Variants & Bulk Import"
         description="Manage 50–200 parent products, SKU variant matrices, Supabase Storage media, taxonomy, and validated CSV imports."
         actions={
-          <Button onClick={openNewProductModal} disabled={!auth.can("catalogue:write")}>
-            <Plus className="h-4 w-4" aria-hidden="true" /> New Product
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="secondary"
+              onClick={() => {
+                const headers = ["slug", "title", "brand", "department", "listing_status", "sku", "color", "size", "mrp_inr", "selling_inr"];
+                const exportRows = variants.map((v) => {
+                  const p = products.find((pr) => pr.id === v.product_id) || {};
+                  return {
+                    slug: p.slug || "",
+                    title: p.title || "",
+                    brand: p.brands?.name || "",
+                    department: p.department || "",
+                    listing_status: p.listing_status || "",
+                    sku: v.sku,
+                    color: v.color_name,
+                    size: v.size_label || "ONE_SIZE",
+                    mrp_inr: paiseToInr(v.mrp_paise),
+                    selling_inr: paiseToInr(v.selling_price_paise),
+                  };
+                });
+                downloadSafeCsv("sneakin-catalogue-export.csv", headers, exportRows);
+              }}
+            >
+              <Download className="h-4 w-4" aria-hidden="true" /> Export CSV
+            </Button>
+            <Button onClick={openNewProductModal} disabled={!auth.can("catalogue:write")}>
+              <Plus className="h-4 w-4" aria-hidden="true" /> New Product
+            </Button>
+          </div>
         }
       />
 
@@ -649,10 +702,10 @@ export function CataloguePage() {
 
       {tab === "media" ? (
         <Card
-          title="Supabase Storage Product Media"
-          subtitle="Uploads directly to 'product-media' bucket (MIME/10 MB validated) and stores storage_path."
+          title="Supabase Storage Product Media (Images, MP4, 3D GLB/GLTF, 360° Sequences)"
+          subtitle="Uploads directly to 'product-media' bucket (10 MB media / 20 MB GLB validated) with sort-order control."
         >
-          <div className="mb-5 grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
+          <div className="mb-5 grid grid-cols-1 sm:grid-cols-4 gap-4 items-end">
             <Select
               id="media-product"
               label="Upload Target Product"
@@ -664,16 +717,27 @@ export function CataloguePage() {
                 <option key={p.id} value={p.id}>{p.title}</option>
               ))}
             </Select>
+            <Select
+              id="media-kind"
+              label="Upload Asset Type"
+              value={mediaKind}
+              onChange={(e) => setMediaKind(e.target.value)}
+            >
+              <option value="auto">Auto (Image / Video / .GLB 3D)</option>
+              <option value="spin_360">360° Spin Frame Sequence (Multi-Image)</option>
+              <option value="model_3d">3D Model (.glb / .gltf)</option>
+            </Select>
             <Input
               id="media-file"
               type="file"
-              label="Upload Image or MP4"
-              accept="image/jpeg,image/png,image/webp,image/avif,video/mp4"
+              multiple={mediaKind === "spin_360"}
+              label={mediaKind === "spin_360" ? "Select 360° Frame Files" : "Upload Image, MP4, or 3D GLB"}
+              accept="image/jpeg,image/png,image/webp,image/avif,video/mp4,.glb,.gltf"
               disabled={!mediaProductId || modalUploading || !auth.can("catalogue:write")}
               onChange={(e) => {
-                const file = e.target.files?.[0];
+                const list = [...(e.target.files || [])];
                 e.target.value = "";
-                handleMediaUploadForProduct(mediaProductId, file);
+                handleMediaUploadForProduct(mediaProductId, list, mediaKind);
               }}
             />
             <Select
@@ -713,21 +777,32 @@ export function CataloguePage() {
                         <ImageIcon className="h-8 w-8 text-[var(--muted-text)]" />
                       )}
                     </div>
-                    <p className="text-xs font-semibold truncate">{productTitleMap.get(m.product_id) || "Product"}</p>
-                    <p className="text-xs text-[var(--muted-text)] truncate">{m.alt_text}</p>
+                    <p className="text-xs font-semibold truncate">
+                      {productTitleMap.get(m.product_id) || "Product"}{" "}
+                      <Badge tone="neutral">{m.media_type}</Badge>
+                    </p>
+                    <p className="text-xs text-[var(--muted-text)] truncate">Order #{m.sort_order} • {m.alt_text}</p>
                     <div className="flex justify-between items-center gap-1">
-                      {m.is_primary ? (
-                        <Badge tone="accent">Primary</Badge>
-                      ) : (
-                        <Button
-                          size="sm"
-                          variant="secondary"
-                          onClick={() => handleSetPrimaryMedia(m)}
-                          disabled={!auth.can("catalogue:write")}
-                        >
-                          Set Primary
+                      <div className="flex items-center gap-1">
+                        {m.is_primary ? (
+                          <Badge tone="accent">Primary</Badge>
+                        ) : (
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            onClick={() => handleSetPrimaryMedia(m)}
+                            disabled={!auth.can("catalogue:write")}
+                          >
+                            Set Primary
+                          </Button>
+                        )}
+                        <Button size="sm" variant="ghost" aria-label="Move media earlier" onClick={() => handleMoveMediaOrder(m, -1)} disabled={!auth.can("catalogue:write")}>
+                          <ArrowUp className="h-3.5 w-3.5" />
                         </Button>
-                      )}
+                        <Button size="sm" variant="ghost" aria-label="Move media later" onClick={() => handleMoveMediaOrder(m, 1)} disabled={!auth.can("catalogue:write")}>
+                          <ArrowDown className="h-3.5 w-3.5" />
+                        </Button>
+                      </div>
                       <Button size="sm" variant="ghost" onClick={() => handleMediaDelete(m)} disabled={!auth.can("catalogue:write")}>
                         <Trash2 className="h-3.5 w-3.5 text-[var(--error)]" />
                       </Button>

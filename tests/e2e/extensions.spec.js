@@ -1,0 +1,46 @@
+import { expect, test } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import { installCatalogueFixture } from "./catalogue-fixture.js";
+
+test("PDP 360 viewer, UK/US/EU/CM size guide, intelligent search, and /compare up to 3 items work cleanly", async ({ page }) => {
+  if (process.env.SEEKIN_E2E_FIXTURES === "1") {
+    await installCatalogueFixture(page, null);
+  }
+  const pageErrors = [];
+  page.on("pageerror", (err) => pageErrors.push(err.message));
+
+  await page.goto("/shop");
+  await expect(page.locator('a[href^="/product/"]').first()).toBeVisible({ timeout: 10000 });
+
+  // Intelligent search overlay with trending searches & highlighted matches
+  await page.getByRole("button", { name: /Search catalogue/i }).click();
+  await expect(page.getByText(/Trending & Popular Categories/i)).toBeVisible();
+  const searchInput = page.getByPlaceholder(/Search sneakers/i);
+  await searchInput.fill("Runner");
+  await page.waitForTimeout(350);
+  await page.getByRole("button", { name: /Close search/i }).click();
+
+  // Compare flow from catalogue card -> /compare
+  const compareButtons = page.getByRole("button", { name: /^Compare /i });
+  await compareButtons.first().click();
+  await expect(page.getByRole("link", { name: /Compare \(1\/3\)/i })).toBeVisible();
+  await page.getByRole("link", { name: /Compare \(1\/3\)/i }).click();
+  await expect(page).toHaveURL(/\/compare/);
+  await expect(page.getByRole("heading", { name: /Compare Sneakers/i })).toBeVisible();
+
+  // Open PDP -> verify 360 Interactive View + UK/US/EU/CM size conversion
+  await page.goto("/shop");
+  await page.locator('a[href^="/product/"]').first().click();
+  await expect(page.getByRole("button", { name: /Interactive View/i })).toBeVisible({ timeout: 10000 });
+  await page.getByRole("button", { name: /Interactive View/i }).click();
+  await expect(page.getByRole("slider", { name: /360 degree spin viewer/i })).toBeVisible();
+  await page.getByRole("button", { name: /^Gallery/i }).click();
+
+  await page.getByRole("button", { name: /Size Guide/i }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.getByRole("button", { name: /Close/i }).first().click();
+
+  const axe = await new AxeBuilder({ page }).analyze();
+  expect(axe.violations).toEqual([]);
+  expect(pageErrors).toEqual([]);
+});

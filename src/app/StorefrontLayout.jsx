@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { Globe, Heart, Menu, Moon, Search, ShoppingBag, Sun, User, X } from "lucide-react";
+import { Globe, GitCompareArrows, Heart, Menu, Moon, Search, ShoppingBag, Sun, User, X } from "lucide-react";
 import { SeekinLogo } from "../components/ui/SeekinLogo.jsx";
 import { CartDrawer } from "../components/storefront/CartDrawer.jsx";
 import { CatalogueImage } from "../components/storefront/CatalogueImage.jsx";
@@ -9,21 +9,31 @@ import { applyTheme, getStoredTheme } from "../lib/theme.js";
 import { SUPPORTED_LOCALES, useLocale } from "../lib/i18n.js";
 import { formatInrFromPaise } from "../lib/money.js";
 import { resolveProductImage } from "../lib/storefrontHelpers.js";
+import {
+  TRENDING_SEARCH_TERMS,
+  clearRecentSearches,
+  fuzzyMatchScore,
+  getRecentSearches,
+  highlightMatchSegments,
+  saveRecentSearch,
+} from "../lib/storefrontDiscovery.js";
 import { browseProducts } from "../services/storefrontApi.js";
 import { useAuth } from "./AuthContext.jsx";
 import { useCustomer } from "./CustomerContext.jsx";
 
 export function StorefrontLayout() {
   const auth = useAuth();
-  const { bagCount, wishlistCount, setCartOpen } = useCustomer();
+  const { bagCount, wishlistCount, compareIds = [], setCartOpen } = useCustomer();
   const { locale, setLocale, t } = useLocale();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [theme, setTheme] = useState(() => getStoredTheme());
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchText, setSearchText] = useState("");
   const [debouncedQ, setDebouncedQ] = useState("");
+  const [recentSearches, setRecentSearches] = useState(() => getRecentSearches());
   const searchTrigger = useRef(null);
   const menuTrigger = useRef(null);
   const suggestions = useRef(null);
@@ -53,9 +63,36 @@ export function StorefrontLayout() {
 
   const suggestQuery = useQuery({
     queryKey: ["storefront-search-suggest", debouncedQ],
-    queryFn: () => browseProducts({ q: debouncedQ, product_type: "sneakers", page_size: 5 }),
+    queryFn: () => browseProducts({ page_size: 24 }),
     enabled: searchOpen && debouncedQ.length >= 2,
   });
+
+  const rankedSuggestions =
+    debouncedQ.length >= 2
+      ? (suggestQuery.data?.items || [])
+          .map((item) => {
+            const score = Math.max(
+              fuzzyMatchScore(debouncedQ, item.title),
+              fuzzyMatchScore(debouncedQ, item.brand_name),
+              fuzzyMatchScore(debouncedQ, item.style_code),
+              fuzzyMatchScore(debouncedQ, item.product_type_slug)
+            );
+            return { item, score };
+          })
+          .filter((entry) => entry.score > 0)
+          .sort((a, b) => b.score - a.score)
+          .slice(0, 6)
+          .map((entry) => entry.item)
+      : [];
+
+  const matchedBrands =
+    debouncedQ.length >= 2
+      ? [...new Set((suggestQuery.data?.facets?.brands || []).map((b) => b.name).filter((n) => fuzzyMatchScore(debouncedQ, n) > 0))].slice(0, 4)
+      : [];
+  const matchedCategories =
+    debouncedQ.length >= 2
+      ? [...new Set((suggestQuery.data?.facets?.categories || []).map((c) => c.name).filter((n) => fuzzyMatchScore(debouncedQ, n) > 0))].slice(0, 4)
+      : [];
 
   const navLinks = [
     { to: "/shop", label: t("shop") },
@@ -68,8 +105,16 @@ export function StorefrontLayout() {
   function submitSearch(e) {
     e.preventDefault();
     const q = searchText.trim();
+    if (q) setRecentSearches(saveRecentSearch(q));
     setSearchOpen(false);
     navigate(q ? `/search?q=${encodeURIComponent(q)}` : "/shop");
+  }
+
+  function runQuickSearch(term) {
+    setRecentSearches(saveRecentSearch(term));
+    setSearchText(term);
+    setSearchOpen(false);
+    navigate(`/search?q=${encodeURIComponent(term)}`);
   }
 
   return (
@@ -229,34 +274,123 @@ export function StorefrontLayout() {
                 </button>
               </form>
 
-              {debouncedQ.length >= 2 && (suggestQuery.data?.items || []).length > 0 ? (
-                <ul ref={suggestions} className="mt-3 divide-y divide-[var(--subtle-border)] rounded-xl border border-[var(--subtle-border)] bg-[var(--surface)]">
-                  {suggestQuery.data.items.map((item) => (
-                    <li key={item.id}>
-                      <Link
-                        to={`/product/${item.slug}`}
-                        onClick={() => setSearchOpen(false)}
-                        className="flex items-center justify-between gap-3 p-2.5 hover:bg-[var(--soft-surface)]"
-                      >
-                        <div className="flex items-center gap-3 min-w-0">
-                          <CatalogueImage
-                            src={resolveProductImage(item.image_path)}
-                            alt=""
-                            className="h-10 w-10 rounded-lg bg-[var(--soft-surface)] object-contain p-0.5"
-                          />
-                          <div className="min-w-0">
-                            <p className="text-sm font-semibold truncate">{item.title}</p>
-                            <p className="text-xs text-[var(--muted-text)]">{item.brand_name}</p>
-                          </div>
-                        </div>
-                        <span className="text-xs font-bold tabular-nums">
-                          {formatInrFromPaise(item.min_price_paise)}
-                        </span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
+              {debouncedQ.length < 2 ? (
+                <div className="mt-3 space-y-3 text-xs">
+                  {recentSearches.length > 0 ? (
+                    <div>
+                      <div className="flex items-center justify-between mb-1.5">
+                        <span className="font-semibold uppercase tracking-[0.05em] text-[var(--muted-text)]">Recent Searches</span>
+                        <button type="button" onClick={() => setRecentSearches(clearRecentSearches())} className="underline text-[var(--muted-text)] cursor-pointer">
+                          Clear
+                        </button>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {recentSearches.map((term) => (
+                          <button
+                            key={term}
+                            type="button"
+                            onClick={() => runQuickSearch(term)}
+                            className="rounded-full border border-[var(--subtle-border)] px-3 py-1 font-medium hover:bg-[var(--soft-surface)] cursor-pointer"
+                          >
+                            {term}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  ) : null}
+
+                  <div>
+                    <p className="font-semibold uppercase tracking-[0.05em] text-[var(--muted-text)] mb-1.5">Trending & Popular Categories</p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {TRENDING_SEARCH_TERMS.map((term) => (
+                        <button
+                          key={term}
+                          type="button"
+                          onClick={() => runQuickSearch(term)}
+                          className="rounded-full bg-[var(--soft-surface)] border border-[var(--subtle-border)] px-3 py-1 font-semibold hover:border-[var(--ink)] cursor-pointer"
+                        >
+                          {term}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="mt-3 space-y-3">
+                  {matchedBrands.length > 0 || matchedCategories.length > 0 ? (
+                    <div className="flex flex-wrap gap-2 text-xs">
+                      {matchedBrands.map((b) => (
+                        <button key={`b-${b}`} type="button" onClick={() => runQuickSearch(b)} className="rounded-md bg-[var(--soft-surface)] px-2.5 py-1 font-semibold">
+                          Brand: {b}
+                        </button>
+                      ))}
+                      {matchedCategories.map((c) => (
+                        <button key={`c-${c}`} type="button" onClick={() => runQuickSearch(c)} className="rounded-md bg-[var(--soft-surface)] px-2.5 py-1 font-semibold">
+                          Category: {c}
+                        </button>
+                      ))}
+                    </div>
+                  ) : null}
+
+                  {rankedSuggestions.length > 0 ? (
+                    <ul ref={suggestions} className="divide-y divide-[var(--subtle-border)] rounded-xl border border-[var(--subtle-border)] bg-[var(--surface)]">
+                      {rankedSuggestions.map((item) => (
+                        <li key={item.id}>
+                          <Link
+                            to={`/product/${item.slug}`}
+                            onClick={() => {
+                              setRecentSearches(saveRecentSearch(item.title));
+                              setSearchOpen(false);
+                            }}
+                            onKeyDown={(ev) => {
+                              if (ev.key === "ArrowDown") {
+                                ev.preventDefault();
+                                ev.currentTarget.closest("li")?.nextElementSibling?.querySelector("a")?.focus();
+                              } else if (ev.key === "ArrowUp") {
+                                ev.preventDefault();
+                                ev.currentTarget.closest("li")?.previousElementSibling?.querySelector("a")?.focus();
+                              }
+                            }}
+                            className="flex items-center justify-between gap-3 p-2.5 hover:bg-[var(--soft-surface)] focus:bg-[var(--soft-surface)]"
+                          >
+                            <div className="flex items-center gap-3 min-w-0">
+                              <CatalogueImage
+                                src={resolveProductImage(item.image_path)}
+                                alt=""
+                                className="h-10 w-10 rounded-lg bg-[var(--soft-surface)] object-contain p-0.5"
+                              />
+                              <div className="min-w-0">
+                                <p className="text-sm font-semibold truncate">
+                                  {highlightMatchSegments(item.title, debouncedQ).map((seg, i) =>
+                                    seg.match ? <mark key={i} className="bg-amber-200/70 text-[var(--ink)] rounded px-0.5">{seg.text}</mark> : seg.text
+                                  )}
+                                </p>
+                                <p className="text-xs text-[var(--muted-text)]">
+                                  {item.brand_name} {item.style_code ? `• ${item.style_code}` : ""}
+                                </p>
+                              </div>
+                            </div>
+                            <span className="text-xs font-bold tabular-nums">
+                              {formatInrFromPaise(item.min_price_paise)}
+                            </span>
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : !suggestQuery.isLoading ? (
+                    <div className="rounded-xl border border-[var(--subtle-border)] bg-[var(--soft-surface)] p-3 text-xs space-y-2">
+                      <p className="font-semibold">No exact matches for &ldquo;{debouncedQ}&rdquo;. Try one of these:</p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {TRENDING_SEARCH_TERMS.slice(0, 4).map((term) => (
+                          <button key={term} type="button" onClick={() => runQuickSearch(term)} className="rounded-full border border-[var(--subtle-border)] bg-[var(--surface)] px-2.5 py-1 font-medium cursor-pointer">
+                            {term}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  ) : null}
+                </div>
+              )}
             </div>
           </div>
         ) : null}
@@ -387,6 +521,18 @@ export function StorefrontLayout() {
       </footer>
 
       <CartDrawer />
+
+      {compareIds.length > 0 && location.pathname !== "/compare" ? (
+        <aside aria-label="Product comparison tray" className="fixed bottom-20 left-4 z-40 md:bottom-4">
+          <Link
+            to="/compare"
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[var(--ink)] px-4 text-xs font-semibold text-[var(--ink-inverse)] shadow-lg hover:opacity-90"
+          >
+            <GitCompareArrows className="h-4 w-4" aria-hidden="true" />
+            Compare ({compareIds.length}/3)
+          </Link>
+        </aside>
+      ) : null}
     </div>
   );
 }

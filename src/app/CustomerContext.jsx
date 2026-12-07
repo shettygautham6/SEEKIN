@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "./AuthContext.jsx";
 import { resolveVariants, syncServerCart, syncServerWishlist } from "../services/storefrontApi.js";
 import { mergeCartLines, RETAIL_MAX_LINE_QTY } from "../lib/storefrontHelpers.js";
+import { clearCompareIds, getCompareIds, toggleCompareId } from "../lib/storefrontDiscovery.js";
 
 const CART_KEY = "seekin_guest_cart_v1";
 const WISHLIST_KEY = "seekin_guest_wishlist_v1";
@@ -32,6 +33,7 @@ export function CustomerProvider({ children }) {
 
   const [cartLines, setCartLines] = useState(() => readStorage(CART_KEY));
   const [wishlistItems, setWishlistItems] = useState(() => readStorage(WISHLIST_KEY));
+  const [compareIds, setCompareIds] = useState(() => getCompareIds());
   const [cartOpen, setCartOpen] = useState(false);
   const [announcement, setAnnouncement] = useState("");
   const [mergeNotice, setMergeNotice] = useState("");
@@ -188,6 +190,19 @@ export function CustomerProvider({ children }) {
     [wishlistItems]
   );
 
+  const toggleCompare = useCallback((productId) => {
+    const next = toggleCompareId(productId);
+    setCompareIds(next);
+    setAnnouncement(next.includes(productId) ? "Added to comparison list (max 3)" : "Removed from comparison list");
+    return next;
+  }, []);
+
+  const clearCompare = useCallback(() => {
+    setCompareIds(clearCompareIds());
+  }, []);
+
+  const isCompared = useCallback((productId) => compareIds.includes(productId), [compareIds]);
+
   return (
     <CustomerContext.Provider
       value={{
@@ -197,6 +212,7 @@ export function CustomerProvider({ children }) {
         bagCount,
         wishlistItems,
         wishlistCount,
+        compareIds,
         cartOpen,
         setCartOpen,
         announcement,
@@ -208,6 +224,9 @@ export function CustomerProvider({ children }) {
         clearBag,
         toggleWishlist,
         isWishlisted,
+        toggleCompare,
+        clearCompare,
+        isCompared,
       }}
     >
       {children}

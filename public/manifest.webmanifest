@@ -1,0 +1,17 @@
+{
+  "name": "SNEAKIN — Best or Nothing",
+  "short_name": "SNEAKIN",
+  "description": "SNEAKIN multi-brand footwear, apparel & accessories demonstration storefront.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FFFFFF",
+  "theme_color": "#161616",
+  "icons": [
+    {
+      "src": "/demo-assets/sneakers-pink.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

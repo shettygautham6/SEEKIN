@@ -43,21 +43,34 @@ export async function confirmStoreSettings(payload) {
   return callRpc("admin_confirm_store_settings", { p_payload: payload });
 }
 
-const ALLOWED_MEDIA_MIME = new Set(["image/jpeg", "image/png", "image/webp", "image/avif", "video/mp4"]);
+const ALLOWED_MEDIA_MIME = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/avif",
+  "video/mp4",
+  "model/gltf-binary",
+  "model/gltf+json",
+  "application/octet-stream",
+]);
+const ALLOWED_EXT = /\.(jpe?g|png|webp|avif|mp4|glb|gltf)$/i;
 const MAX_MEDIA_BYTES = 10 * 1024 * 1024;
+const MAX_MODEL_BYTES = 20 * 1024 * 1024;
 
 export async function uploadProductMediaFile(productId, file) {
   const sb = requireClient();
-  if (!ALLOWED_MEDIA_MIME.has(file.type)) {
-    throw new Error("Unsupported file type. Allowed: JPEG, PNG, WebP, AVIF, MP4.");
+  const isModel = /\.(glb|gltf)$/i.test(file.name) || file.type.startsWith("model/");
+  if (!ALLOWED_MEDIA_MIME.has(file.type) && !ALLOWED_EXT.test(file.name)) {
+    throw new Error("Unsupported file type. Allowed: JPEG, PNG, WebP, AVIF, MP4, GLB, GLTF.");
   }
-  if (file.size > MAX_MEDIA_BYTES) {
-    throw new Error("File exceeds 10 MB limit.");
+  const limit = isModel ? MAX_MODEL_BYTES : MAX_MEDIA_BYTES;
+  if (file.size > limit) {
+    throw new Error(`File exceeds ${isModel ? "20 MB" : "10 MB"} limit.`);
   }
   const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
   const path = `products/${productId}/${Date.now()}-${safeName}`;
   const { error } = await sb.storage.from("product-media").upload(path, file, {
-    contentType: file.type,
+    contentType: file.type || (file.name.endsWith(".glb") ? "model/gltf-binary" : "model/gltf+json"),
     upsert: false,
   });
   if (error) throw new Error(formatDbError(error));

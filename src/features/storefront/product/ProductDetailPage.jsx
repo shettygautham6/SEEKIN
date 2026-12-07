@@ -1,13 +1,17 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  Bell,
   ChevronLeft,
   ChevronRight,
+  GitCompareArrows,
   Heart,
   Ruler,
+  Share2,
   ShieldCheck,
   Star,
+  Tag,
   Truck,
   ZoomIn,
 } from "lucide-react";
@@ -22,8 +26,10 @@ import { ProductCard } from "../../../components/storefront/ProductCard.jsx";
 import { CatalogueImage } from "../../../components/storefront/CatalogueImage.jsx";
 import { getPublicMediaUrl } from "../../../services/adminApi.js";
 import {
+  browseProducts,
   checkPincode,
   fetchProductDetail,
+  fetchPublicOffers,
   submitCustomerReview,
 } from "../../../services/storefrontApi.js";
 import { formatInrFromPaise } from "../../../lib/money.js";
@@ -33,9 +39,25 @@ import {
   WHOLESALE_MAX_LINE_QTY,
   WHOLESALE_MIN_ORDER_QTY,
 } from "../../../lib/storefrontHelpers.js";
+import {
+  FOOTWEAR_SIZE_CHART,
+  convertFootwearSize,
+  getDisplaySizeLabel,
+} from "../../../lib/sizeConversion.js";
+import {
+  buildRuleBasedRecommendations,
+  getStockAlerts,
+  saveStockAlert,
+} from "../../../lib/storefrontDiscovery.js";
 import { useAuth } from "../../../app/AuthContext.jsx";
 import { useCustomer } from "../../../app/CustomerContext.jsx";
 import { RecentlyViewed } from "./RecentlyViewed.jsx";
+
+const Product3DAnd360Viewer = lazy(() =>
+  import("../../../components/storefront/Product3DAnd360Viewer.jsx").then((m) => ({
+    default: m.Product3DAnd360Viewer,
+  }))
+);
 
 export function ProductDetailPage() {
   const { slug } = useParams();
@@ -43,11 +65,17 @@ export function ProductDetailPage() {
   const navigate = useNavigate();
   const auth = useAuth();
   const qc = useQueryClient();
-  const { addToBag, isWishlisted, toggleWishlist } = useCustomer();
+  const { addToBag, isWishlisted, toggleWishlist, isCompared, toggleCompare } = useCustomer();
 
   const [colorDraft, setColorDraft] = useState({ slug: "", value: "" });
   const [sizeDraft, setSizeDraft] = useState({ slug: "", value: "" });
   const [mediaIdxDraft, setMediaIdxDraft] = useState({ slug: "", value: 0 });
+  const [viewerMode, setViewerMode] = useState("photos");
+  const [sizeSystem, setSizeSystem] = useState("UK");
+  const [shareMsg, setShareMsg] = useState("");
+  const [stockAlertNotice, setStockAlertNotice] = useState("");
+  const [savedAlerts, setSavedAlerts] = useState(() => getStockAlerts());
+  const [reviewSort, setReviewSort] = useState("newest");
   const [bulkQty, setBulkQty] = useState(WHOLESALE_MIN_ORDER_QTY);
   const [zoomOpen, setZoomOpen] = useState(false);
   const [sizeChartOpen, setSizeChartOpen] = useState(false);
@@ -80,6 +108,17 @@ export function ProductDetailPage() {
   const pdpQuery = useQuery({
     queryKey: ["storefront-pdp", slug],
     queryFn: () => fetchProductDetail(slug),
+  });
+
+  const offersQuery = useQuery({
+    queryKey: ["storefront-offers"],
+    queryFn: fetchPublicOffers,
+  });
+
+  const discoveryPoolQuery = useQuery({
+    queryKey: ["storefront-pdp-discovery-pool", pdpQuery.data?.product?.product_type_slug],
+    queryFn: () => browseProducts({ page_size: 20 }),
+    enabled: Boolean(pdpQuery.data?.product?.id),
   });
 
   const data = pdpQuery.data;
@@ -185,6 +224,8 @@ export function ProductDetailPage() {
 
   const colourIds = new Set(variants.filter((variant) => variant.color_name === selectedColor).map((variant) => variant.id));
   const supportedMedia = media.filter((item) => ["image", "video"].includes(item.media_type));
+  const model3dMedia = media.find((item) => item.media_type === "model_3d" && (!item.variant_id || colourIds.has(item.variant_id)));
+  const spin360Media = media.filter((item) => item.media_type === "spin_360" && (!item.variant_id || colourIds.has(item.variant_id)));
   const photos = [
     ...supportedMedia.filter((item) => colourIds.has(item.variant_id)),
     ...supportedMedia.filter((item) => !item.variant_id),
@@ -197,13 +238,47 @@ export function ProductDetailPage() {
       }))
     : [{ src: "", alt: product.title }];
 
+  const spinFrames =
+    spin360Media.length > 0
+      ? spin360Media.map((m) => ({ src: getPublicMediaUrl(m.storage_path), alt: m.alt_text || product.title }))
+      : gallery.filter((g) => !g.video && g.src);
+
   const currentSlide = gallery[activeMediaIdx] || gallery[0];
   const displaySellPaise = activeVariant?.selling_price_paise || variants[0]?.selling_price_paise || 0;
   const displayMrpPaise = activeVariant?.mrp_paise || variants[0]?.mrp_paise || displaySellPaise;
   const discountPct = getDiscountPercent(displayMrpPaise, displaySellPaise);
   const availQty = activeVariant ? Number(activeVariant.available_qty || 0) : null;
   const saved = isWishlisted(product.id);
+  const compared = isCompared ? isCompared(product.id) : false;
   const needsExplicitSize = !(sizesForColor.length === 1 && sizesForColor[0].label === "ONE_SIZE");
+  const sizeConversion = activeVariant ? convertFootwearSize(activeVariant.size_label) : null;
+  const outOfStockSizes = sizesForColor.filter((s) => s.availableQty <= 0);
+  const activeOffers = (offersQuery.data || []).slice(0, 3);
+  const recs = buildRuleBasedRecommendations(
+    { ...product, min_price_paise: displaySellPaise },
+    discoveryPoolQuery.data?.items || []
+  );
+  const sortedReviews = [...(data.reviews || [])].sort((a, b) => {
+    if (reviewSort === "highest") return Number(b.rating) - Number(a.rating);
+    if (reviewSort === "lowest") return Number(a.rating) - Number(b.rating);
+    if (reviewSort === "verified") return Number(Boolean(b.is_verified_purchase)) - Number(Boolean(a.is_verified_purchase));
+    return new Date(b.created_at || 0) - new Date(a.created_at || 0);
+  });
+
+  async function handleShareProduct() {
+    const shareUrl = window.location.href;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: product.title, url: shareUrl });
+        setShareMsg("Shared product link.");
+      } else if (navigator.clipboard) {
+        await navigator.clipboard.writeText(shareUrl);
+        setShareMsg("Product link copied to clipboard.");
+      }
+    } catch {
+      setShareMsg("Share cancelled or unavailable.");
+    }
+  }
 
   async function handlePurchase(isBuyNow) {
     setSelectionError("");
@@ -295,11 +370,86 @@ export function ProductDetailPage() {
               </>
             ) : null}
           </dl>
+
+          {/* Material, Care & Verified Specifications */}
+          <div className="rounded-xl border border-[var(--subtle-border)] bg-[var(--surface)] p-3 text-xs space-y-2">
+            <p className="font-semibold uppercase tracking-[0.05em] text-[var(--muted-text)]">Care & Verified Specs</p>
+            <p className="text-[var(--muted-text)]">
+              {product.care_instructions || "Wipe surface gently with a soft damp cloth; air dry away from direct heat."}
+            </p>
+            {product.specifications_json && Object.keys(product.specifications_json).length > 0 ? (
+              <dl className="grid grid-cols-2 gap-1 border-t border-[var(--subtle-border)] pt-2">
+                {Object.entries(product.specifications_json).map(([k, v]) => (
+                  <div key={k} className="contents">
+                    <dt className="capitalize text-[var(--muted-text)]">{k.replace(/_/g, " ")}</dt>
+                    <dd className="text-right font-medium">{String(v)}</dd>
+                  </div>
+                ))}
+              </dl>
+            ) : null}
+          </div>
+
+          {/* Share & Compare Bar */}
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" size="sm" variant="secondary" onClick={handleShareProduct}>
+              <Share2 className="h-3.5 w-3.5 mr-1" /> Share
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant={compared ? "primary" : "secondary"}
+              onClick={() => toggleCompare && toggleCompare(product.id)}
+            >
+              <GitCompareArrows className="h-3.5 w-3.5 mr-1" /> {compared ? "In Compare" : "Compare (Max 3)"}
+            </Button>
+            {compared ? (
+              <Link to="/compare" className="inline-flex min-h-[36px] items-center text-xs font-semibold underline text-[var(--strong-accent)]">
+                Open Compare →
+              </Link>
+            ) : null}
+          </div>
+          {shareMsg ? <p className="text-[11px] font-medium text-[var(--success)]" role="status">{shareMsg}</p> : null}
         </div>
 
-        {/* Column 2 (xl: 6 cols, lg: 7 cols): Central Interactive Gallery */}
+        {/* Column 2 (xl: 6 cols, lg: 7 cols): Central Interactive Gallery (+ 3D / 360° Mode) */}
         <div className="lg:col-span-7 xl:col-span-6 space-y-3 order-1 xl:order-2">
-          <div className="relative aspect-square rounded-2xl bg-[var(--soft-surface)] border border-[var(--subtle-border)] p-6 flex items-center justify-center overflow-hidden">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex gap-1.5">
+              <button
+                type="button"
+                onClick={() => setViewerMode("photos")}
+                className={`min-h-[38px] rounded-lg px-3 text-xs font-semibold cursor-pointer ${
+                  viewerMode === "photos" ? "bg-[var(--ink)] text-[var(--ink-inverse)]" : "border border-[var(--subtle-border)]"
+                }`}
+              >
+                Gallery ({gallery.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewerMode("interactive")}
+                className={`min-h-[38px] rounded-lg px-3 text-xs font-semibold cursor-pointer ${
+                  viewerMode === "interactive" ? "bg-[var(--ink)] text-[var(--ink-inverse)]" : "border border-[var(--subtle-border)]"
+                }`}
+              >
+                {model3dMedia ? "3D / 360° View" : "360° Interactive View"}
+              </button>
+            </div>
+            {model3dMedia ? <Badge tone="accent">GLB 3D Ready</Badge> : null}
+          </div>
+
+          {viewerMode === "interactive" ? (
+            <Suspense fallback={<div className="aspect-square rounded-2xl bg-[var(--soft-surface)] animate-pulse" />}>
+              <Product3DAnd360Viewer
+                modelSrc={model3dMedia ? getPublicMediaUrl(model3dMedia.storage_path) : ""}
+                posterSrc={currentSlide.src}
+                spinFrames={spinFrames}
+                productTitle={product.title}
+                demoLabel={product.is_demo_data}
+              />
+            </Suspense>
+          ) : (
+            <>
+              <div className="relative aspect-square rounded-2xl bg-[var(--soft-surface)] border border-[var(--subtle-border)] p-6 flex items-center justify-center overflow-hidden">
             {currentSlide.video ? <video key={currentSlide.src} src={currentSlide.src}
               aria-label={currentSlide.alt} controls playsInline preload="none" className="max-h-full max-w-full object-contain" /> :
             <CatalogueImage priority
@@ -339,7 +489,7 @@ export function ProductDetailPage() {
             ) : null}
           </div>
 
-          {gallery.length > 1 ? (
+          {gallery.length > 1 && viewerMode === "photos" ? (
             <div className="flex gap-2 overflow-x-auto pb-1">
               {gallery.map((g, idx) => (
                 <button
@@ -357,6 +507,8 @@ export function ProductDetailPage() {
               ))}
             </div>
           ) : null}
+          </>
+          )}
         </div>
 
         {/* Column 3 (xl: 3 cols, lg: 5 cols): Price, Swatches, Sizes, PIN & Purchase CTA */}
@@ -454,11 +606,27 @@ export function ProductDetailPage() {
           {/* Size Selector (apparel vs footwear aware; never auto-picks ambiguous size) */}
           {needsExplicitSize ? (
             <div ref={sizeSectionRef} id="size-guide">
-              <div className="flex items-center justify-between mb-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                 <p className="text-xs font-semibold uppercase tracking-[0.05em] text-[var(--muted-text)]">
-                  Select Size {product.requires_shoe_size ? "(UK)" : ""}
+                  Select Size ({sizeSystem})
                 </p>
-                {product.size_chart ? (
+                <div className="flex items-center gap-2">
+                  {product.requires_shoe_size ? (
+                    <div className="inline-flex rounded-md border border-[var(--subtle-border)] overflow-hidden text-[11px]">
+                      {["UK", "US", "EU", "CM"].map((sys) => (
+                        <button
+                          key={sys}
+                          type="button"
+                          onClick={() => setSizeSystem(sys)}
+                          className={`px-2 py-1 font-semibold cursor-pointer ${
+                            sizeSystem === sys ? "bg-[var(--ink)] text-[var(--ink-inverse)]" : "hover:bg-[var(--soft-surface)]"
+                          }`}
+                        >
+                          {sys}
+                        </button>
+                      ))}
+                    </div>
+                  ) : null}
                   <button
                     type="button"
                     onClick={() => setSizeChartOpen(true)}
@@ -466,13 +634,14 @@ export function ProductDetailPage() {
                   >
                     <Ruler className="h-3.5 w-3.5" aria-hidden="true" /> Size Guide
                   </button>
-                ) : null}
+                </div>
               </div>
 
               <div className="grid grid-cols-3 gap-2">
                 {sizesForColor.map((sz) => {
                   const disabled = sz.availableQty <= 0;
                   const chosen = selectedSize === sz.label;
+                  const labelText = product.requires_shoe_size ? getDisplaySizeLabel(sz.label, sizeSystem) : sz.label;
                   return (
                     <button
                       key={sz.label}
@@ -489,15 +658,20 @@ export function ProductDetailPage() {
                           : "border-[var(--control-border)] hover:bg-[var(--soft-surface)]"
                       }`}
                     >
-                      {sz.label}
+                      {labelText}
                     </button>
                   );
                 })}
               </div>
+              {sizeConversion ? (
+                <p className="mt-2 text-[11px] text-[var(--muted-text)] tabular-nums">
+                  Equivalent: <strong>{sizeConversion.uk}</strong> • {sizeConversion.us} • {sizeConversion.eu} • {sizeConversion.cm} cm
+                </p>
+              ) : null}
             </div>
           ) : null}
 
-          {/* Availability readout */}
+          {/* Availability readout + Back-in-Stock Demo Alert */}
           {activeVariant ? (
             <p className={`text-xs font-semibold ${availQty > 0 ? "text-[var(--success)]" : "text-[var(--error)]"}`}>
               {availQty > 0 ? `In stock (${availQty} available)` : "Out of stock"}
@@ -505,6 +679,43 @@ export function ProductDetailPage() {
           ) : (
             <p className="text-xs text-[var(--muted-text)]">Choose a valid size to see live stock.</p>
           )}
+
+          {outOfStockSizes.length > 0 ? (
+            <div className="rounded-lg border border-[var(--subtle-border)] bg-[var(--soft-surface)] p-2.5 text-[11px] space-y-1.5">
+              <p className="font-semibold text-[var(--ink)] flex items-center gap-1">
+                <Bell className="h-3.5 w-3.5 text-[var(--strong-accent)]" /> Back-in-Stock Alerts (In-App Demo)
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {outOfStockSizes.slice(0, 3).map((sz) => {
+                  const vObj = variants.find((v) => v.color_name === selectedColor && v.size_label === sz.label);
+                  const already = savedAlerts.some((a) => a.variantId === vObj?.id);
+                  return (
+                    <button
+                      key={sz.label}
+                      type="button"
+                      disabled={already}
+                      onClick={() => {
+                        if (!vObj) return;
+                        const next = saveStockAlert({
+                          productId: product.id,
+                          variantId: vObj.id,
+                          productSlug: product.slug,
+                          productTitle: product.title,
+                          variantLabel: `${selectedColor} / ${sz.label}`,
+                        });
+                        setSavedAlerts(next);
+                        setStockAlertNotice(`Saved local back-in-stock reminder for ${sz.label}.`);
+                      }}
+                      className="rounded-md border border-[var(--subtle-border)] bg-[var(--surface)] px-2 py-1 font-medium hover:bg-[var(--soft-surface)] disabled:opacity-60 cursor-pointer"
+                    >
+                      {already ? `Alert Set (${sz.label})` : `Notify ${sz.label}`}
+                    </button>
+                  );
+                })}
+              </div>
+              {stockAlertNotice ? <p className="text-[var(--success)] font-medium">{stockAlertNotice}</p> : null}
+            </div>
+          ) : null}
 
           {selectionError ? (
             <p role="alert" className="text-xs font-semibold text-[var(--error)]">{selectionError}</p>
@@ -602,20 +813,49 @@ export function ProductDetailPage() {
             <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>7-day return / size exchange subject to approved condition rules.</span>
           </div>
+
+          {activeOffers.length > 0 ? (
+            <div className="border-t border-[var(--subtle-border)] pt-3 space-y-2">
+              <p className="text-xs font-semibold uppercase tracking-[0.05em] text-[var(--muted-text)] flex items-center gap-1">
+                <Tag className="h-3.5 w-3.5 text-[var(--strong-accent)]" /> Available Offers
+              </p>
+              <ul className="space-y-1.5 text-xs">
+                {activeOffers.map((of) => (
+                  <li key={of.id} className="rounded-lg bg-[var(--soft-surface)] px-3 py-2 flex items-center justify-between gap-2">
+                    <span className="truncate font-medium">{of.title}</span>
+                    {of.code ? <Badge tone="accent">{of.code}</Badge> : null}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
         </div>
       </div>
 
       {/* Reviews & Submit Review */}
       <section className="border-t border-[var(--subtle-border)] pt-10 grid grid-cols-1 lg:grid-cols-12 gap-8">
         <div className="lg:col-span-7 space-y-4">
-          <h2 className="font-display text-3xl font-bold uppercase">
-            Customer Reviews ({data.rating_summary?.review_count || 0})
-          </h2>
-          {(data.reviews || []).length === 0 ? (
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="font-display text-3xl font-bold uppercase">
+              Customer Reviews ({data.rating_summary?.review_count || 0})
+            </h2>
+            <select
+              aria-label="Sort customer reviews"
+              value={reviewSort}
+              onChange={(e) => setReviewSort(e.target.value)}
+              className="min-h-[40px] rounded-lg border border-[var(--control-border)] bg-[var(--surface)] px-3 text-xs font-semibold"
+            >
+              <option value="newest">Newest First</option>
+              <option value="highest">Highest Rating</option>
+              <option value="lowest">Lowest Rating</option>
+              <option value="verified">Verified Purchase First</option>
+            </select>
+          </div>
+          {sortedReviews.length === 0 ? (
             <p className="text-sm text-[var(--muted-text)]">No moderated reviews published yet.</p>
           ) : (
             <div className="space-y-3">
-              {data.reviews.map((rev) => (
+              {sortedReviews.map((rev) => (
                 <article key={rev.id} className="rounded-xl border border-[var(--subtle-border)] p-4 space-y-1.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
@@ -689,15 +929,43 @@ export function ProductDetailPage() {
         </div>
       </section>
 
-      {/* Related Products */}
-      {(data.related_products || []).length > 0 ? (
-        <section className="border-t border-[var(--subtle-border)] pt-10 space-y-5">
-          <h2 className="font-display text-3xl font-bold uppercase">Related Styles</h2>
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
-            {data.related_products.slice(0, 4).map((rp) => (
-              <ProductCard key={rp.id} product={rp} />
-            ))}
-          </div>
+      {/* Related & Rule-Based Discovery Recommendations */}
+      {(data.related_products || []).length > 0 || recs.sameBrand.length > 0 || recs.similarPrice.length > 0 ? (
+        <section className="border-t border-[var(--subtle-border)] pt-10 space-y-8">
+          {(data.related_products || []).length > 0 ? (
+            <div className="space-y-4">
+              <h2 className="font-display text-3xl font-bold uppercase">Similar Styles</h2>
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
+                {data.related_products.slice(0, 4).map((rp) => (
+                  <ProductCard key={rp.id} product={rp} />
+                ))}
+              </div>
+            </div>
+          ) : null}
+
+          {recs.sameBrand.length > 0 ? (
+            <div className="space-y-4">
+              <div>
+                <h2 className="font-display text-2xl font-bold uppercase">More From This Brand</h2>
+                <p className="text-xs text-[var(--muted-text)]">Rule-based match by brand catalogue attribute.</p>
+              </div>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
+                {recs.sameBrand.map((rp) => <ProductCard key={rp.id} product={rp} />)}
+              </div>
+            </div>
+          ) : null}
+
+          {recs.similarPrice.length > 0 ? (
+            <div className="space-y-4">
+              <div>
+                <h2 className="font-display text-2xl font-bold uppercase">Similar Price Range</h2>
+                <p className="text-xs text-[var(--muted-text)]">Rule-based suggestions within ±25% of current price.</p>
+              </div>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
+                {recs.similarPrice.map((rp) => <ProductCard key={rp.id} product={rp} />)}
+              </div>
+            </div>
+          ) : null}
         </section>
       ) : null}
 
@@ -721,26 +989,51 @@ export function ProductDetailPage() {
         </div>
       </Modal>
 
-      {/* Size Chart Modal */}
+      {/* Size Chart Modal (UK / US / EU / CM) */}
       <RecentlyViewed key={slug} slug={slug} title={product.title} />
-      <Modal open={sizeChartOpen} onClose={() => setSizeChartOpen(false)} title={product.size_chart?.name || "Size Guide"} maxWidth="max-w-lg">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead>
-              <tr className="border-b border-[var(--subtle-border)] text-xs uppercase text-[var(--muted-text)]">
-                <th className="py-2 pr-4">Size</th>
-                <th className="py-2">Measurement</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(product.size_chart?.rows || []).map((row, idx) => (
-                <tr key={idx} className="border-b border-[var(--subtle-border)]">
-                  <td className="py-2 pr-4 font-semibold">{row.size}</td>
-                  <td className="py-2">{row.cm ? `${row.cm} cm` : row.chest_in ? `${row.chest_in} in chest` : JSON.stringify(row)}</td>
+      <Modal open={sizeChartOpen} onClose={() => setSizeChartOpen(false)} title={product.size_chart?.name || "Footwear & Apparel Size Guide"} maxWidth="max-w-lg">
+        <div className="space-y-4 overflow-x-auto">
+          {(product.size_chart?.rows || []).length > 0 ? (
+            <table className="w-full text-left text-sm">
+              <thead>
+                <tr className="border-b border-[var(--subtle-border)] text-xs uppercase text-[var(--muted-text)]">
+                  <th className="py-2 pr-4">Size</th>
+                  <th className="py-2">Measurement</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {product.size_chart.rows.map((row, idx) => (
+                  <tr key={idx} className="border-b border-[var(--subtle-border)]">
+                    <td className="py-2 pr-4 font-semibold">{row.size}</td>
+                    <td className="py-2">{row.cm ? `${row.cm} cm` : row.chest_in ? `${row.chest_in} in chest` : JSON.stringify(row)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : null}
+
+          {product.requires_shoe_size ? (
+            <div className="space-y-2">
+              <p className="text-xs font-semibold uppercase text-[var(--muted-text)]">International Footwear Conversion (Reference)</p>
+              <table className="w-full text-left text-xs tabular-nums">
+                <thead>
+                  <tr className="border-b border-[var(--subtle-border)] text-[var(--muted-text)]">
+                    <th className="py-2">UK</th><th className="py-2">US</th><th className="py-2">EU</th><th className="py-2">Foot Length (CM)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {FOOTWEAR_SIZE_CHART.map((r) => (
+                    <tr key={r.uk} className="border-b border-[var(--subtle-border)]">
+                      <td className="py-1.5 font-semibold">{r.uk}</td>
+                      <td className="py-1.5">{r.us}</td>
+                      <td className="py-1.5">{r.eu}</td>
+                      <td className="py-1.5">{r.cm} cm</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : null}
         </div>
       </Modal>
     </div>
