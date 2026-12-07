@@ -18,6 +18,7 @@ test-results/
 .env
 .env.local
 .env.*.local
+supabase/.temp/
 
 # OS & editors
 .DS_Store
