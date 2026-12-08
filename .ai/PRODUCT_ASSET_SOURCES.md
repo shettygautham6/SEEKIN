@@ -1,7 +1,15 @@
 # SNEAKIN Product Asset Sources and Rights Log
 
-**Updated:** 2026-12-07 (Asia/Kolkata)  
+**Updated:** 2026-12-08 (Asia/Kolkata)  
 **Scope:** Exact-product identification and image clearance for the academic B2C prototype.
+
+## CC0 1.0 Branded Acquisitions & SEEKIN Studio Media — 2026-12-08 (IST)
+
+- **Verified `CC0 1.0` Public Domain Acquisitions (`2` Branded SKUs):**
+  - `demo-seed-p-036` — `adidas Samba OG` (`B75806`, `Cloud White / Core Black / Gum`): Wikimedia Commons [`File:Adidas_Samba_OG.jpg`](https://commons.wikimedia.org/wiki/File:Adidas_Samba_OG.jpg) (`CC0 1.0 Universal`, author `LeDroider`; raw `4,000×2,431` JPEG in `product-media/products/demo-seed-p-036/01-side.jpg`, web derivative `1,200×729` WebP in `public/product-media/products/demo-seed-p-036/01-side.webp`).
+  - `demo-seed-p-048` — `New Balance 574 Core` (`ML574EVG`, `Grey / White`): Wikimedia Commons [`File:New_Balance_574.jpg`](https://commons.wikimedia.org/wiki/File:New_Balance_574.jpg) (`CC0 1.0 Universal`, author `LeDroider`; raw `3,136×1,826` JPEG in `product-media/products/demo-seed-p-048/01-side.jpg`, web derivative `1,200×699` WebP in `public/product-media/products/demo-seed-p-048/01-side.webp`).
+- **SEEKIN Fictional Store-Brand AI Studio Photos (`13` New Primary WebPs):** Generated `1,200×1,200` `ai_demonstration` studio assets for `demo-seed-p-005`, `006`, `007`, `008`, `010`, `079`, `088`, `097`, `seekin-pro-laces-demo`, `care-seekin-essential-cleaning-kit`, `care-seekin-magnetic-shoe-storage-box`, `kids-tee-seekin-kinetic-oversized`, and `men-tee-seekin-oversized-tech-mesh`. Zero third-party trademarks or AI-fabricated branded shoes were created.
+- **SQL Migration:** Wired locally via `src/lib/localProductMedia.js` and packaged cleanly for manual Supabase SQL Editor execution in `cc0_and_seekin_media_upgrade.sql` (`4.3.2-cc0-and-seekin-media`). Remaining `137` branded SKUs (`16` guide records + catalogue items without CC0/authorized photos) remain `blocked_license` until distributor/brand assets are uploaded in `/admin/catalogue`.
 
 ## Current verified state
 

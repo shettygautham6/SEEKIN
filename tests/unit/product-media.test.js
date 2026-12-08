@@ -92,4 +92,27 @@ describe("product media completion & local AI asset hydration", () => {
       { id: "video", media_type: "video", storage_path: "products/nike/clip.mp4" },
     ])).toEqual([{ id: "video", media_type: "video", storage_path: "products/nike/clip.mp4" }]);
   });
+
+  it("hydrates verified CC0 branded photos as genuine_licensed (not AI Demo) and resolves SEEKIN expansion assets", () => {
+    const samba = resolveCardMediaPaths({
+      slug: "demo-seed-p-036",
+      brand_slug: "adidas",
+      title: "adidas Samba OG (CC0 Demo)",
+      image_path: "/demo-assets/sneakers-sky.svg",
+    });
+    expect(samba.imagePath).toBe("/product-media/products/demo-seed-p-036/01-side.webp");
+    expect(samba.isAiDemo).toBe(false);
+
+    const sambaGallery = mergeLocalHybridGallery({ slug: "demo-seed-p-036", brand_slug: "adidas" }, []);
+    expect(sambaGallery).toHaveLength(1);
+    expect(sambaGallery[0].asset_classification).toBe("genuine_licensed");
+
+    const kit = resolveCardMediaPaths({
+      slug: "care-seekin-essential-cleaning-kit",
+      brand_slug: "seekin",
+      image_path: null,
+    });
+    expect(kit.imagePath).toBe("/product-media/products/accessories-gear/care-seekin-essential-cleaning-kit/01-primary.webp");
+    expect(kit.isAiDemo).toBe(true);
+  });
 });

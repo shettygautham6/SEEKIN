@@ -1,5 +1,13 @@
 # SNEAKIN demo verification
 
+## CC0 Branded + SEEKIN Media Expansion Verification (2026-12-08 IST, post-final code edit)
+
+- **ESLint (`pnpm.cmd lint`):** Passed (`0` errors, `0` warnings).
+- **Unit tests (`pnpm.cmd test`):** Passed **`57/57` tests across `9` files** (`579ms`), including `tests/unit/product-media.test.js` (`8` tests verifying `demo-seed-p-036` `genuine_licensed` non-AI handling and `care-seekin-essential-cleaning-kit` AI demo handling).
+- **Production build (`pnpm.cmd build`):** Passed in `1.26s`; existing lazy `model-viewer` chunk warning (`1,024.82 kB` / `290.40 kB` gzip) remains isolated outside main `index` (`237.98 kB` / `65.73 kB` gzip).
+- **Full Playwright + `axe-core` E2E (`SEEKIN_E2E_FIXTURES=1 pnpm.cmd test:e2e --workers 2`):** Passed **`40/40` tests across `desktop-chrome` (`1440×900`) and `mobile-320` (`320×640`) in `56.1s`**.
+- **Pending Live DB Execution:** `cc0_and_seekin_media_upgrade.sql` (`4.3.2-cc0-and-seekin-media`) is ready for manual Owner execution in Supabase Dashboard SQL Editor; live DB media rows were not written directly from the agent workspace.
+
 ## SEEKIN Brutalist Utility Storefront Verification (2026-12-08 IST, post-final source edit)
 
 - **ESLint (`pnpm.cmd lint`):** Passed (`0` errors, `0` warnings).

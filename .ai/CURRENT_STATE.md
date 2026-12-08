@@ -1,5 +1,19 @@
 # CURRENT_STATE.md — SEEKIN Resume Point
 
+## CC0 Branded Media, SEEKIN Studio Expansion & Clean Verification — 2026-12-08 (IST)
+
+- **Media & Rights Execution (Options 1–3):**
+  - **Verified `CC0 1.0` Branded Acquisitions (`2` SKUs):** Optimized [adidas Samba OG `B75806`](../product-media/products/demo-seed-p-036/01-side.jpg) (`4,000×2,431` JPEG -> [`01-side.webp`](../public/product-media/products/demo-seed-p-036/01-side.webp), `1200×729`) and [New Balance 574 Core `ML574EVG`](../product-media/products/demo-seed-p-048/01-side.jpg) (`3,136×1,826` JPEG -> [`01-side.webp`](../public/product-media/products/demo-seed-p-048/01-side.webp), `1200×699`), wired into [`src/lib/localProductMedia.js`](../src/lib/localProductMedia.js) (`asset_classification: "genuine_licensed"`, `isAiDemo: false`) and [`cc0_and_seekin_media_upgrade.sql`](../cc0_and_seekin_media_upgrade.sql).
+  - **New SEEKIN Studio Photos (`13` SKUs):** Generated & converted `13` `1200×1200` WebP studio images into both `product-media/products/` (`26` total files) and `public/product-media/products/` (`92` total files including 66 3D-Lab WebPs), marking `9` `image-manifest.csv` rows and `4` `category-expansion-manifest.csv` rows `complete` (`demo-seed-p-005/006/007/008/010/079/088/097`, `seekin-pro-laces-demo`, `care-seekin-essential-cleaning-kit`, `care-seekin-magnetic-shoe-storage-box`, `kids-tee-seekin-kinetic-oversized`, `men-tee-seekin-oversized-tech-mesh`). Further SEEKIN generation paused at `gemini-3.1-flash-image` `4h57m23s` rolling `RESOURCE_EXHAUSTED` quota cap.
+  - **Migration Ready:** Created [`cc0_and_seekin_media_upgrade.sql`](../cc0_and_seekin_media_upgrade.sql) (`4.3.2-cc0-and-seekin-media`) to update `demo-seed-p-036` / `demo-seed-p-048` titles, style codes, and colourways, remove `/demo-assets/*.svg` placeholders on updated SKUs, and insert primary `product_media` rows.
+  - **Storefront UI Restored:** Reverted concurrent `PremiumChrome` / `premium-storefront.css` edits back to the verified Brutalist Utility storefront (`aefc8a7`) while preserving all new media assets and unit test coverage ([`tests/unit/product-media.test.js`](../tests/unit/product-media.test.js)).
+- **Verified (post-final code edit):** `pnpm.cmd lint` (`0` errors), `pnpm.cmd test` (**`57/57` passed across `9` files**, `579ms`), `pnpm.cmd build` (`1.26s`, lazy `model-viewer` chunk `1,024.82 kB` / `290.40 kB` gzip), and isolated Playwright + `axe-core` (`SEEKIN_E2E_FIXTURES=1 pnpm.cmd test:e2e --workers 2`: **`40/40` passed in `56.1s`** across `desktop-chrome` & `mobile-320`).
+- **Pending Owner / External Gates:**
+  1. Execute [`cc0_and_seekin_media_upgrade.sql`](../cc0_and_seekin_media_upgrade.sql) manually in Supabase Dashboard SQL Editor (alongside confirming `storefront_support_order_guard.sql` & `phase_3_access_hardening.sql` / `3.0.1-access-hardening` if not yet run).
+  2. Supply authorized B2B/distributor images for the remaining `137` third-party branded SKUs (plus secondary angles) via `/admin/catalogue`.
+  3. Resume queued SEEKIN AI generation after `gemini-3.1-flash-image` quota resets.
+  4. Razorpay Edge Function deployment/secrets and Vercel preview deep-link refresh check.
+
 ## SEEKIN Brutalist Utility Storefront Redesign — 2026-12-08 (IST)
 
 - **Implemented & Verified (Storefront Only; `/admin/*` & `/staff/*` unchanged):**

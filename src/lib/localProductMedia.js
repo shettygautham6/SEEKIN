@@ -132,12 +132,134 @@ export const LOCAL_AI_MEDIA_BY_SLUG = Object.freeze({
       alt_text: "Apex Sneakers Series 4 (DEMO) Obsidian — Lateral side profile (AI demonstration)",
     },
   ],
+  "demo-seed-p-005": [
+    {
+      angle: "side",
+      color_name: "Energy Pink",
+      storage_path: "/product-media/products/demo-seed-p-005/01-side.webp",
+      alt_text: "Terra Sneakers Series 5 (DEMO) Energy Pink — Lateral side profile (AI demonstration)",
+    },
+  ],
+  "demo-seed-p-006": [
+    {
+      angle: "side",
+      color_name: "Sky Pulse",
+      storage_path: "/product-media/products/demo-seed-p-006/01-side.webp",
+      alt_text: "Aero Sneakers Series 6 (DEMO) Sky Pulse — Lateral side profile (AI demonstration)",
+    },
+  ],
+  "demo-seed-p-007": [
+    {
+      angle: "side",
+      color_name: "Solar Amber",
+      storage_path: "/product-media/products/demo-seed-p-007/01-side.webp",
+      alt_text: "Court Sneakers Series 7 (DEMO) Solar Amber — Lateral side profile (AI demonstration)",
+    },
+  ],
+  "demo-seed-p-008": [
+    {
+      angle: "side",
+      color_name: "Ultraviolet",
+      storage_path: "/product-media/products/demo-seed-p-008/01-side.webp",
+      alt_text: "Cloud Sneakers Series 8 (DEMO) Ultraviolet — Lateral side profile (AI demonstration)",
+    },
+  ],
   "demo-seed-p-009": [
     {
       angle: "side",
       color_name: "Obsidian",
       storage_path: "/product-media/products/demo-seed-p-009/01-side.webp",
       alt_text: "Street Sneakers Series 9 (DEMO) Obsidian — Lateral side profile (AI demonstration)",
+    },
+  ],
+  "demo-seed-p-010": [
+    {
+      angle: "side",
+      color_name: "Energy Pink",
+      storage_path: "/product-media/products/demo-seed-p-010/01-side.webp",
+      alt_text: "Kinetic Sneakers Series 10 (DEMO) Energy Pink — Lateral side profile (AI demonstration)",
+    },
+  ],
+  "demo-seed-p-036": [
+    {
+      angle: "side",
+      color_name: null,
+      asset_classification: "genuine_licensed",
+      storage_path: "/product-media/products/demo-seed-p-036/01-side.webp",
+      alt_text: "adidas Samba OG (B75806) Cloud White / Core Black / Gum — Lateral side profile (CC0 1.0 Public Domain)",
+    },
+  ],
+  "demo-seed-p-048": [
+    {
+      angle: "side",
+      color_name: null,
+      asset_classification: "genuine_licensed",
+      storage_path: "/product-media/products/demo-seed-p-048/01-side.webp",
+      alt_text: "New Balance 574 Core (ML574EVG) Grey / White — Lateral side profile (CC0 1.0 Public Domain)",
+    },
+  ],
+  "demo-seed-p-079": [
+    {
+      angle: "front",
+      color_name: "Obsidian",
+      storage_path: "/product-media/products/demo-seed-p-079/01-front.webp",
+      alt_text: "Street T Shirts Series 79 (DEMO) Obsidian — Front studio view (AI demonstration)",
+    },
+  ],
+  "demo-seed-p-088": [
+    {
+      angle: "front",
+      color_name: "Ultraviolet",
+      storage_path: "/product-media/products/demo-seed-p-088/01-front.webp",
+      alt_text: "Cloud Accessories Series 88 (DEMO) Technical Ripstop Crossbody Bag — Front studio view (AI demonstration)",
+    },
+  ],
+  "demo-seed-p-097": [
+    {
+      angle: "front",
+      color_name: "Solar Amber",
+      storage_path: "/product-media/products/demo-seed-p-097/01-front.webp",
+      alt_text: "Court Accessories Series 97 (DEMO) Ribbed Performance Crew Socks — Front studio view (AI demonstration)",
+    },
+  ],
+  "seekin-pro-laces-demo": [
+    {
+      angle: "front",
+      color_name: "White",
+      storage_path: "/product-media/products/seekin-pro-laces-demo/01-front.webp",
+      alt_text: "SEEKIN Reflective Laces (DEMO) White — Coiled studio view (AI demonstration)",
+    },
+  ],
+  "care-seekin-essential-cleaning-kit": [
+    {
+      angle: "side",
+      color_name: null,
+      storage_path: "/product-media/products/accessories-gear/care-seekin-essential-cleaning-kit/01-primary.webp",
+      alt_text: "SEEKIN Essential Sneaker Cleaning Kit — Studio view (AI demonstration)",
+    },
+  ],
+  "care-seekin-magnetic-shoe-storage-box": [
+    {
+      angle: "three-quarter",
+      color_name: null,
+      storage_path: "/product-media/products/accessories-gear/care-seekin-magnetic-shoe-storage-box/01-primary.webp",
+      alt_text: "SEEKIN Clear Magnetic Drop-Front Shoe Storage Box — Studio view (AI demonstration)",
+    },
+  ],
+  "kids-tee-seekin-kinetic-oversized": [
+    {
+      angle: "front",
+      color_name: null,
+      storage_path: "/product-media/products/kids-tshirts/kids-tee-seekin-kinetic-oversized/01-primary.webp",
+      alt_text: "SEEKIN Kids Kinetic Sneaker Illustration Oversized Tee — Studio flat-lay (AI demonstration)",
+    },
+  ],
+  "men-tee-seekin-oversized-tech-mesh": [
+    {
+      angle: "front",
+      color_name: null,
+      storage_path: "/product-media/products/men-tshirts/men-tee-seekin-oversized-tech-mesh/01-primary.webp",
+      alt_text: "SEEKIN Men's Oversized Tech-Mesh Training T-Shirt — Studio view (AI demonstration)",
     },
   ],
 });
@@ -224,12 +346,13 @@ export function resolveCardMediaPaths(product) {
   if (!product) return { imagePath: "", imageAlt: "", hoverPath: "", hoverAlt: "", isAiDemo: false };
   const localSet = LOCAL_AI_MEDIA_BY_SLUG[product.slug] || [];
   if (isLegacyOrMissingPath(product.image_path) && localSet.length > 0) {
+    const primaryClass = localSet[0].asset_classification || "ai_demonstration";
     return {
       imagePath: localSet[0].storage_path,
       imageAlt: localSet[0].alt_text,
       hoverPath: localSet[1]?.storage_path || "",
       hoverAlt: localSet[1]?.alt_text || "",
-      isAiDemo: true,
+      isAiDemo: primaryClass === "ai_demonstration" || primaryClass === "licensed_sample_demo",
     };
   }
   const isThirdPartyBrand = Boolean(product.brand_slug && product.brand_slug !== "seekin");
@@ -267,9 +390,12 @@ export function mergeLocalHybridGallery(product, dbMedia = [], variants = []) {
   const hydratedImages =
     !hasRealDbImages && localSet.length > 0
       ? localSet.map((item, idx) => {
-          const matchedVariant = variants.find(
-            (v) => v.color_name && item.color_name && v.color_name.toLowerCase() === item.color_name.toLowerCase()
-          );
+          const itemClass = item.asset_classification || classification;
+          const matchedVariant = item.color_name
+            ? variants.find(
+                (v) => v.color_name && v.color_name.toLowerCase() === item.color_name.toLowerCase()
+              )
+            : null;
           return {
             id: `local-${slug}-img-${idx}`,
             variant_id: matchedVariant?.id || null,
@@ -280,9 +406,9 @@ export function mergeLocalHybridGallery(product, dbMedia = [], variants = []) {
             is_primary: idx === 0,
             sort_order: idx,
             angle: item.angle,
-            asset_classification: classification,
+            asset_classification: itemClass,
             metadata_json: {
-              asset_classification: classification,
+              asset_classification: itemClass,
               angle: item.angle,
               color_name: item.color_name || null,
             },

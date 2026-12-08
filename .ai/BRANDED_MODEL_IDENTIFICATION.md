@@ -24,7 +24,7 @@
 | `demo-seed-p-032` | Puma | footwear | Solar Amber | PUMA Palermo Leather Sneakers | `402692_01` | https://in.puma.com/in/en/pd/palermo-unisex-sneakers/396463 | `blocked_license` |
 | `demo-seed-p-033` | Reebok | footwear | Ultraviolet | Reebok Nano X2 | `GW5146` | https://www.reebok.in/ | `blocked_license` |
 | `demo-seed-p-035` | Vans | footwear | Energy Pink | Vans Old Skool | `VN000Z4FBA2` | https://www.vans.com/ | `blocked_license` |
-| `demo-seed-p-036` | Adidas | footwear | Sky Pulse | adidas Samba OG | `B75806` | https://www.adidas.co.in/samba-og-shoes/B75806.html | `blocked_license` |
+| `demo-seed-p-036` | Adidas | footwear | Sky Pulse *(Ref: Cloud White / Core Black / Gum)* | adidas Samba OG | `B75806` | https://commons.wikimedia.org/wiki/File:Adidas_Samba_OG.jpg | `cc0_1_0_acquired` (`products/demo-seed-p-036/01-side.jpg`) |
 | `demo-seed-p-037` | Comet | footwear | Solar Amber | Comet Aeres (Oakwood/Haze series) | `Verify exact colorway SKU on wearcomet.com` | https://www.wearcomet.com/ | `blocked_license` |
 | `demo-seed-p-038` | Gully Labs | footwear | Ultraviolet | Gully Labs Gully Number 001 - Baaz (Leila Navy / Chaaya) | `GL-001-BAAZ (Verify official SKU)` | https://www.gullylabs.com/ | `blocked_license` |
 | `demo-seed-p-039` | New Balance | footwear | Obsidian | New Balance 2002R | `M2002RBK` | https://www.newbalance.com/ | `blocked_license` |
@@ -35,7 +35,7 @@
 | `demo-seed-p-045` | Adidas | footwear | Energy Pink | adidas Gazelle Indoor | `IH9647` | https://www.adidas.co.in/ | `blocked_license` |
 | `demo-seed-p-046` | Comet | footwear | Sky Pulse | Comet X Lows (Snow/Madagascar series) | `Verify exact colorway SKU on wearcomet.com` | https://www.wearcomet.com/ | `blocked_license` |
 | `demo-seed-p-047` | Gully Labs | footwear | Solar Amber | Gully Labs Gully Number 001 - Baaz (Noor Yellow) | `GL-001-BAAZ (Verify official SKU)` | https://www.gullylabs.com/ | `blocked_license` |
-| `demo-seed-p-048` | New Balance | footwear | Ultraviolet | New Balance 574 Core | `ML574EVG` | https://www.newbalance.com/pd/574-core/ML574EVG-4E-09.html | `blocked_license` |
+| `demo-seed-p-048` | New Balance | footwear | Ultraviolet *(Ref: Grey / White)* | New Balance 574 Core | `ML574EVG` | https://commons.wikimedia.org/wiki/File:New_Balance_574.jpg | `cc0_1_0_acquired` (`products/demo-seed-p-048/01-side.jpg`) |
 | `demo-seed-p-049` | Nike | footwear | Obsidian | Nike Air Force 1 '07 | `CW2288-001` | https://www.nike.com/nl/en/t/air-force-1-07-mens-shoes-n8juM1H2/CW2288-001 | `blocked_license` |
 | `demo-seed-p-050` | Puma | footwear | Energy Pink | PUMA Speedcat Sneakers | `406329_31` | https://in.puma.com/ | `blocked_license` |
 | `demo-seed-p-051` | Reebok | footwear | Sky Pulse | Reebok Classic Leather | `GY0954` | https://www.reebok.in/ | `blocked_license` |
