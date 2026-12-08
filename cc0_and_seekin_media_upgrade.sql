@@ -18,14 +18,13 @@ WHERE slug = 'demo-seed-p-036';
 UPDATE public.variants v
 SET color_name = 'Cloud White / Core Black',
     color_hex = '#F4F4F5',
-    canonical_option_key = v.size_label || '|Cloud White / Core Black'
+    canonical_option_key = COALESCE(v.size_label, 'ONE_SIZE') || '|Cloud White / Core Black|' || v.sku
 FROM public.products p
 WHERE v.product_id = p.id
   AND p.slug = 'demo-seed-p-036'
-  AND v.color_name <> 'Cloud White / Core Black'
-  AND NOT EXISTS (
-    SELECT 1 FROM public.variants v2
-    WHERE v2.product_id = p.id AND v2.canonical_option_key = (v.size_label || '|Cloud White / Core Black')
+  AND (
+    v.color_name IS DISTINCT FROM 'Cloud White / Core Black'
+    OR v.canonical_option_key IS DISTINCT FROM (COALESCE(v.size_label, 'ONE_SIZE') || '|Cloud White / Core Black|' || v.sku)
   );
 
 UPDATE public.products
@@ -37,14 +36,13 @@ WHERE slug = 'demo-seed-p-048';
 UPDATE public.variants v
 SET color_name = 'Grey / White',
     color_hex = '#8E9196',
-    canonical_option_key = v.size_label || '|Grey / White'
+    canonical_option_key = COALESCE(v.size_label, 'ONE_SIZE') || '|Grey / White|' || v.sku
 FROM public.products p
 WHERE v.product_id = p.id
   AND p.slug = 'demo-seed-p-048'
-  AND v.color_name <> 'Grey / White'
-  AND NOT EXISTS (
-    SELECT 1 FROM public.variants v2
-    WHERE v2.product_id = p.id AND v2.canonical_option_key = (v.size_label || '|Grey / White')
+  AND (
+    v.color_name IS DISTINCT FROM 'Grey / White'
+    OR v.canonical_option_key IS DISTINCT FROM (COALESCE(v.size_label, 'ONE_SIZE') || '|Grey / White|' || v.sku)
   );
 
 -- Remove synthetic /demo-assets/*.svg placeholders on updated slugs so verified photos become primary
@@ -62,11 +60,11 @@ WHERE pm.product_id = p.id
 -- Attach verified CC0 1.0 & SEEKIN studio WebP media rows cleanly
 INSERT INTO public.product_media (
   product_id, media_type, storage_bucket, storage_path, alt_text,
-  is_primary, sort_order, asset_classification, angle, license_status, attribution_text, metadata_json
+  is_primary, sort_order, asset_classification, angle, source_url, license_status, attribution_text, metadata_json
 )
 SELECT
   p.id, 'image', 'product-media', m.storage_path, m.alt_text,
-  TRUE, 0, m.classification, m.angle, 'confirmed', m.attribution,
+  TRUE, 0, m.classification, m.angle, m.source_url, 'confirmed', m.attribution,
   jsonb_build_object(
     'asset_classification', m.classification,
     'angle', m.angle,
