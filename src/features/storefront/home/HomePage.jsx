@@ -156,7 +156,7 @@ export function HomePage() {
                 SEEKIN™ // BEST OR NOTHING // LAB_01
               </span>
               <h1 id="campaign-hero-heading" className="font-display text-4xl font-black uppercase leading-[0.92] tracking-tight md:text-6xl">
-                Built for pace. Styled for the street.
+                Step into your style.
               </h1>
               <p className="text-xs leading-relaxed text-zinc-200 md:text-sm uppercase tracking-[0.03em]">
                 High-performance footwear architecture for extreme urban durability — multi-brand silhouettes inspected in real-time 3D.

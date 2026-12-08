@@ -1,0 +1,96 @@
+/* Premium retail presentation. Scoped so the admin and staff applications stay intact. */
+.storefront-premium {
+  --premium-ink: #191817;
+  --premium-muted: #6d6a66;
+  --premium-line: #e8e5df;
+  --premium-paper: #fff;
+  --premium-warm: #f5f2ec;
+  --surface: #fff;
+  --soft-surface: #f6f5f2;
+  --ink: #191817;
+  --ink-inverse: #fff;
+  --muted-text: #6d6a66;
+  --subtle-border: #e8e5df;
+  --control-border: #d5d1ca;
+  --strong-accent: #9c2e25;
+  background: var(--premium-paper);
+  color: var(--premium-ink);
+  font-family: Inter, "Noto Sans Devanagari", "Noto Sans Kannada", system-ui, sans-serif;
+  border: 0 !important;
+}
+.storefront-premium h1, .storefront-premium h2, .storefront-premium h3,
+.storefront-premium .font-display {
+  font-family: Manrope, Inter, "Noto Sans Devanagari", "Noto Sans Kannada", system-ui, sans-serif;
+  font-weight: 750;
+  text-transform: none;
+  letter-spacing: -.035em;
+}
+.storefront-premium .brutalist-border, .storefront-premium .brutalist-border-b,
+.storefront-premium .brutalist-border-t, .storefront-premium .brutalist-border-l,
+.storefront-premium .brutalist-border-r { border-color: var(--premium-line) !important; border-width: 1px !important; }
+.storefront-premium .brutalist-shadow, .storefront-premium .brutalist-shadow-sm { box-shadow: none !important; }
+.storefront-premium .brutalist-btn, .storefront-premium .brutalist-input { border-radius: 4px; }
+.storefront-premium > header { background: #fff; border: 0 !important; box-shadow: 0 1px 0 var(--premium-line); }
+.storefront-premium > header > div:first-child { background: #211f1c !important; color: #fff !important; border: 0 !important; letter-spacing: .08em; }
+.storefront-premium > header nav a, .storefront-premium > header nav button { border-color: transparent !important; background: transparent !important; color: #252320 !important; border-radius: 3px; }
+.storefront-premium > header nav a:hover, .storefront-premium > header nav button:hover { background: var(--premium-warm) !important; }
+.storefront-premium > header [role="region"] { background: #fff; box-shadow: 0 12px 24px #19181712; }
+.storefront-premium main { flex: 1; }
+.storefront-premium article.group { border: 0 !important; background: #fff !important; padding: 0 !important; transition: transform .18s ease; }
+.storefront-premium article.group:hover { transform: translateY(-2px); }
+.storefront-premium article.group > div:first-child { border: 0 !important; background: #f6f5f2 !important; padding: 0 !important; }
+.storefront-premium article.group > div:last-child { padding-inline: 0 !important; }
+.storefront-premium article.group .uppercase { text-transform: none; }
+.storefront-premium .featured-product { color: #191817; background: #f3f0e9; border: 0; border-radius: 4px; --feature-accent: #b82f24; }
+.storefront-premium .featured-product__backdrop { color: #1918170b; }
+.storefront-premium .featured-product__eyebrow, .storefront-premium .featured-product__description { color: #625e59; }
+.storefront-premium .featured-product__fact { color: #393632; background: #e9e4da; }
+.storefront-premium .featured-product button, .storefront-premium .featured-product__size select { border: 1px solid #c9c4ba; border-radius: 3px; color: #191817; background: #fff; }
+.storefront-premium .featured-product .featured-product__buy { background: #191817; color: #fff; border-color: #191817; }
+.storefront-premium .featured-product__added { color: #176b43; }
+.storefront-premium footer { border: 0 !important; border-top: 1px solid var(--premium-line) !important; background: #f7f6f3; margin-top: 3rem; }
+.storefront-premium footer > div:last-child { background: #211f1c !important; }
+.storefront-premium .premium-hero { position: relative; display: grid; min-height: clamp(420px, 49vw, 650px); overflow: hidden; align-items: end; background: #33302b; color: #fff; border-radius: 4px; }
+.storefront-premium .premium-hero picture, .storefront-premium .premium-hero picture img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.storefront-premium .premium-hero picture img { object-fit: cover; object-position: center; }
+.storefront-premium .premium-hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, #171614d9 0%, #1716148c 48%, #17161408 100%); }
+.storefront-premium .premium-hero-content { position: relative; z-index: 1; width: min(720px, 100%); padding: clamp(28px, 6vw, 76px); }
+.storefront-premium .premium-hero h1 { max-width: 12ch; font-size: clamp(2.8rem, 6.5vw, 6.2rem); line-height: .98; }
+.storefront-premium .premium-hero p { max-width: 45ch; color: #f1eee9; line-height: 1.65; }
+.storefront-premium .premium-hero a { border-radius: 3px; letter-spacing: .02em; }
+.storefront-premium .premium-collection-tile { border: 1px solid var(--premium-line) !important; border-radius: 4px; box-shadow: none !important; background: #faf9f6 !important; transition: background-color .18s ease, transform .18s ease; }
+.storefront-premium .premium-collection-tile:hover { transform: translateY(-2px); background: #f2efe9 !important; }
+.storefront-premium .premium-catalogue aside { border: 1px solid var(--premium-line) !important; border-radius: 4px; box-shadow: none !important; background: #fff !important; }
+/* Existing campaign copy, routes, product data and the optional 3D stage are retained. */
+.storefront-premium section:has(#campaign-hero-heading) > div {
+  border: 0 !important;
+  border-radius: 4px;
+  box-shadow: none !important;
+}
+.storefront-premium section:has(#campaign-hero-heading) h1 { max-width: 12ch; font-size: clamp(2.6rem, 5.8vw, 5.6rem); line-height: .98; }
+.storefront-premium section:has(#campaign-hero-heading) p { max-width: 45ch; font-size: .95rem; line-height: 1.65; text-transform: none; }
+.storefront-premium section:has(#campaign-hero-heading) a { min-height: 48px; border-radius: 3px; text-transform: none; }
+.storefront-premium section[aria-label="SEEKIN architecture manifesto"] { display: none; }
+.storefront-premium section:not(:has(#campaign-hero-heading)) article.group { min-width: 0; }
+.storefront-premium .rounded-xl { border-radius: 4px; }
+html[data-theme="dark"] .storefront-premium {
+  --surface: #242321;
+  --soft-surface: #302e2b;
+  --ink: #f5f3ef;
+  --ink-inverse: #191817;
+  --muted-text: #c3beb6;
+  --subtle-border: #48443e;
+  --control-border: #5d584f;
+  color: var(--ink);
+  background: var(--surface);
+}
+html[data-theme="dark"] .storefront-premium article.group { background: var(--surface) !important; }
+html[data-theme="dark"] .storefront-premium article.group > div:first-child { background: var(--soft-surface) !important; }
+@media (max-width: 767px) {
+  .storefront-premium .premium-hero { min-height: 520px; }
+  .storefront-premium .premium-hero::after { background: linear-gradient(0deg, #171614d9 0%, #17161490 55%, #17161410 100%); }
+  .storefront-premium .premium-hero-content { padding: 24px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .storefront-premium *, .storefront-premium *::before, .storefront-premium *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}

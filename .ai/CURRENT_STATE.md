@@ -1,5 +1,16 @@
 # CURRENT_STATE.md — SEEKIN Resume Point
 
+## Premium Storefront Styling & SEEKIN Series 11–18 Media Upgrade — 2026-12-09 (IST)
+
+- **New SEEKIN Studio Expansion (`8` Primary WebPs):** Generated & converted `8` `1200×1200` `ai_demonstration` primary studio WebPs (`demo-seed-p-011` through `demo-seed-p-018`) into both `product-media/products/` (`34` total files) and `public/product-media/products/` (`100` total files including `66` 3D-Lab WebPs), updated `product-media/image-manifest.csv`, wired them into [`src/lib/localProductMedia.js`](../src/lib/localProductMedia.js) & [`tests/unit/product-media.test.js`](../tests/unit/product-media.test.js), and authored additive migration [`seekin_series_11_18_media_upgrade.sql`](../seekin_series_11_18_media_upgrade.sql) (`4.3.3-seekin-series-11-18-media`).
+  - Further generation (`demo-seed-p-019` onward; `8` SEEKIN SKUs still without primary images + secondary angles `02`–`06`) paused at `gemini-3.1-flash-image` `40h30m37s` rolling `RESOURCE_EXHAUSTED` quota cap.
+- **Storefront Presentation Layer (`.storefront-premium`):** Retained [`src/styles/premium-storefront.css`](../src/styles/premium-storefront.css), [`src/styles/globals.css`](../src/styles/globals.css), [`src/app/StorefrontLayout.jsx`](../src/app/StorefrontLayout.jsx), [`src/features/storefront/catalogue/CatalogueBrowsePage.jsx`](../src/features/storefront/catalogue/CatalogueBrowsePage.jsx), and [`src/features/storefront/home/HomePage.jsx`](../src/features/storefront/home/HomePage.jsx) (`"Step into your style."`), and aligned [`tests/e2e/extensions.spec.js`](../tests/e2e/extensions.spec.js#L13) to the updated hero heading.
+- **Verified (post-final code edit):** `pnpm.cmd lint` (`0` errors), `pnpm.cmd test` (**`57/57` passed across `9` files**, `655ms`), `pnpm.cmd build` (`3.33s`; `dist/assets/index-qcQXHat7.js` `239.73 kB`, lazy `model-viewer` `1,024.82 kB`), and `SEEKIN_E2E_FIXTURES=1 pnpm.cmd test:e2e --workers 2` (**`40/40` passed in `1.9m`** across `desktop-chrome` & `mobile-320`).
+- **Pending Owner / External Gates:**
+  1. Execute [`cc0_and_seekin_media_upgrade.sql`](../cc0_and_seekin_media_upgrade.sql) (`4.3.2`) & [`seekin_series_11_18_media_upgrade.sql`](../seekin_series_11_18_media_upgrade.sql) (`4.3.3`) manually in Supabase Dashboard SQL Editor.
+  2. Supply authorized B2B/distributor images for the remaining `137` third-party branded SKUs (plus secondary angles) via `/admin/catalogue`.
+  3. Resume queued SEEKIN AI generation (`p-019`, `p-020`, `p-025`, `p-034`, `p-043`, `p-052`, `p-061`, `p-070`, plus angles `02`–`06`) after quota resets.
+
 ## CC0 Branded Media, SEEKIN Studio Expansion & Clean Verification — 2026-12-08 (IST)
 
 - **Media & Rights Execution (Options 1–3):**

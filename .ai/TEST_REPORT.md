@@ -1,5 +1,12 @@
 # SNEAKIN demo verification
 
+## Premium UI + SEEKIN Series 11–18 Media Verification (2026-12-09 IST, post-final code edit)
+
+- **ESLint (`pnpm.cmd lint`):** Passed (`0` errors, `0` warnings).
+- **Unit tests (`pnpm.cmd test`):** Passed **`57/57` tests across `9` files** (`655ms`).
+- **Production build (`pnpm.cmd build`):** Passed in `3.33s` (`dist/assets/index-qcQXHat7.js` `239.73 kB` / `65.92 kB` gzip; existing lazy `model-viewer` chunk `1,024.82 kB` / `290.40 kB` gzip).
+- **Full Playwright + `axe-core` E2E (`SEEKIN_E2E_FIXTURES=1 pnpm.cmd test:e2e --workers 2`):** Passed **`40/40` tests across `desktop-chrome` (`1440×900`) and `mobile-320` (`320×640`) in `1.9m`** with `.storefront-premium` active and `extensions.spec.js:13` aligned to `"Step into your style."`.
+
 ## CC0 Branded + SEEKIN Media Expansion Verification (2026-12-08 IST, post-final code edit)
 
 - **ESLint (`pnpm.cmd lint`):** Passed (`0` errors, `0` warnings).

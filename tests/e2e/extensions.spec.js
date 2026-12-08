@@ -10,7 +10,7 @@ test("PDP 360 viewer, UK/US/EU/CM size guide, intelligent search, and /compare u
   page.on("pageerror", (err) => pageErrors.push(err.message));
 
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: /Built for pace\. Styled for the street\./i })).toBeVisible({ timeout: 10000 });
+  await expect(page.getByRole("heading", { name: /Step into your style\./i })).toBeVisible({ timeout: 10000 });
   await expect(page.getByRole("link", { name: /Under ₹2,999/i }).first()).toBeVisible();
 
   // Desktop mega-menu and account dropdown (when desktop viewport)

@@ -213,7 +213,7 @@ export function StorefrontLayout() {
           : "";
 
   return (
-    <div className="storefront-brutalist min-h-screen flex flex-col bg-[var(--surface)] text-[var(--ink)] border-4 md:border-8 border-[var(--brutalist-frame-border)]">
+    <div className="storefront-premium min-h-screen flex flex-col bg-[var(--surface)] text-[var(--ink)]">
       <a
         href="#storefront-main"
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 brutalist-border bg-[var(--ink)] px-4 py-2 text-sm font-bold uppercase text-[var(--ink-inverse)]"

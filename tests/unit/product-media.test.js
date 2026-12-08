@@ -114,5 +114,21 @@ describe("product media completion & local AI asset hydration", () => {
     });
     expect(kit.imagePath).toBe("/product-media/products/accessories-gear/care-seekin-essential-cleaning-kit/01-primary.webp");
     expect(kit.isAiDemo).toBe(true);
+
+    const series11 = resolveCardMediaPaths({
+      slug: "demo-seed-p-011",
+      brand_slug: "seekin",
+      image_path: "/demo-assets/sneakers-sky.svg",
+    });
+    expect(series11.imagePath).toBe("/product-media/products/demo-seed-p-011/01-side.webp");
+    expect(series11.isAiDemo).toBe(true);
+
+    const series18 = resolveCardMediaPaths({
+      slug: "demo-seed-p-018",
+      brand_slug: "seekin",
+      image_path: "/demo-assets/sneakers-violet.svg",
+    });
+    expect(series18.imagePath).toBe("/product-media/products/demo-seed-p-018/01-side.webp");
+    expect(series18.isAiDemo).toBe(true);
   });
 });

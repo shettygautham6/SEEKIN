@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "./tokens.css";
+@import "./premium-storefront.css";
 
 @layer base {
   html,

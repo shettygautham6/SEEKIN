@@ -180,6 +180,70 @@ export const LOCAL_AI_MEDIA_BY_SLUG = Object.freeze({
       alt_text: "Kinetic Sneakers Series 10 (DEMO) Energy Pink — Lateral side profile (AI demonstration)",
     },
   ],
+  "demo-seed-p-011": [
+    {
+      angle: "side",
+      color_name: "Sky Pulse",
+      storage_path: "/product-media/products/demo-seed-p-011/01-side.webp",
+      alt_text: "Velocity Sneakers Series 11 (DEMO) Sky Pulse — Lateral side profile (AI demonstration)",
+    },
+  ],
+  "demo-seed-p-012": [
+    {
+      angle: "side",
+      color_name: "Solar Amber",
+      storage_path: "/product-media/products/demo-seed-p-012/01-side.webp",
+      alt_text: "Pulse Sneakers Series 12 (DEMO) Solar Amber — Lateral side profile (AI demonstration)",
+    },
+  ],
+  "demo-seed-p-013": [
+    {
+      angle: "side",
+      color_name: "Ultraviolet",
+      storage_path: "/product-media/products/demo-seed-p-013/01-side.webp",
+      alt_text: "Strider Sneakers Series 13 (DEMO) Ultraviolet — Lateral side profile (AI demonstration)",
+    },
+  ],
+  "demo-seed-p-014": [
+    {
+      angle: "side",
+      color_name: "Obsidian",
+      storage_path: "/product-media/products/demo-seed-p-014/01-side.webp",
+      alt_text: "Apex Sneakers Series 14 (DEMO) Obsidian — Lateral side profile (AI demonstration)",
+    },
+  ],
+  "demo-seed-p-015": [
+    {
+      angle: "side",
+      color_name: "Energy Pink",
+      storage_path: "/product-media/products/demo-seed-p-015/01-side.webp",
+      alt_text: "Terra Sneakers Series 15 (DEMO) Energy Pink — Lateral side profile (AI demonstration)",
+    },
+  ],
+  "demo-seed-p-016": [
+    {
+      angle: "side",
+      color_name: "Sky Pulse",
+      storage_path: "/product-media/products/demo-seed-p-016/01-side.webp",
+      alt_text: "Aero Sneakers Series 16 (DEMO) Sky Pulse — Lateral side profile (AI demonstration)",
+    },
+  ],
+  "demo-seed-p-017": [
+    {
+      angle: "side",
+      color_name: "Solar Amber",
+      storage_path: "/product-media/products/demo-seed-p-017/01-side.webp",
+      alt_text: "Court Sneakers Series 17 (DEMO) Solar Amber — Lateral side profile (AI demonstration)",
+    },
+  ],
+  "demo-seed-p-018": [
+    {
+      angle: "side",
+      color_name: "Ultraviolet",
+      storage_path: "/product-media/products/demo-seed-p-018/01-side.webp",
+      alt_text: "Cloud Sneakers Series 18 (DEMO) Ultraviolet — Lateral side profile (AI demonstration)",
+    },
+  ],
   "demo-seed-p-036": [
     {
       angle: "side",

@@ -126,7 +126,7 @@ export function CatalogueBrowsePage({ routeMode = "shop" }) {
   }
 
   return (
-    <div className="mx-auto max-w-[1440px] space-y-5 px-4 py-8 md:px-8 lg:px-12">
+    <div className="premium-catalogue mx-auto max-w-[1440px] space-y-5 px-4 py-8 md:px-8 lg:px-12">
       <header className="flex flex-wrap items-end justify-between gap-4 brutalist-border-b pb-4">
         <div>
           <h1 className="font-display text-4xl font-black uppercase md:text-5xl">
