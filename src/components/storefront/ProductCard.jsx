@@ -45,7 +45,7 @@ export function ProductCard({ product, wholesale = false }) {
           ) : null}
         </Link>
 
-        <div className="absolute top-2.5 left-2.5 flex flex-wrap gap-1.5 pointer-events-none">
+        <div className="absolute top-2.5 left-2.5 right-14 flex flex-wrap gap-1.5 pointer-events-none">
           {soldOut ? (
             <Badge tone="neutral">Sold out</Badge>
           ) : demo ? (

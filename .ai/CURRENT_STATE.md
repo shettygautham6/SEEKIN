@@ -1,5 +1,17 @@
 # CURRENT_STATE.md — SEEKIN Resume Point
 
+## Live Browser QA (`4.3.2` + `4.3.3` Live DB Confirmed) & Mobile Badge Fix — 2026-12-09 (IST)
+
+- **Live Supabase SQL Execution Confirmed via Browser QA (`http://localhost:5173/`):**
+  - `storefront_get_product_detail` (HTTP `200`) on `/product/demo-seed-p-036` returned `"adidas Samba OG (CC0 Demo)"`, style code `B75806`, `asset_classification: "genuine_licensed"`, `/product-media/products/demo-seed-p-036/01-side.webp` (`1200×729`), and `0` `"AI Demonstration"` badges — confirming `cc0_and_seekin_media_upgrade.sql` (`4.3.2`) is live in Supabase.
+  - `/product/demo-seed-p-011` and `/product/demo-seed-p-015` loaded their `1200×1200` SEEKIN studio WebPs with `"AI Demonstration"` badges (`4.3.3` live), `/shop` (`156` published, `brand=adidas` -> `13`, `brand=seekin&sort=price_asc` -> `34`), and `/product/seekin-3d-studio-demo` (`6/6` WebPs + `/models/seekin-studio-sneaker-demo.glb` HTTP `200`) rendered with `0` console errors, `0` page errors, `0` failed HTTP requests, and `0px` overflow at `1440×900` & `390×844`.
+- **UI & Style Polish:** Bounded [`ProductCard.jsx`](../src/components/storefront/ProductCard.jsx#L48) top-left badge wrapper with `right-14` so `"AI demonstration image"` clears the mobile wishlist/compare action buttons cleanly (`1.575px` clearance verified on `390×844` screenshots), and kept [`premium-storefront.css`](../src/styles/premium-storefront.css) updates.
+- **Verified (post-final code edit):** `pnpm.cmd lint` (`0` errors), `pnpm.cmd test` (**`57/57` passed across `9` files**, `6.40s`), `pnpm.cmd build` (`12.59s`; `dist/assets/index-BnFhzrUc.js` `239.73 kB`, lazy `model-viewer` `1,024.82 kB`), and `SEEKIN_E2E_FIXTURES=1 pnpm.cmd test:e2e --workers 2` (**`40/40` passed in `2.4m`**).
+- **Remaining External / Owner Gates:**
+  1. Supply authorized B2B/distributor images for the remaining `137` third-party branded SKUs (plus secondary angles) via `/admin/catalogue`.
+  2. Resume queued SEEKIN AI generation (`p-019`, `p-020`, `p-025`, `p-034`, `p-043`, `p-052`, `p-061`, `p-070`, plus angles `02`–`06`) after `gemini-3.1-flash-image` `40h30m` rolling quota resets.
+  3. Confirm Razorpay Edge Function deployment/secrets and Vercel preview deep-link refresh verification.
+
 ## Premium Storefront Styling & SEEKIN Series 11–18 Media Upgrade — 2026-12-09 (IST)
 
 - **New SEEKIN Studio Expansion (`8` Primary WebPs):** Generated & converted `8` `1200×1200` `ai_demonstration` primary studio WebPs (`demo-seed-p-011` through `demo-seed-p-018`) into both `product-media/products/` (`34` total files) and `public/product-media/products/` (`100` total files including `66` 3D-Lab WebPs), updated `product-media/image-manifest.csv`, wired them into [`src/lib/localProductMedia.js`](../src/lib/localProductMedia.js) & [`tests/unit/product-media.test.js`](../tests/unit/product-media.test.js), and authored additive migration [`seekin_series_11_18_media_upgrade.sql`](../seekin_series_11_18_media_upgrade.sql) (`4.3.3-seekin-series-11-18-media`).

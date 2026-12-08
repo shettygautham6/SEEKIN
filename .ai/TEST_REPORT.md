@@ -1,5 +1,13 @@
 # SNEAKIN demo verification
 
+## Live QA + ProductCard Mobile Badge Fix Verification (2026-12-09 IST, post-final code edit)
+
+- **ESLint (`pnpm.cmd lint`):** Passed (`0` errors, `0` warnings).
+- **Unit tests (`pnpm.cmd test`):** Passed **`57/57` tests across `9` files** (`6.40s`).
+- **Production build (`pnpm.cmd build`):** Passed in `12.59s` (`dist/assets/index-BnFhzrUc.js` `239.73 kB` / `65.90 kB` gzip; existing lazy `model-viewer` chunk `1,024.82 kB` / `290.40 kB` gzip).
+- **Full Playwright + `axe-core` E2E (`SEEKIN_E2E_FIXTURES=1 pnpm.cmd test:e2e --workers 2`):** Passed **`40/40` tests across `desktop-chrome` (`1440×900`) and `mobile-320` (`320×640`) in `2.4m`** after `ProductCard.jsx` `right-14` mobile badge clearance & `premium-storefront.css` edits.
+- **Live Browser QA (`http://localhost:5173/`):** Verified `1440×900` & `390×844` with `0` console/page/HTTP errors and `0px` horizontal overflow: `/` (`"Step into your style."` + hero 3D canvas), `/product/demo-seed-p-036` (`adidas Samba OG (CC0 Demo)` `B75806`, `1200×729` WebP visible, `genuine_licensed`, `0` AI badges), `/product/demo-seed-p-011` & `/product/demo-seed-p-015` (`1200×1200` studio WebPs), `/shop` (`156` products, Adidas `13`, SEEKIN `34`, zero badge/wishlist overlap on `390×844`), and `/product/seekin-3d-studio-demo` (`6/6` WebPs + `.glb` HTTP `200`).
+
 ## Premium UI + SEEKIN Series 11–18 Media Verification (2026-12-09 IST, post-final code edit)
 
 - **ESLint (`pnpm.cmd lint`):** Passed (`0` errors, `0` warnings).

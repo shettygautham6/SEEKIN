@@ -61,6 +61,25 @@
 .storefront-premium .premium-collection-tile { border: 1px solid var(--premium-line) !important; border-radius: 4px; box-shadow: none !important; background: #faf9f6 !important; transition: background-color .18s ease, transform .18s ease; }
 .storefront-premium .premium-collection-tile:hover { transform: translateY(-2px); background: #f2efe9 !important; }
 .storefront-premium .premium-catalogue aside { border: 1px solid var(--premium-line) !important; border-radius: 4px; box-shadow: none !important; background: #fff !important; }
+.storefront-premium .uppercase { text-transform: none !important; }
+.storefront-premium .tracking-wide,
+.storefront-premium .tracking-wider { letter-spacing: .025em; }
+.storefront-premium .premium-catalogue > header { border-color: var(--premium-line) !important; }
+.storefront-premium main > div > div.grid > div:first-child > div:nth-child(2) {
+  border: 0 !important;
+  border-radius: 4px;
+  background: #f5f3ef !important;
+  padding: clamp(.75rem, 2vw, 1.5rem) !important;
+  box-shadow: none !important;
+}
+.storefront-premium main > div > div.grid > div:nth-child(2) {
+  border: 1px solid var(--premium-line) !important;
+  border-radius: 4px;
+  box-shadow: none !important;
+}
+.storefront-premium footer .font-bold,
+.storefront-premium footer .font-black { font-weight: 650; }
+.storefront-premium footer input { text-transform: none !important; }
 /* Existing campaign copy, routes, product data and the optional 3D stage are retained. */
 .storefront-premium section:has(#campaign-hero-heading) > div {
   border: 0 !important;
