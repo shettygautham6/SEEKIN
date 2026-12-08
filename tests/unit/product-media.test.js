@@ -78,4 +78,18 @@ describe("product media completion & local AI asset hydration", () => {
     const genuineDb = [{ id: "db-1", media_type: "image", storage_path: "products/p1/custom.webp" }];
     expect(mergeLocalHybridGallery({ slug: "seekin-apex-runner-demo" }, genuineDb)).toEqual(genuineDb);
   });
+
+  it("does not use generic demo shoe art to represent another brand's product", () => {
+    const nike = {
+      slug: "nike-dunk-low-demo",
+      title: "Nike Dunk Low",
+      brand_slug: "nike",
+      image_path: "/demo-assets/sneakers-violet.svg",
+    };
+    expect(resolveCardMediaPaths(nike).imagePath).toBe("");
+    expect(mergeLocalHybridGallery(nike, [
+      { id: "svg", media_type: "image", storage_path: "/demo-assets/sneakers-violet.svg" },
+      { id: "video", media_type: "video", storage_path: "products/nike/clip.mp4" },
+    ])).toEqual([{ id: "video", media_type: "video", storage_path: "products/nike/clip.mp4" }]);
+  });
 });

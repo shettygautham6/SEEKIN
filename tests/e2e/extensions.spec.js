@@ -29,7 +29,8 @@ test("PDP 360 viewer, UK/US/EU/CM size guide, intelligent search, and /compare u
 
   await page.goto("/shop");
   await expect(page.locator('nav[aria-label="Breadcrumb"]')).toBeVisible();
-  await expect(page.locator('a[href^="/product/"]').first()).toBeVisible({ timeout: 10000 });
+  const catalogueProductLinks = page.getByTestId("product-title-link");
+  await expect(catalogueProductLinks.first()).toBeVisible({ timeout: 10000 });
 
   // Intelligent search overlay with trending searches & highlighted matches
   await page.getByRole("button", { name: /Search catalogue/i }).click();
@@ -50,7 +51,7 @@ test("PDP 360 viewer, UK/US/EU/CM size guide, intelligent search, and /compare u
 
   // Open PDP -> verify 360 Interactive View + UK/US/EU/CM size conversion
   await page.goto("/shop");
-  await page.locator('a[href^="/product/"]').first().click();
+  await page.getByTestId("product-title-link").first().click();
   await expect(page.getByRole("button", { name: /Interactive View/i })).toBeVisible({ timeout: 10000 });
   await page.getByRole("button", { name: /Interactive View/i }).click();
   await expect(page.getByRole("slider", { name: /360 degree spin viewer/i })).toBeVisible();
@@ -111,5 +112,51 @@ test("6-image 1200x1200 studio WebP gallery, AI demonstration badge, thumbnail s
 
   const axe = await new AxeBuilder({ page }).analyze();
   expect(axe.violations).toEqual([]);
+  expect(pageErrors).toEqual([]);
+});
+
+test("3D Lab flagship demo loads 3 modes (6-angle Gallery, 24/12f 360° colour switch, Draco GLB 3D) and falls back cleanly without WebGL", async ({ page }) => {
+  test.skip(process.env.SEEKIN_E2E_FIXTURES !== "1", "Requires isolated fixture mode");
+  await installCatalogueFixture(page, null);
+  const pageErrors = [];
+  page.on("pageerror", (err) => pageErrors.push(err.message));
+
+  await page.goto("/product/seekin-3d-studio-demo");
+  await expect(page.getByRole("button", { name: /Gallery \(6\)/i })).toBeVisible({ timeout: 10000 });
+  await expect(page.getByRole("button", { name: /360° Interactive View \(24f\)/i })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Interactive 3D View/i })).toBeVisible();
+
+  // Switch to Street colourway and verify 360 sequence switches cleanly from 24f (Midnight) to 12f (Street)
+  await page.getByRole("button", { name: "Select colour Street" }).click();
+  await expect(page.getByRole("button", { name: /360° Interactive View \(12f\)/i })).toBeVisible();
+
+  // Activate Photographic 360° Viewer and scrub via keyboard
+  await page.getByRole("button", { name: /360° Interactive View \(12f\)/i }).click();
+  const slider = page.getByRole("slider", { name: /360 degree spin viewer/i });
+  await expect(slider).toBeVisible();
+  await slider.press("ArrowRight");
+  await expect(slider).toHaveAttribute("aria-valuenow", "1");
+
+  // Activate True 3D View and verify compressed Draco+WebP GLB model renders cleanly
+  await page.getByRole("button", { name: /Interactive 3D View/i }).click();
+  const mv = page.locator("model-viewer");
+  await expect(mv).toBeVisible({ timeout: 10000 });
+  await expect(page.getByText(/CC-BY 4\.0/i).first()).toBeVisible();
+
+  // Check hotspot inspection card & Reset camera control
+  await page.getByRole("button", { name: /Breathable Knit Mesh Upper/i }).first().click();
+  await expect(page.getByRole("region", { name: "Breathable Knit Mesh Upper" })).toBeVisible();
+  await page.getByRole("button", { name: /Reset 3D camera/i }).click();
+
+  const axe = await new AxeBuilder({ page }).analyze();
+  expect(axe.violations).toEqual([]);
+
+  // Simulate non-WebGL browser and verify safe photographic fallback renders cleanly
+  await page.addInitScript(() => {
+    window.__SEEKIN_FORCE_NO_WEBGL__ = true;
+  });
+  await page.goto("/product/seekin-3d-studio-demo");
+  await page.getByRole("button", { name: /Interactive 3D View/i }).click();
+  await expect(page.getByText(/WebGL 3D hardware acceleration is unavailable/i)).toBeVisible({ timeout: 10000 });
   expect(pageErrors).toEqual([]);
 });

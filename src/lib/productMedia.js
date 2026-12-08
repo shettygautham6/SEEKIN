@@ -25,6 +25,34 @@ export function inspectProductMediaFile(file) {
   return { ...rule, extension };
 }
 
+/**
+ * Inspect binary GLB (`glTF` magic 0x46546C67) or GLTF JSON structure before upload.
+ */
+export async function validateUploadedAssetContents(file) {
+  const info = inspectProductMediaFile(file);
+  if (typeof file?.slice !== "function" || typeof file?.arrayBuffer !== "function") {
+    return info;
+  }
+  if (info.extension === "glb") {
+    const header = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+    const magic = String.fromCharCode(header[0] || 0, header[1] || 0, header[2] || 0, header[3] || 0);
+    if (magic !== "glTF") {
+      throw new Error("Invalid .glb binary: missing glTF header signature.");
+    }
+  } else if (info.extension === "gltf") {
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      if (!parsed?.asset?.version) {
+        throw new Error("missing asset.version");
+      }
+    } catch {
+      throw new Error("Invalid .gltf file: expected valid glTF 2.0 JSON.");
+    }
+  }
+  return info;
+}
+
 export function describeMediaFilename(filename) {
   return String(filename || "")
     .replace(/\.[^.]+$/, "")
@@ -36,15 +64,15 @@ export function describeMediaFilename(filename) {
 export const TARGET_GALLERY_COUNT = 6;
 
 export const MEDIA_CLASSIFICATIONS = Object.freeze([
-  { value: "genuine_licensed", label: "Genuine Licensed Photography" },
+  { value: "genuine_licensed", label: "Genuine Licensed Photography / 3D" },
+  { value: "licensed_sample_demo", label: "Licensed Sample 3D Demo (Attribution)" },
   { value: "ai_demonstration", label: "AI Demonstration (Original Design)" },
   { value: "demo_placeholder", label: "Synthetic Demo Illustration" },
 ]);
 
 export function computeProductMediaStats(mediaItems = [], targetCount = TARGET_GALLERY_COUNT) {
-  const images = (Array.isArray(mediaItems) ? mediaItems : []).filter(
-    (m) => !m?.media_type || m.media_type === "image"
-  );
+  const list = Array.isArray(mediaItems) ? mediaItems : [];
+  const images = list.filter((m) => !m?.media_type || m.media_type === "image");
   const count = images.length;
   const clamped = Math.min(targetCount, count);
   const percent = targetCount > 0 ? Math.round((clamped / targetCount) * 100) : 0;
@@ -54,6 +82,15 @@ export function computeProductMediaStats(mediaItems = [], targetCount = TARGET_G
     missing: Math.max(0, targetCount - count),
     percent,
     status: count >= targetCount ? "complete" : count > 0 ? "partial" : "missing",
+  };
+}
+
+export function computeExtendedMediaStats(mediaItems = [], targetCount = TARGET_GALLERY_COUNT) {
+  const list = Array.isArray(mediaItems) ? mediaItems : [];
+  return {
+    ...computeProductMediaStats(list, targetCount),
+    spinCount: list.filter((m) => m?.media_type === "spin_360").length,
+    has3D: list.some((m) => m?.media_type === "model_3d" && m?.viewer_enabled !== false),
   };
 }
 

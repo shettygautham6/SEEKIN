@@ -13,6 +13,21 @@ export default defineConfig({
     baseURL,
     trace: "on-first-retry",
   },
+  ...(fixtures
+    ? {
+        webServer: {
+          command: "pnpm.cmd dev --host localhost --port 5174 --strictPort --bypass-lock",
+          url: baseURL,
+          reuseExistingServer: !process.env.CI,
+          timeout: 30_000,
+          env: {
+            VITE_SUPABASE_URL: "https://seekin-test.invalid",
+            VITE_SUPABASE_PUBLISHABLE_KEY: "local-fixture-key",
+            VITE_LIVE_MANUAL_UPI: "false",
+          },
+        },
+      }
+    : {}),
   projects: [
     {
       name: "desktop-chrome",

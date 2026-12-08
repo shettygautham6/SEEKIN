@@ -52,6 +52,23 @@ export function needsVariantDetails(filters) {
     || filters.minDiscount || filters.maxDiscount || filters.in_stock || filters.sort === "discount");
 }
 
+function hasExplicitCategoryTypeMismatch(product, selectedCategories) {
+  const categories = product?.categories || [];
+  const selected = categories.filter((category) => selectedCategories.some((slug) =>
+    String(category.slug || "").toLowerCase() === String(slug).toLowerCase()
+  ));
+  if (!selected.length) return false;
+
+  const categoryText = selected.map((category) => `${category.slug || ""} ${category.name || ""}`).join(" ").toLowerCase();
+  const productType = `${product.product_type_slug || ""} ${product.product_type_name || ""}`.toLowerCase();
+  const apparelCategory = /\b(t[\s_-]*shirts?|shirts?|apparel|clothing)\b/.test(categoryText);
+  const footwearCategory = /\b(shoes?|sneakers?|footwear|sandals?|boots?)\b/.test(categoryText);
+  const apparelProduct = /\b(t[\s_-]*shirts?|shirts?|apparel|clothing|bags?|socks?|accessories)\b/.test(productType);
+  const footwearProduct = /\b(shoes?|sneakers?|footwear|sandals?|boots?)\b/.test(productType);
+
+  return (apparelCategory && footwearProduct) || (footwearCategory && apparelProduct);
+}
+
 export function filterCatalogue(items, details, filters) {
   const narrow = needsVariantDetails(filters);
   const min = filters.min ? inrToPaise(filters.min) : 0;
@@ -65,6 +82,7 @@ export function filterCatalogue(items, details, filters) {
     }
     const detail = details.get(item.id);
     if (!detail || (filters.category.length && !detail.product?.categories?.some((category) => includes(filters.category, category.slug)))) continue;
+    if (filters.category.length && hasExplicitCategoryTypeMismatch(detail.product, filters.category)) continue;
     if (filters.activity.length && !detail.product?.activities?.some((activity) => includes(filters.activity, activity.slug))) continue;
     const variants = (detail.variants || []).filter((variant) => {
       const price = Number(variant.selling_price_paise);

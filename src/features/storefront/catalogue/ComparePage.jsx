@@ -58,7 +58,7 @@ export function ComparePage() {
       sizes,
       colors,
       activities,
-      image: resolveProductImage(resolveCardMediaPaths(summary).imagePath || detail?.media?.[0]?.storage_path),
+      image: resolveProductImage(resolveCardMediaPaths(summary).imagePath || detail?.media?.find((media) => !String(media.storage_path || "").startsWith("/demo-assets/"))?.storage_path),
     };
   });
 

@@ -65,6 +65,7 @@ describe("Module 6-12 Storefront Extension Helpers", () => {
         { id: "p1", brand_slug: "seekin", product_type_slug: "sneakers", min_price_paise: 300000 },
         { id: "p2", brand_slug: "seekin", product_type_slug: "sneakers", min_price_paise: 320000 },
         { id: "p3", brand_slug: "other", product_type_slug: "sandals", min_price_paise: 900000 },
+        { id: "p4", brand_slug: "seekin", product_type_slug: "t-shirts", min_price_paise: 310000 },
       ]
     );
     expect(recs.sameBrand.map((p) => p.id)).toEqual(["p2"]);

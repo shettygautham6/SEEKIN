@@ -135,6 +135,14 @@ export async function installCatalogueFixture(page, identity, state = {}) {
           media: [
             { id: "pink-view", storage_path: "/demo-assets/sneakers-pink.svg", media_type: "image", variant_id: `${product.id}-0-0`, alt_text: "Pink demonstration sneaker" },
             { id: "blue-view", storage_path: "/demo-assets/sneakers-sky.svg", media_type: "image", variant_id: `${product.id}-1-0`, alt_text: "Blue demonstration sneaker" },
+            ...Array.from({ length: 12 }, (_, idx) => ({
+              id: `spin-${product.id}-${idx}`,
+              storage_path: idx % 2 === 0 ? "/demo-assets/sneakers-pink.svg" : "/demo-assets/sneakers-sky.svg",
+              media_type: "spin_360",
+              variant_id: null,
+              sort_order: idx,
+              alt_text: `${product.title} 360 frame ${idx + 1}`,
+            })),
           ],
           variants: variants(product),
           wholesale_tiers: [{ id: "fixture-tier", min_qty: 20, unit_price_paise: 249900 }],

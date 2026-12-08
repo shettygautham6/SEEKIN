@@ -28,4 +28,17 @@ describe("catalogue filters", () => {
     expect(filterCatalogue(items, details, filters("sort=discount")).map((item) => item.id)).toEqual(["a", "b"]);
     expect(filterCatalogue(items, details, filters("size=UK+8&color=Blue&in_stock=1"))).toEqual([]);
   });
+
+  it("excludes explicitly mismatched product types from a selected category", () => {
+    const product = {
+      product_type_slug: "sneakers",
+      categories: [{ slug: "men-tshirts", name: "Men Performance T-Shirts" }],
+    };
+    const result = filterCatalogue(
+      [items[0]],
+      new Map([["a", { product, variants: [variant("Blue", "UK 8", 2)] }]]),
+      filters("category=men-tshirts")
+    );
+    expect(result).toEqual([]);
+  });
 });

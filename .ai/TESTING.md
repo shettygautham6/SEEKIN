@@ -1,5 +1,32 @@
 # TESTING.md — SEEKIN Verification & Test Log
 
+## Website issue repair verification - 2026-12-08
+
+### Final rerun after fixture and mobile selector fixes
+
+| Check | Actual result |
+|---|---|
+| `pnpm.cmd lint` | Passed, exit 0. |
+| `pnpm.cmd test` | Passed, 56/56 tests across 9 files. |
+| `pnpm.cmd build` | Passed in 1.11 s. Vite reports optional lazy `model-viewer` chunk at 1,024.82 kB (290.40 kB gzip), above the 650 kB advisory. |
+| `$env:SEEKIN_E2E_FIXTURES='1'; pnpm.cmd test:e2e --workers 2` | Passed, 40/40 across desktop Chrome 1440x900 and mobile Chrome 320x640 in 2.1 minutes, exit 0. Fixture config starts the server if absent; for a clean full-run exit on this Windows setup, the final run reused a separately started server and it was stopped afterward. Covered PDP, 3D modes, catalogue routes, filters, add-to-bag/checkout, coupons, admin order processing, staff guards, favicon and axe assertions. |
+| Local production preview at desktop and 390x844 mobile | The pre-fix preview identified missing `/favicon.ico` as the sole 404. After adding `public/favicon.svg` and rebuilding, favicon, hero artwork, model-viewer JS, Draco and GLB loaded with HTTP 200; zero overflow; zero console messages/errors. |
+| Fixture dev-server browser output | `Couldn't load preload assets`, Lit dev/update and occasional `rAF timed out in updateSource` warnings appeared. Production preview did not reproduce them. Final full run with a separately started fixture server exited 0 (40/40 in 2.1m); post-favicon root smoke passed 2/2. |
+| Local Chrome at 390x844 after reload | Zero horizontal overflow; no form controls missing both `id` and `name`; no console errors. Hero/campaign images loaded. Below-fold images were lazy and not loaded before scrolling, so were not classified as broken. |
+
+The initial rerun after the server-setup failure passed only 34/40 because Playwright selected a hidden navigation link and mobile image links intercepted by product-card overlays. Tests now target the dedicated product-title link, and the final full suite passed. Earlier failed runs below are historical; this is the latest result.
+
+| Check | Actual result |
+|---|---|
+| `pnpm.cmd test` | Passed: 52 tests across 8 files after image, category, and recommendation regression cases were added. |
+| `pnpm.cmd lint` | Passed: exit 0, no lint findings. |
+| `pnpm.cmd build` | Passed in 1.50 s. Vite reported the existing lazy `model-viewer` chunk at 1,024.72 kB, above its 650 kB advisory. |
+| `SEEKIN_E2E_FIXTURES=1 pnpm.cmd test:e2e --workers 2` | Failed: 38/38 navigations returned `ERR_CONNECTION_REFUSED` because no server was listening on `localhost:5174`. No application assertion was reached. |
+| Chrome local homepage at 390x844 | Before the latest language field patch: zero horizontal overflow, no broken homepage images, and one Chrome form metadata issue mapped to the language selector. That selector now has `id` and `name`; fresh post-patch console scan is pending. The open browser also logged transient Vite HMR messages during edits and recovered after a full reload. |
+| Vercel direct route | Live audit confirmed `/shop` direct navigation was 404 before the local `vercel.json` rewrite. No Vercel deployment/preview verification has been performed after the fix. |
+
+Fixture-mode Playwright starts an isolated Vite server on port 5174 automatically and supplies fake Supabase settings. On this Windows setup, a full suite once hung during teardown after all test cases passed. If that recurs, start the documented fixture server in a separate terminal, run Playwright in another terminal (the config reuses it), and stop the server with Ctrl+C after an exit code is returned.
+
 ## Customer shopping workflow follow-up — 2026-12-07
 
 - `pnpm.cmd lint`: passed (exit 0).

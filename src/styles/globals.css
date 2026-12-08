@@ -46,6 +46,120 @@
   border-radius: 9999px;
 }
 
+/* SEEKIN Brutalist Utility System (Scoped cleanly to React Storefront wrapper) */
+.brutalist-border {
+  border: 3px solid var(--brutalist-border-color);
+}
+.brutalist-border-b {
+  border-bottom: 3px solid var(--brutalist-border-color);
+}
+.brutalist-border-r {
+  border-right: 3px solid var(--brutalist-border-color);
+}
+.brutalist-border-l {
+  border-left: 3px solid var(--brutalist-border-color);
+}
+.brutalist-border-t {
+  border-top: 3px solid var(--brutalist-border-color);
+}
+.brutalist-shadow {
+  box-shadow: 8px 8px 0px 0px var(--brutalist-shadow-color);
+}
+.brutalist-shadow-sm {
+  box-shadow: 4px 4px 0px 0px var(--brutalist-shadow-color);
+}
+
+.storefront-brutalist {
+  font-family: "Azeret Mono", "Noto Sans Devanagari", "Noto Sans Kannada", ui-monospace, SFMono-Regular, Menlo, monospace;
+  scrollbar-width: auto;
+  scrollbar-color: var(--charcoal) var(--surface);
+}
+
+.storefront-brutalist::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+.storefront-brutalist::-webkit-scrollbar-track {
+  background: var(--surface);
+  border-left: 2px solid var(--brutalist-border-color);
+}
+.storefront-brutalist::-webkit-scrollbar-thumb {
+  background: var(--charcoal);
+  border: 2px solid var(--surface);
+}
+
+.storefront-brutalist h1,
+.storefront-brutalist h2,
+.storefront-brutalist h3,
+.storefront-brutalist .font-display {
+  font-family: "Archivo", "Noto Sans Devanagari", "Noto Sans Kannada", system-ui, sans-serif;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: -0.025em;
+}
+
+.storefront-brutalist .brutalist-btn {
+  border: 3px solid var(--brutalist-border-color);
+  border-radius: 0;
+  text-transform: uppercase;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  transition: transform 120ms ease, background-color 140ms ease, color 140ms ease, box-shadow 120ms ease;
+}
+
+.storefront-brutalist .brutalist-btn:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0px 0px var(--brutalist-shadow-color);
+}
+
+.storefront-brutalist .brutalist-btn:active:not(:disabled) {
+  transform: translate(1px, 1px);
+  box-shadow: 2px 2px 0px 0px var(--brutalist-shadow-color);
+}
+
+.storefront-brutalist .brutalist-input {
+  border: 3px solid var(--brutalist-border-color);
+  border-radius: 0;
+  background-color: var(--surface);
+}
+
+.storefront-brutalist .brutalist-input:focus {
+  background-color: var(--soft-surface);
+}
+
+/* Scoped Brutalist defaults for Storefront Cards, Dialogs, Badges, Buttons & Form Controls */
+.storefront-brutalist section.rounded-2xl,
+.storefront-brutalist aside.rounded-xl,
+.storefront-brutalist [role="dialog"] > div.rounded-2xl {
+  border: 3px solid var(--brutalist-border-color);
+  border-radius: 0;
+  box-shadow: 8px 8px 0px 0px var(--brutalist-shadow-color);
+}
+
+.storefront-brutalist input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+.storefront-brutalist select:not(#storefront-language),
+.storefront-brutalist textarea {
+  border: 3px solid var(--brutalist-border-color);
+  border-radius: 0;
+  background-color: var(--surface);
+}
+
+.storefront-brutalist input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus,
+.storefront-brutalist select:not(#storefront-language):focus,
+.storefront-brutalist textarea:focus {
+  background-color: var(--soft-surface);
+}
+
+.storefront-brutalist button.rounded-lg,
+.storefront-brutalist a.rounded-lg,
+.storefront-brutalist button.rounded-md {
+  border-radius: 0;
+  border-width: 3px;
+  border-color: var(--brutalist-border-color);
+  text-transform: uppercase;
+  font-weight: 700;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .sneakin-fade-in {
     animation: sneakinFadeIn var(--duration-reveal) var(--ease-out) both;

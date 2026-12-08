@@ -34,7 +34,7 @@ import {
 } from "../../../services/storefrontApi.js";
 import { formatInrFromPaise } from "../../../lib/money.js";
 import { getDiscountPercent, resolveMatchingVariant, WHOLESALE_MAX_LINE_QTY, WHOLESALE_MIN_ORDER_QTY } from "../../../lib/storefrontHelpers.js";
-import { mergeLocalHybridGallery } from "../../../lib/localProductMedia.js";
+import { buildLocal3DShowcaseFallback, mergeLocalHybridGallery } from "../../../lib/localProductMedia.js";
 import {
   FOOTWEAR_SIZE_CHART,
   convertFootwearSize,
@@ -72,6 +72,7 @@ export function ProductDetailPage() {
   const [stockAlertNotice, setStockAlertNotice] = useState("");
   const [savedAlerts, setSavedAlerts] = useState(() => getStockAlerts());
   const [reviewSort, setReviewSort] = useState("newest");
+  const [retailQty, setRetailQty] = useState(1);
   const [bulkQty, setBulkQty] = useState(WHOLESALE_MIN_ORDER_QTY);
   const [zoomOpen, setZoomOpen] = useState(false);
   const [zoomMagnified, setZoomMagnified] = useState(false);
@@ -119,7 +120,7 @@ export function ProductDetailPage() {
     enabled: Boolean(pdpQuery.data?.product?.id),
   });
 
-  const data = pdpQuery.data;
+  const data = pdpQuery.data || buildLocal3DShowcaseFallback(slug);
   const product = data?.product || null;
   const variants = useMemo(() => data?.variants || [], [data]);
   const media = useMemo(() => mergeLocalHybridGallery(product, data?.media || [], variants), [product, data, variants]);
@@ -232,12 +233,28 @@ export function ProductDetailPage() {
   }
 
   const colourIds = new Set(variants.filter((variant) => variant.color_name === selectedColor).map((variant) => variant.id));
+  const colorExcluded = (item) => {
+    const itemColor = item.color_name || item.metadata_json?.color_name;
+    return Boolean(itemColor && selectedColor && itemColor.toLowerCase() !== selectedColor.toLowerCase());
+  };
+  const matchesSelectedColor = (item) => {
+    const itemColor = item.color_name || item.metadata_json?.color_name;
+    if (colourIds.has(item.variant_id)) return true;
+    if (itemColor && selectedColor && itemColor.toLowerCase() === selectedColor.toLowerCase()) return true;
+    return !item.variant_id && !colorExcluded(item);
+  };
   const supportedMedia = media.filter((item) => ["image", "video"].includes(item.media_type));
-  const model3dMedia = media.find((item) => item.media_type === "model_3d" && (!item.variant_id || colourIds.has(item.variant_id)));
-  const spin360Media = media.filter((item) => item.media_type === "spin_360" && (!item.variant_id || colourIds.has(item.variant_id)));
-  const colourSpecificMedia = supportedMedia.filter((item) => colourIds.has(item.variant_id));
-  const colorExcluded = (item) =>
-    item.color_name && selectedColor && item.color_name.toLowerCase() !== selectedColor.toLowerCase();
+  const model3dMedia = media.find(
+    (item) =>
+      item.media_type === "model_3d" &&
+      item.viewer_enabled !== false &&
+      item.metadata_json?.viewer_enabled !== false &&
+      matchesSelectedColor(item)
+  );
+  const spin360Media = media
+    .filter((item) => item.media_type === "spin_360" && matchesSelectedColor(item))
+    .sort((a, b) => Number(a.sort_order ?? a.metadata_json?.frame_index ?? 0) - Number(b.sort_order ?? b.metadata_json?.frame_index ?? 0));
+  const colourSpecificMedia = supportedMedia.filter((item) => matchesSelectedColor(item));
   const generalProductMedia = supportedMedia.filter((item) => !item.variant_id && !colorExcluded(item));
   const otherAllowedMedia = supportedMedia.filter((item) => !colorExcluded(item));
   const orderedPhotos =
@@ -262,7 +279,17 @@ export function ProductDetailPage() {
   const spinFrames =
     spin360Media.length > 0
       ? spin360Media.map((m) => ({ src: getPublicMediaUrl(m.storage_path), alt: m.alt_text || product.title }))
-      : gallery.filter((g) => !g.video && g.src);
+      : [];
+  const has3dModel = Boolean(model3dMedia);
+  const has360Spin = spinFrames.length > 1;
+  const activeViewerMode =
+    viewerMode === "3d" && has3dModel
+      ? "3d"
+      : (viewerMode === "360" || viewerMode === "interactive") && has360Spin
+        ? "360"
+        : viewerMode === "interactive" && has3dModel
+          ? "3d"
+          : "photos";
 
   const currentSlide = gallery[activeMediaIdx] || gallery[0];
   const displaySellPaise = activeVariant?.selling_price_paise || variants[0]?.selling_price_paise || 0;
@@ -321,13 +348,18 @@ export function ProductDetailPage() {
       setSelectionError("This variant is currently out of stock.");
       return;
     }
+    if (data?.isLocalPreviewOnly) {
+      setSelectionError("Run seekin_3d_experience_upgrade.sql in Supabase SQL Editor to enable live Bag & Checkout for this 3D demo SKU.");
+      return;
+    }
     if (isWholesalePdp) {
       const requestedQty = Math.min(availQty, Math.min(WHOLESALE_MAX_LINE_QTY, Math.max(1, Number(bulkQty) || 1)));
       await addToBag(activeVariant.id, requestedQty, availQty, false, WHOLESALE_MAX_LINE_QTY);
       navigate("/b2b/checkout");
       return;
     }
-    const added = await addToBag(activeVariant.id, 1, availQty, !isBuyNow);
+    const requestedRetailQty = Math.min(availQty, Math.max(1, Number(retailQty) || 1));
+    const added = await addToBag(activeVariant.id, requestedRetailQty, availQty, !isBuyNow);
     if (!added) {
       setSelectionError("Your bag already contains the maximum available quantity for this variant.");
       return;
@@ -352,136 +384,95 @@ export function ProductDetailPage() {
         <span aria-current="page" className="font-semibold text-[var(--ink)]">{product.title}</span>
       </nav>
 
-      {/* Main 3/6/3 Desktop Grid (DESIGN.md §4) */}
+      {/* Main 7-Col Gallery + Tech Specs (left) / 5-Col Product Details + CTA (right) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 xl:gap-8 items-start">
-        {/* Column 1 (xl: 3 cols): Brand, Title, Specs */}
-        <div className="lg:col-span-12 xl:col-span-3 space-y-4 order-2 xl:order-1">
-          <div className="flex items-center gap-2">
-            <Link to={`/brands/${product.brand_slug}`} className="text-xs font-bold uppercase tracking-[0.08em] text-[var(--strong-accent)] hover:underline">
-              {product.is_demo_data ? "SNEAKIN demonstration" : product.brand_name}
-            </Link>
-            {product.is_demo_data ? <Badge tone="neutral">DEMO</Badge> : null}
-          </div>
-
-          <h1 className="font-display text-4xl md:text-5xl font-bold uppercase leading-[0.98] text-[var(--ink)]">
-            {product.title}
-          </h1>
-
-          {product.subtitle ? <p className="text-sm font-medium text-[var(--muted-text)]">{product.subtitle}</p> : null}
-
-          {Number(data.rating_summary?.review_count || 0) > 0 ? (
-            <div className="inline-flex items-center gap-1.5 text-sm font-semibold tabular-nums">
-              <Star className="h-4 w-4 fill-amber-400 text-amber-400" aria-hidden="true" />
-              <span>{data.rating_summary.avg_rating}</span>
-              <span className="text-xs text-[var(--muted-text)]">({data.rating_summary.review_count} moderated reviews)</span>
-            </div>
-          ) : null}
-
-          <p className="text-sm leading-relaxed text-[var(--muted-text)]">{product.description}</p>
-
-          <dl className="grid grid-cols-2 gap-2 rounded-xl border border-[var(--subtle-border)] bg-[var(--soft-surface)] p-3 text-xs">
-            {product.material ? (
-              <>
-                <dt className="text-[var(--muted-text)]">Material</dt>
-                <dd className="font-semibold text-right">{product.material}</dd>
-              </>
-            ) : null}
-            {product.style_code ? (
-              <>
-                <dt className="text-[var(--muted-text)]">Style Code</dt>
-                <dd className="font-mono font-semibold text-right">{product.style_code}</dd>
-              </>
-            ) : null}
-            {activeVariant?.sku ? (
-              <>
-                <dt className="text-[var(--muted-text)]">Selected SKU</dt>
-                <dd className="font-mono font-semibold text-right">{activeVariant.sku}</dd>
-              </>
-            ) : null}
-          </dl>
-
-          {/* Material, Care & Verified Specifications */}
-          <div className="rounded-xl border border-[var(--subtle-border)] bg-[var(--surface)] p-3 text-xs space-y-2">
-            <p className="font-semibold uppercase tracking-[0.05em] text-[var(--muted-text)]">Care & Verified Specs</p>
-            <p className="text-[var(--muted-text)]">
-              {product.care_instructions || "Wipe surface gently with a soft damp cloth; air dry away from direct heat."}
-            </p>
-            {product.specifications_json && Object.keys(product.specifications_json).length > 0 ? (
-              <dl className="grid grid-cols-2 gap-1 border-t border-[var(--subtle-border)] pt-2">
-                {Object.entries(product.specifications_json).map(([k, v]) => (
-                  <div key={k} className="contents">
-                    <dt className="capitalize text-[var(--muted-text)]">{k.replace(/_/g, " ")}</dt>
-                    <dd className="text-right font-medium">{String(v)}</dd>
-                  </div>
-                ))}
-              </dl>
-            ) : null}
-          </div>
-
-          {/* Share & Compare Bar */}
-          <div className="flex flex-wrap gap-2">
-            <Button type="button" size="sm" variant="secondary" onClick={handleShareProduct}>
-              <Share2 className="h-3.5 w-3.5 mr-1" /> Share
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant={compared ? "primary" : "secondary"}
-              onClick={() => toggleCompare && toggleCompare(product.id)}
-            >
-              <GitCompareArrows className="h-3.5 w-3.5 mr-1" /> {compared ? "In Compare" : "Compare (Max 3)"}
-            </Button>
-            {compared ? (
-              <Link to="/compare" className="inline-flex min-h-[36px] items-center text-xs font-semibold underline text-[var(--strong-accent)]">
-                Open Compare →
-              </Link>
-            ) : null}
-          </div>
-          {shareMsg ? <p className="text-[11px] font-medium text-[var(--success)]" role="status">{shareMsg}</p> : null}
-        </div>
-
-        {/* Column 2 (xl: 6 cols, lg: 7 cols): Central Interactive Gallery (+ 3D / 360° Mode) */}
-        <div className="lg:col-span-7 xl:col-span-6 space-y-3 order-1 xl:order-2">
+        {/* Left 7 Columns: Interactive Gallery / 3D / 360° + 3-Column Tech Specs */}
+        <div className="lg:col-span-7 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex gap-1.5">
+            <div className="flex flex-wrap gap-1.5">
               <button
                 type="button"
                 onClick={() => setViewerMode("photos")}
-                className={`min-h-[38px] rounded-lg px-3 text-xs font-semibold cursor-pointer ${
-                  viewerMode === "photos" ? "bg-[var(--ink)] text-[var(--ink-inverse)]" : "border border-[var(--subtle-border)]"
+                className={`min-h-[38px] border-2 px-3 text-xs font-bold uppercase cursor-pointer transition-colors ${
+                  activeViewerMode === "photos"
+                    ? "border-[var(--brutalist-border-color)] bg-[var(--ink)] text-[var(--ink-inverse)]"
+                    : "border-[var(--brutalist-border-color)] bg-[var(--surface)] hover:bg-[#f04485] hover:text-[#161616]"
                 }`}
               >
                 Gallery ({gallery.length})
               </button>
-              <button
-                type="button"
-                onClick={() => setViewerMode("interactive")}
-                className={`min-h-[38px] rounded-lg px-3 text-xs font-semibold cursor-pointer ${
-                  viewerMode === "interactive" ? "bg-[var(--ink)] text-[var(--ink-inverse)]" : "border border-[var(--subtle-border)]"
-                }`}
-              >
-                {model3dMedia ? "3D / 360° View" : "360° Interactive View"}
-              </button>
+              {has360Spin ? (
+                <button
+                  type="button"
+                  onClick={() => setViewerMode("360")}
+                  className={`min-h-[38px] border-2 px-3 text-xs font-bold uppercase cursor-pointer transition-colors ${
+                    activeViewerMode === "360"
+                      ? "border-[var(--brutalist-border-color)] bg-[var(--ink)] text-[var(--ink-inverse)]"
+                      : "border-[var(--brutalist-border-color)] bg-[var(--surface)] hover:bg-[#1eb2f8] hover:text-[#161616]"
+                  }`}
+                >
+                  360° Interactive View ({spinFrames.length}f)
+                </button>
+              ) : null}
+              {has3dModel ? (
+                <button
+                  type="button"
+                  onClick={() => setViewerMode("3d")}
+                  className={`min-h-[38px] border-2 px-3 text-xs font-bold uppercase cursor-pointer transition-colors ${
+                    activeViewerMode === "3d"
+                      ? "border-[var(--brutalist-border-color)] bg-[var(--ink)] text-[var(--ink-inverse)]"
+                      : "border-[var(--brutalist-border-color)] bg-[var(--surface)] hover:bg-[#efaa21] hover:text-[#161616]"
+                  }`}
+                >
+                  Interactive 3D View
+                </button>
+              ) : null}
             </div>
             <div className="flex items-center gap-2">
               {currentSlide.isAiDemo ? <Badge tone="neutral">AI Demonstration</Badge> : null}
-              {model3dMedia ? <Badge tone="accent">GLB 3D Ready</Badge> : null}
+              {has3dModel ? <Badge tone="accent">3D model</Badge> : null}
             </div>
           </div>
 
-          {viewerMode === "interactive" ? (
-            <Suspense fallback={<div className="aspect-square rounded-2xl bg-[var(--soft-surface)] animate-pulse" />}>
-              <Product3DAnd360Viewer
-                modelSrc={model3dMedia ? getPublicMediaUrl(model3dMedia.storage_path) : ""}
-                posterSrc={currentSlide.src}
-                spinFrames={spinFrames}
-                productTitle={product.title}
-                demoLabel={product.is_demo_data}
-              />
-            </Suspense>
+          {activeViewerMode === "3d" || activeViewerMode === "360" ? (
+            <div className="brutalist-border brutalist-shadow bg-[var(--soft-surface)]">
+              <Suspense
+                fallback={
+                  <div
+                    role="status"
+                    aria-busy="true"
+                    className="aspect-square flex flex-col items-center justify-center gap-2 bg-[var(--soft-surface)] p-6 text-center"
+                  >
+                    <span className="h-8 w-8 animate-spin border-[3px] border-[var(--brutalist-border-color)] border-t-[#f04485]" aria-hidden="true" />
+                    <span className="text-xs font-bold uppercase tracking-[0.08em] text-[var(--ink)]">
+                      Loading Interactive 3D / 360° Viewer...
+                    </span>
+                  </div>
+                }
+              >
+                <Product3DAnd360Viewer
+                  modelSrc={model3dMedia ? getPublicMediaUrl(model3dMedia.storage_path) : ""}
+                  posterSrc={currentSlide.src}
+                  spinFrames={spinFrames}
+                  productTitle={product.title}
+                  colorLabel={selectedColor}
+                  materialVariantName={
+                    model3dMedia?.material_variant_name ||
+                    model3dMedia?.metadata_json?.material_variant_name ||
+                    ""
+                  }
+                  defaultCameraOrbit={model3dMedia?.default_camera_orbit || model3dMedia?.metadata_json?.default_camera_orbit || "35deg 75deg 105%"}
+                  autoRotateDefault={model3dMedia?.auto_rotate ?? model3dMedia?.metadata_json?.auto_rotate ?? true}
+                  hotspots={model3dMedia?.hotspots_json || model3dMedia?.metadata_json?.hotspots || []}
+                  attributionText={model3dMedia?.attribution_text || model3dMedia?.metadata_json?.attribution_text || ""}
+                  demoLabel={product.is_demo_data}
+                  preferredMode={activeViewerMode}
+                />
+              </Suspense>
+            </div>
           ) : (
             <>
-              <div role="group" aria-label="Product image gallery" className="relative aspect-square touch-pan-y rounded-2xl bg-[var(--soft-surface)] border border-[var(--subtle-border)] p-6 flex items-center justify-center overflow-hidden"
+              <div role="group" aria-label="Product image gallery" className="relative aspect-square touch-pan-y brutalist-border brutalist-shadow bg-[var(--soft-surface)] p-6 flex items-center justify-center overflow-hidden"
                 onPointerDown={(event) => { galleryTouchStart.current = { x: event.clientX, y: event.clientY }; }}
                 onPointerUp={(event) => {
                   const start = galleryTouchStart.current;
@@ -516,7 +507,7 @@ export function ProductDetailPage() {
                 setZoomMagnified(false);
                 setZoomOpen(true);
               }}
-              className="absolute top-3 right-3 inline-flex h-11 w-11 items-center justify-center rounded-full border border-[var(--subtle-border)] bg-[var(--surface)] shadow-sm cursor-pointer"
+              className="absolute top-3 right-3 inline-flex h-11 w-11 items-center justify-center brutalist-border bg-[var(--surface)] text-[var(--ink)] hover:bg-[#1eb2f8] hover:text-[#161616] cursor-pointer"
             >
               <ZoomIn className="h-4 w-4" />
             </button> : null}
@@ -527,7 +518,7 @@ export function ProductDetailPage() {
                   type="button"
                   aria-label="Previous image"
                   onClick={() => setActiveMediaIdx((idx) => (idx === 0 ? gallery.length - 1 : idx - 1))}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 inline-flex h-11 w-11 items-center justify-center rounded-full border border-[var(--subtle-border)] bg-[var(--surface)] cursor-pointer"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 inline-flex h-11 w-11 items-center justify-center brutalist-border bg-[var(--surface)] text-[var(--ink)] hover:bg-[#f04485] hover:text-[#161616] cursor-pointer"
                 >
                   <ChevronLeft className="h-5 w-5" />
                 </button>
@@ -535,7 +526,7 @@ export function ProductDetailPage() {
                   type="button"
                   aria-label="Next image"
                   onClick={() => setActiveMediaIdx((idx) => (idx + 1) % gallery.length)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 inline-flex h-11 w-11 items-center justify-center rounded-full border border-[var(--subtle-border)] bg-[var(--surface)] cursor-pointer"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 inline-flex h-11 w-11 items-center justify-center brutalist-border bg-[var(--surface)] text-[var(--ink)] hover:bg-[#f04485] hover:text-[#161616] cursor-pointer"
                 >
                   <ChevronRight className="h-5 w-5" />
                 </button>
@@ -552,8 +543,8 @@ export function ProductDetailPage() {
                   onClick={() => setActiveMediaIdx(idx)}
                   aria-label={`View image ${idx + 1}`}
                   aria-current={idx === activeMediaIdx ? "true" : undefined}
-                  className={`h-16 w-16 shrink-0 rounded-xl bg-[var(--soft-surface)] p-1 border-2 cursor-pointer ${
-                    idx === activeMediaIdx ? "border-[var(--ink)]" : "border-[var(--subtle-border)]"
+                  className={`h-16 w-16 shrink-0 bg-[var(--soft-surface)] p-1 border-[3px] cursor-pointer ${
+                    idx === activeMediaIdx ? "border-[#f04485] bg-[var(--surface)]" : "border-[var(--brutalist-border-color)] opacity-80 hover:opacity-100"
                   }`}
                 >
                   {g.video ? <span className="text-xs font-semibold">Video</span> : <CatalogueImage src={g.src} alt="" className="h-full w-full object-contain" />}
@@ -563,10 +554,100 @@ export function ProductDetailPage() {
           ) : null}
           </>
           )}
+
+          {/* 3-Column Technical Specifications */}
+          <div className="brutalist-border brutalist-shadow-sm bg-[var(--surface)]">
+            <div className="brutalist-border-b bg-[var(--ink)] px-4 py-2 text-[11px] font-bold uppercase tracking-[0.1em] text-[var(--ink-inverse)]">
+              TECHNICAL_SPECIFICATIONS // 03_COLS
+            </div>
+            <dl className="grid grid-cols-1 sm:grid-cols-3 divide-y-[3px] sm:divide-y-0 sm:divide-x-[3px] divide-[var(--brutalist-border-color)] text-xs">
+              <div className="p-3.5 space-y-1">
+                <dt className="text-[10px] font-bold uppercase tracking-[0.08em] text-[var(--muted-text)]">MATERIAL</dt>
+                <dd className="font-bold uppercase text-[var(--ink)]">{product.material || "ENGINEERED MULTI-LAYER"}</dd>
+              </div>
+              <div className="p-3.5 space-y-1">
+                <dt className="text-[10px] font-bold uppercase tracking-[0.08em] text-[var(--muted-text)]">
+                  {product.is_demo_data ? "DEMO REF CODE" : "STYLE CODE"}
+                </dt>
+                <dd className="font-mono font-bold uppercase text-[var(--ink)]">{product.style_code || "STANDARD_ISSUE"}</dd>
+              </div>
+              <div className="p-3.5 space-y-1">
+                <dt className="text-[10px] font-bold uppercase tracking-[0.08em] text-[var(--muted-text)]">SELECTED SKU</dt>
+                <dd className="font-mono font-bold uppercase text-[var(--ink)]">{activeVariant?.sku || "SELECT_SIZE"}</dd>
+              </div>
+            </dl>
+            {(product.care_instructions || (product.specifications_json && Object.keys(product.specifications_json).length > 0)) ? (
+              <div className="brutalist-border-t bg-[var(--soft-surface)] p-3.5 text-xs space-y-2">
+                <p className="font-bold uppercase tracking-[0.05em] text-[var(--muted-text)]">
+                  {product.is_demo_data ? "Demonstration Product Information" : "Product Information & Care"}
+                </p>
+                {product.care_instructions ? <p className="text-[var(--muted-text)]">{product.care_instructions}</p> : null}
+                {product.specifications_json && Object.keys(product.specifications_json).length > 0 ? (
+                  <dl className="grid grid-cols-2 sm:grid-cols-3 gap-2 border-t border-[var(--subtle-border)] pt-2">
+                    {Object.entries(product.specifications_json).map(([k, v]) => (
+                      <div key={k}>
+                        <dt className="text-[10px] uppercase text-[var(--muted-text)]">{k.replace(/_/g, " ")}</dt>
+                        <dd className="font-bold uppercase">{String(v)}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
         </div>
 
-        {/* Column 3 (xl: 3 cols, lg: 5 cols): Price, Swatches, Sizes, PIN & Purchase CTA */}
-        <div className="lg:col-span-5 xl:col-span-3 space-y-5 order-3 rounded-2xl border border-[var(--subtle-border)] bg-[var(--surface)] p-5">
+        {/* Right 5 Columns: Title, Description, Price, Swatches, Sizes, Quantity & Purchase CTA */}
+        <div className="lg:col-span-5 space-y-5 brutalist-border brutalist-shadow bg-[var(--surface)] p-5 md:p-6">
+          <div className="space-y-3 brutalist-border-b pb-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <Link to={`/brands/${product.brand_slug}`} className="text-xs font-bold uppercase tracking-[0.08em] text-[var(--strong-accent)] hover:underline">
+                {product.is_demo_data ? "SNEAKIN demonstration" : product.brand_name}
+              </Link>
+              {product.is_demo_data ? <Badge tone="neutral">DEMO</Badge> : null}
+            </div>
+
+            <h1 className="font-display text-3xl md:text-4xl font-black uppercase leading-[0.95] text-[var(--ink)]">
+              {product.title}
+            </h1>
+
+            {product.subtitle ? <p className="text-xs font-bold uppercase text-[var(--muted-text)]">{product.subtitle}</p> : null}
+
+            {!product.is_demo_data && Number(data.rating_summary?.review_count || 0) > 0 ? (
+              <div className="inline-flex items-center gap-1.5 text-sm font-semibold tabular-nums">
+                <Star className="h-4 w-4 fill-amber-400 text-amber-400" aria-hidden="true" />
+                <span>{data.rating_summary.avg_rating}</span>
+                <span className="text-xs text-[var(--muted-text)]">({data.rating_summary.review_count} moderated reviews)</span>
+              </div>
+            ) : null}
+
+            <p className="text-xs leading-relaxed text-[var(--muted-text)]">{product.description}</p>
+            {product.is_demo_data ? (
+              <p className="border-2 border-[#efaa21] bg-[#efaa21]/15 px-3 py-2 text-xs font-medium text-[var(--ink)]">
+                Demonstration listing: pricing, offers, availability, and product details are simulated.
+              </p>
+            ) : null}
+
+            <div className="flex flex-wrap gap-2 pt-1">
+              <Button type="button" size="sm" variant="secondary" onClick={handleShareProduct}>
+                <Share2 className="h-3.5 w-3.5 mr-1" /> Share
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant={compared ? "primary" : "secondary"}
+                onClick={() => toggleCompare && toggleCompare(product.id)}
+              >
+                <GitCompareArrows className="h-3.5 w-3.5 mr-1" /> {compared ? "In Compare" : "Compare (Max 3)"}
+              </Button>
+              {compared ? (
+                <Link to="/compare" className="inline-flex min-h-[36px] items-center text-xs font-bold uppercase underline text-[var(--strong-accent)]">
+                  Open Compare →
+                </Link>
+              ) : null}
+            </div>
+            {shareMsg ? <p className="text-[11px] font-medium text-[var(--success)]" role="status">{shareMsg}</p> : null}
+          </div>
           <div>
             <div className="flex flex-wrap items-baseline gap-2 tabular-nums">
               <span className="font-display text-3xl font-bold text-[var(--ink)]">
@@ -728,7 +809,7 @@ export function ProductDetailPage() {
           {/* Availability readout + Back-in-Stock Demo Alert */}
           {activeVariant ? (
             <p className={`text-xs font-semibold ${availQty > 0 ? "text-[var(--success)]" : "text-[var(--error)]"}`}>
-              {availQty > 0 ? `In stock (${availQty} available)` : "Out of stock"}
+              {availQty > 0 ? `${product.is_demo_data ? "Demo stock" : "In stock"} (${availQty} available)` : "Out of stock"}
             </p>
           ) : (
             <p className="text-xs text-[var(--muted-text)]">Choose a valid size to see live stock.</p>
@@ -778,8 +859,37 @@ export function ProductDetailPage() {
             <p role="status" className="text-xs font-semibold text-[var(--success)]">{addedBanner}</p>
           ) : null}
 
-          {/* Primary CTAs (52-56px touch target) */}
-          <div ref={primaryCtaRef} className="space-y-2.5">
+          {/* Quantity + Primary CTAs */}
+          <div ref={primaryCtaRef} className="space-y-3">
+            {!isWholesalePdp ? (
+              <div className="flex items-center justify-between brutalist-border bg-[var(--soft-surface)] px-3 py-2">
+                <span className="text-xs font-bold uppercase tracking-[0.06em] text-[var(--muted-text)]">Quantity</span>
+                <div className="inline-flex items-center border-2 border-[var(--brutalist-border-color)] bg-[var(--surface)]">
+                  <button
+                    type="button"
+                    aria-label="Decrease quantity"
+                    disabled={retailQty <= 1}
+                    onClick={() => setRetailQty((q) => Math.max(1, q - 1))}
+                    className="h-9 w-9 font-bold hover:bg-[#f04485] hover:text-[#161616] disabled:opacity-40 cursor-pointer"
+                  >
+                    −
+                  </button>
+                  <span className="w-10 text-center text-xs font-bold tabular-nums" aria-live="polite">
+                    {retailQty}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label="Increase quantity"
+                    disabled={availQty !== null && retailQty >= Math.min(availQty, 10)}
+                    onClick={() => setRetailQty((q) => Math.min(availQty || 10, 10, q + 1))}
+                    className="h-9 w-9 font-bold hover:bg-[#1eb2f8] hover:text-[#161616] disabled:opacity-40 cursor-pointer"
+                  >
+                    +
+                  </button>
+                </div>
+              </div>
+            ) : null}
+
             {isWholesalePdp ? (
               <Button
                 size="lg"
@@ -824,8 +934,8 @@ export function ProductDetailPage() {
           </div>
 
           {/* Delivery PIN Checker */}
-          <div className="border-t border-[var(--subtle-border)] pt-4 space-y-2">
-            <p className="text-xs font-semibold uppercase tracking-[0.05em] text-[var(--muted-text)] flex items-center gap-1.5">
+          <div className="brutalist-border-t pt-4 space-y-2">
+            <p className="text-xs font-bold uppercase tracking-[0.05em] text-[var(--muted-text)] flex items-center gap-1.5">
               <Truck className="h-3.5 w-3.5" aria-hidden="true" /> Check PIN Delivery
             </p>
             <form
@@ -843,7 +953,7 @@ export function ProductDetailPage() {
                 value={pinInput}
                 onChange={(e) => setPinInput(e.target.value)}
                 aria-label="6-digit delivery PIN code"
-                className="min-h-[44px] flex-1 rounded-lg border border-[var(--control-border)] bg-[var(--surface)] px-3 text-sm font-mono"
+                className="brutalist-input min-h-[44px] flex-1 px-3 text-sm font-mono"
               />
               <Button type="submit" variant="secondary" size="sm" disabled={pinMutation.isPending}>
                 Check
@@ -863,9 +973,22 @@ export function ProductDetailPage() {
             ) : null}
           </div>
 
-          <div className="flex items-center gap-2 text-xs text-[var(--muted-text)]">
-            <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>7-day return / size exchange subject to approved condition rules.</span>
+          {/* Shipping Guarantees & Warranty Badges */}
+          <div className="brutalist-border bg-[var(--soft-surface)] divide-y-2 divide-[var(--brutalist-border-color)] text-xs">
+            <div className="flex items-center gap-2.5 p-3">
+              <ShieldCheck className="h-4 w-4 shrink-0 text-[#1eb2f8]" aria-hidden="true" />
+              <div>
+                <p className="font-bold uppercase text-[var(--ink)]">7-DAY RETURN &amp; SIZE EXCHANGE</p>
+                <p className="text-[11px] text-[var(--muted-text)]">Subject to unworn condition inspection &amp; return policy.</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2.5 p-3">
+              <Truck className="h-4 w-4 shrink-0 text-[#f04485]" aria-hidden="true" />
+              <div>
+                <p className="font-bold uppercase text-[var(--ink)]">INSURED TRACKED DISPATCH</p>
+                <p className="text-[11px] text-[var(--muted-text)]">Tamper-sealed double-box packaging with SMS/email tracking.</p>
+              </div>
+            </div>
           </div>
 
           {activeOffers.length > 0 ? (
@@ -891,7 +1014,7 @@ export function ProductDetailPage() {
         <div className="lg:col-span-7 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="font-display text-3xl font-bold uppercase">
-              Customer Reviews ({data.rating_summary?.review_count || 0})
+              {product.is_demo_data ? "Demonstration Reviews" : "Customer Reviews"} ({data.rating_summary?.review_count || 0})
             </h2>
             <select
               aria-label="Sort customer reviews"

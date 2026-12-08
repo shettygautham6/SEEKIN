@@ -1,5 +1,5 @@
 import { isSupabaseConfigured, supabase } from "../lib/supabase.js";
-import { inspectProductMediaFile } from "../lib/productMedia.js";
+import { validateUploadedAssetContents } from "../lib/productMedia.js";
 
 export function formatDbError(err) {
   if (!err) return "Unknown error";
@@ -46,7 +46,7 @@ export async function confirmStoreSettings(payload) {
 
 export async function uploadProductMediaFile(productId, file) {
   const sb = requireClient();
-  const info = inspectProductMediaFile(file);
+  const info = await validateUploadedAssetContents(file);
   const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
   const path = `products/${productId}/${Date.now()}-${safeName}`;
   const { error } = await sb.storage.from("product-media").upload(path, file, {

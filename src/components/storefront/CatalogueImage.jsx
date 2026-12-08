@@ -14,5 +14,5 @@ export function CatalogueImage({ src, alt, className, priority = false, srcSet, 
   }
   return <img src={src} srcSet={srcSet} sizes={sizes} alt={alt} className={className}
     loading={priority ? "eager" : "lazy"} fetchPriority={priority ? "high" : undefined}
-    decoding="async" onError={() => setFailedSource(src)} />;
+    decoding={priority ? "sync" : "async"} onError={() => setFailedSource(src)} />;
 }

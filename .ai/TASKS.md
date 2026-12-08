@@ -1,5 +1,18 @@
 # TASKS.md — SEEKIN Phase 1 Admin Panel & Database Backlog
 
+## Website issue repair follow-up - 2026-12-07
+
+| Task | Status | Evidence / remaining dependency |
+|---|---|---|
+| Prevent direct Vercel routes from returning 404 | DONE locally | Added `vercel.json` SPA rewrite; preview/deployment refresh verification is pending. |
+| Expand fuzzy autocomplete and clarify search errors | DONE locally | Search now caches all paginated catalogue items; unit tests passed. Fresh browser keyboard/console verification pending. |
+| Prevent false product imagery and 360-degree claims | DONE locally | Branded listings with generic demo SVGs fall back honestly; only dedicated spin frames enable the viewer. Exact authorized photography remains blocked. |
+| Keep recommendations and category results product-type compatible | DONE locally | Type/department recommendation guards and explicit category/type mismatch filter added; live source data remains inconsistent and unchanged. |
+| Remove unverified demo specifications and label simulated commerce data | DONE locally | Care fallback removed; demo product details, reference codes, ratings, pricing, offers, and stock labeled. |
+| Fixture end-to-end regression | DONE LOCALLY | Playwright config now starts and manages the fixture Vite server on port 5174. Full run passed 40/40 across desktop and 320px mobile. Card-title test hook fixed the 320px target obstruction in the tested journey. |
+| Investigate fixture dev-server warnings | TODO | `Couldn't load preload assets` plus Lit development/update/rAF warnings occur in Vite fixture E2E. Local production preview had zero console errors/warnings and loaded the GLB. Diagnose dev preload warning without hiding logs. |
+| Reduce optional `model-viewer` chunk safely | TODO | Build emits 1,024.82 kB chunk warning (>650 kB). Preserve lazy loading and warning threshold; investigate splitting only with regression checks. |
+
 ## Customer shopping workflow follow-up — 2026-12-07
 
 | Task | Status | Evidence / remaining dependency |
@@ -77,5 +90,5 @@ Rule: Never mark connected tasks `DONE` until `database_setup.sql` is executed a
 - [x] Add local media intake validation and staged admin previews with source/rights note, alt text and existing variant association.
 - [ ] Obtain authorized exact-SKU product photographs and owner-approved demo product/variant data (blocked; 0/16 authorized assets).
 - [ ] Validate admin upload against isolated Supabase Storage/RLS.
-- [ ] Stabilize Playwright fixture server, correct failing gallery/filter fixture assertions, and achieve a clean desktop/mobile regression run.
+- [x] Stabilize Playwright fixture server, correct failing gallery/filter fixture assertions, and achieve a clean desktop/mobile regression run (40/40; see latest test report).
 

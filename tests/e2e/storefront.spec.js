@@ -7,6 +7,10 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("storefront home renders with zero horizontal overflow, passes axe-core, and excludes live merchant QR/link", async ({ page }) => {
+  const favicon = await page.request.get("/favicon.svg");
+  expect(favicon.ok()).toBe(true);
+  expect(favicon.headers()["content-type"]).toContain("image/svg+xml");
+
   await page.goto("/");
   await expect(page.getByRole("link", { name: /SNEAKIN Home/i })).toBeVisible();
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible({ timeout: 10000 });
@@ -37,7 +41,7 @@ test("storefront key public routes handle navigation, deep-link refresh & 404 cl
 
 test("browse -> product detail -> variant select -> add to bag works if seeded RPCs are available", async ({ page }) => {
   await page.goto("/shop");
-  const productLinks = page.locator('a[href^="/product/"]');
+  const productLinks = page.getByTestId("product-title-link");
   await productLinks.first().waitFor({ state: "visible", timeout: 12000 });
   const count = await productLinks.count();
   expect(count).toBeGreaterThan(0);
@@ -98,7 +102,7 @@ test("legacy wholesale entry points redirect to retail and old deep links cannot
     await page.goto(path);
     await expect(page).toHaveURL(/\/shop$/);
   }
-  const product = page.locator('a[href^="/product/"]').first();
+  const product = page.getByTestId("product-title-link").first();
   await expect(product).toBeVisible();
   const href = await product.getAttribute("href");
   await page.goto(href + "?mode=wholesale");
@@ -168,7 +172,7 @@ test("retail demo checkout quotes coupons and submits one idempotent fixture ord
   const state = {};
   await installCatalogueFixture(page, undefined, state);
   await page.goto("/search?q=Studio");
-  await page.getByRole("link", { name: "Studio Runner", exact: true }).first().click();
+  await page.getByTestId("product-title-link").filter({ hasText: "Studio Runner" }).first().click();
   await page.getByRole("main").getByRole("button", { name: "UK 8", exact: true }).click();
   await page.getByRole("button", { name: "Add to Bag", exact: true }).first().click();
   await page.getByRole("button", { name: "Proceed to Checkout" }).click();

@@ -1,6 +1,16 @@
 # HANDOFF.md — SEEKIN Complete Agent-Independent Development Handoff
 
-**Last Updated:** 2026-12-07T10:02:00+05:30 (Asia/Kolkata / IST)  
+## Latest website repair handoff - 2026-12-08
+
+- Resume from [CURRENT_STATE.md](CURRENT_STATE.md) and [WEBSITE_REPAIR_PROMPT.md](WEBSITE_REPAIR_PROMPT.md).
+- Local storefront repairs added Vercel SPA fallback, full paginated search suggestion pool, search retry state, demo-media resolution, safer branded image fallbacks, type-compatible recommendations, category/type mismatch protection, honest 3D/360 controls, and clearer demo product disclosures.
+- Latest fixture Playwright run passed 40/40 across desktop Chrome and 320px mobile (2.1m). `playwright.config.js` can start the fixture server automatically; for a clean full-run exit on this Windows setup, an externally started fixture server was used and stopped afterward. Lint passed, unit tests 56/56, build passed with the lazy `model-viewer` chunk advisory at 1,024.82 kB.
+- Local production preview exposed and fixed a missing favicon (`/favicon.ico` 404 -> branded `/favicon.svg` 200). Desktop/mobile preview emitted no console messages/errors and loaded the GLB. Fixture dev preload/Lit/rAF warnings did not reproduce in production preview.
+- Post-favicon root E2E smoke passed 2/2. Final full suite with the fixture server started separately exited 0: 40/40 in 2.1m. Temporary test server was stopped after completion.
+- No live database changes or deployment. Licensed branded product photography, category data correction, and Vercel deep-link preview verification remain pending.
+- Remaining tasks: authorized branded photography, owner-reviewed category correction, fixture dev preload warning diagnosis, safe 3D chunk optimization, and Vercel preview deep-link verification.
+
+**Last Updated:** 2026-12-08T06:20:00+05:30 (Asia/Kolkata / IST)
 **Workspace Root:** `c:\ecommerce`  
 **Git Status:** Local checkpoint `32c042d` on `main`; Advanced Implementation Extension (`Modules 5–19`) applied cleanly on top. Keep strictly B2C single-retailer multi-brand (zero wholesale/marketplace/B2B).
 

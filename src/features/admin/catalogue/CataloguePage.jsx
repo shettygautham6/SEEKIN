@@ -1,6 +1,6 @@
-import { useMemo, useState } from "react";
+import { lazy, Suspense, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Archive, ArrowDown, ArrowUp, Download, Image as ImageIcon, Plus, RefreshCw, Trash2, Upload } from "lucide-react";
+import { Archive, ArrowDown, ArrowUp, Box, Download, Eye, Image as ImageIcon, Plus, RefreshCw, Trash2, Upload } from "lucide-react";
 import {
   Badge,
   Button,
@@ -25,13 +25,22 @@ import { formatInrFromPaise, inrToPaise, paiseToInr } from "../../../lib/money.j
 import { downloadSafeCsv, parseCsvText } from "../../../lib/csv.js";
 import { brandSchema, categorySchema, productVariantSchema } from "../../../lib/validators.js";
 import {
+  computeExtendedMediaStats,
   computeProductMediaStats,
   describeMediaFilename,
   inspectProductMediaFile,
   MEDIA_CLASSIFICATIONS,
   summarizeCatalogueMediaCompletion,
+  validateUploadedAssetContents,
 } from "../../../lib/productMedia.js";
+import { CAMERA_ORBIT_PRESETS } from "../../../lib/web3d.js";
 import { useAuth } from "../../../app/AuthContext.jsx";
+
+const Product3DAnd360Viewer = lazy(() =>
+  import("../../../components/storefront/Product3DAnd360Viewer.jsx").then((m) => ({
+    default: m.Product3DAnd360Viewer,
+  }))
+);
 
 export function CataloguePage() {
   const auth = useAuth();
@@ -50,6 +59,11 @@ export function CataloguePage() {
   const [mediaClassification, setMediaClassification] = useState("genuine_licensed");
   const [mediaSourceUrl, setMediaSourceUrl] = useState("");
   const [mediaAngle, setMediaAngle] = useState("side");
+  const [mediaMaterialVariant, setMediaMaterialVariant] = useState("");
+  const [mediaOrbitPreset, setMediaOrbitPreset] = useState("35deg 75deg 105%");
+  const [mediaAutoRotate, setMediaAutoRotate] = useState(true);
+  const [mediaAttribution, setMediaAttribution] = useState("");
+  const [previewMediaItem, setPreviewMediaItem] = useState(null);
   const [mediaCompletionFilter, setMediaCompletionFilter] = useState("all");
   const [mediaRightsConfirmed, setMediaRightsConfirmed] = useState(false);
   const [stagedPhotos, setStagedPhotos] = useState([]);
@@ -89,7 +103,7 @@ export function CataloguePage() {
   });
 
   async function uploadAndAttachMedia(productId, file, forcedType = "auto", options = {}) {
-    const fileInfo = inspectProductMediaFile(file);
+    const fileInfo = await validateUploadedAssetContents(file);
     const storagePath = await uploadProductMediaFile(productId, file);
     const sb = requireClient();
     const existingCount = (catQuery.data?.media || []).filter((m) => m.product_id === productId).length;
@@ -102,24 +116,34 @@ export function CataloguePage() {
           : file.type.startsWith("video/")
             ? "video"
             : "image";
+    const sortOffset = Number.isFinite(Number(options.sortOrder)) ? Number(options.sortOrder) : existingCount;
     await runQuery(
       sb.from("product_media").insert({
         product_id: productId,
         media_type: resolvedType,
         storage_bucket: "product-media",
         storage_path: storagePath,
-        variant_id: resolvedType === "image" ? options.variantId || null : null,
+        variant_id: ["image", "model_3d", "spin_360"].includes(resolvedType) ? options.variantId || null : null,
         alt_text: options.altText || describeMediaFilename(file.name),
         is_primary: resolvedType === "image" && existingCount === 0,
-        sort_order: existingCount,
+        sort_order: sortOffset,
         asset_classification: options.classification || "demo_placeholder",
         angle: options.angle || null,
         source_url: options.sourceUrl || null,
         license_status: options.rightsConfirmed ? "confirmed" : "pending",
+        viewer_enabled: resolvedType === "model_3d" ? options.viewerEnabled !== false : true,
+        default_camera_orbit: resolvedType === "model_3d" ? options.cameraOrbit || "35deg 75deg 105%" : null,
+        auto_rotate: resolvedType === "model_3d" ? options.autoRotate !== false : true,
+        material_variant_name: resolvedType === "model_3d" ? options.materialVariantName || null : null,
+        attribution_text: options.attributionText || null,
         metadata_json: {
           ...(options.sourceNote ? { asset_source_note: options.sourceNote } : {}),
           ...(options.sourceUrl ? { source_url: options.sourceUrl } : {}),
           ...(options.angle ? { angle: options.angle } : {}),
+          ...(options.materialVariantName ? { material_variant_name: options.materialVariantName } : {}),
+          ...(options.cameraOrbit ? { default_camera_orbit: options.cameraOrbit } : {}),
+          ...(options.attributionText ? { attribution_text: options.attributionText } : {}),
+          ...(resolvedType === "model_3d" ? { viewer_enabled: options.viewerEnabled !== false, auto_rotate: options.autoRotate !== false } : {}),
           asset_classification: options.classification || "demo_placeholder",
           rights_confirmed: Boolean(options.rightsConfirmed),
         },
@@ -472,13 +496,33 @@ export function CataloguePage() {
 
   async function handleMediaUploadForProduct(productId, fileOrList, forcedType = "auto") {
     if (!fileOrList || !productId) return;
-    const files = Array.isArray(fileOrList) ? fileOrList : [fileOrList];
+    const files = [...(Array.isArray(fileOrList) ? fileOrList : [fileOrList])];
     if (files.length === 0) return;
     setOpError("");
+    if (forcedType === "spin_360") {
+      files.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+      if (![12, 24, 36].includes(files.length)) {
+        setOpError(`Photographic 360° sequences must contain 12, 24, or 36 ordered frames (selected ${files.length}).`);
+        return;
+      }
+    }
     setModalUploading(true);
     try {
-      for (const f of files) {
-        await uploadAndAttachMedia(productId, f, forcedType);
+      for (let i = 0; i < files.length; i += 1) {
+        await uploadAndAttachMedia(productId, files[i], forcedType, {
+          variantId: mediaVariantId || null,
+          sourceNote: mediaSourceNote.trim(),
+          classification: mediaClassification,
+          sourceUrl: mediaSourceUrl.trim(),
+          angle: mediaAngle,
+          rightsConfirmed: mediaRightsConfirmed,
+          cameraOrbit: mediaOrbitPreset,
+          autoRotate: mediaAutoRotate,
+          viewerEnabled: true,
+          materialVariantName: mediaMaterialVariant.trim(),
+          attributionText: mediaAttribution.trim(),
+          sortOrder: forcedType === "spin_360" ? i : undefined,
+        });
       }
       qc.invalidateQueries({ queryKey: ["admin-catalogue"] });
     } catch (err) {
@@ -571,12 +615,33 @@ export function CataloguePage() {
     }
   }
 
+  async function handleToggleViewerEnabled(m) {
+    setOpError("");
+    try {
+      const sb = requireClient();
+      const nextEnabled = !(m.viewer_enabled !== false);
+      await runQuery(
+        sb
+          .from("product_media")
+          .update({
+            viewer_enabled: nextEnabled,
+            metadata_json: { ...(m.metadata_json || {}), viewer_enabled: nextEnabled },
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", m.id)
+      );
+      qc.invalidateQueries({ queryKey: ["admin-catalogue"] });
+    } catch (err) {
+      setOpError(err.message);
+    }
+  }
+
   async function handleReplaceMedia(m, file) {
     if (!file) return;
     setOpError("");
     setModalUploading(true);
     try {
-      inspectProductMediaFile(file);
+      await validateUploadedAssetContents(file);
       const newStoragePath = await uploadProductMediaFile(m.product_id, file);
       const sb = requireClient();
       await runQuery(
@@ -734,7 +799,7 @@ export function CataloguePage() {
                   {filteredProducts.map((p) => {
                     const pVars = variants.filter((v) => v.product_id === p.id);
                     const pMedia = mediaByProduct.get(p.id) || [];
-                    const mStats = computeProductMediaStats(pMedia);
+                    const mStats = computeExtendedMediaStats(pMedia);
                     const photo = resolveProductPhoto(p);
                     return (
                       <tr key={p.id} className="border-b border-[var(--subtle-border)]">
@@ -752,6 +817,8 @@ export function CataloguePage() {
                                 <Badge tone={mStats.status === "complete" ? "success" : mStats.status === "partial" ? "warning" : "neutral"}>
                                   {mStats.count}/6 ({mStats.percent}%)
                                 </Badge>
+                                {mStats.has3D ? <Badge tone="accent">3D GLB</Badge> : null}
+                                {mStats.spinCount >= 12 ? <Badge tone="neutral">360° ({mStats.spinCount}f)</Badge> : null}
                               </div>
                             </div>
                           </div>
@@ -959,6 +1026,40 @@ export function CataloguePage() {
             </Select>
           </div>
 
+          {(mediaKind === "model_3d" || mediaKind === "spin_360" || mediaKind === "auto") && (
+            <div className="mb-6 grid gap-4 rounded-xl border border-[var(--subtle-border)] p-4 sm:grid-cols-2 lg:grid-cols-4">
+              <Select id="media-3d-variant" label="Colour / Size Variant" value={mediaVariantId} onChange={(e) => setMediaVariantId(e.target.value)}>
+                <option value="">All colour variants</option>
+                {selectedProductVariants.map((variant) => (
+                  <option key={variant.id} value={variant.id}>
+                    {variant.color_name} · {variant.size_label || "One size"} · {variant.sku}
+                  </option>
+                ))}
+              </Select>
+              <Select id="media-3d-class" label="Source Classification" value={mediaClassification} onChange={(e) => setMediaClassification(e.target.value)}>
+                {MEDIA_CLASSIFICATIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>{opt.label}</option>
+                ))}
+              </Select>
+              {mediaKind === "model_3d" ? (
+                <>
+                  <Select id="media-orbit" label="Default Camera Orientation" value={mediaOrbitPreset} onChange={(e) => setMediaOrbitPreset(e.target.value)}>
+                    {CAMERA_ORBIT_PRESETS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>{opt.label}</option>
+                    ))}
+                  </Select>
+                  <Input id="media-mat-variant" label="GLB KHR Material Variant Name" value={mediaMaterialVariant} onChange={(e) => setMediaMaterialVariant(e.target.value)} placeholder="e.g. midnight, beach, street" />
+                  <label className="flex min-h-11 items-center gap-2 text-sm sm:col-span-2">
+                    <input type="checkbox" checked={mediaAutoRotate} onChange={(e) => setMediaAutoRotate(e.target.checked)} />
+                    Enable automatic 3D rotation by default
+                  </label>
+                </>
+              ) : null}
+              <Input id="media-3d-source-url" label="Official Source / Licence URL" value={mediaSourceUrl} onChange={(e) => setMediaSourceUrl(e.target.value)} placeholder="https://..." />
+              <Input id="media-3d-attribution" label="Attribution / Licence Notice" value={mediaAttribution} onChange={(e) => setMediaAttribution(e.target.value)} placeholder="e.g. © Creator • CC-BY 4.0" />
+            </div>
+          )}
+
           {mediaKind === "product_photos" && <div className="mb-6 space-y-4 rounded-xl border border-[var(--subtle-border)] p-4">
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <Select id="media-variant" label="Colour / size variant (optional)" value={mediaVariantId} onChange={(e) => setMediaVariantId(e.target.value)}>
@@ -1022,8 +1123,18 @@ export function CataloguePage() {
                 {visibleMedia.map((m) => (
                   <div key={m.id} className="rounded-xl border border-[var(--subtle-border)] p-3 flex flex-col gap-2">
                     <div className="aspect-square rounded-lg bg-[var(--soft-surface)] overflow-hidden flex items-center justify-center">
-                      {m.media_type === "image" ? (
+                      {m.media_type === "image" || m.media_type === "spin_360" ? (
                         <img src={getPublicMediaUrl(m.storage_path)} alt={m.alt_text} className="h-full w-full object-contain" />
+                      ) : m.media_type === "model_3d" ? (
+                        <div className="flex flex-col items-center gap-2 p-2 text-center">
+                          <Box className="h-9 w-9 text-[var(--strong-accent)]" aria-hidden="true" />
+                          <span className="text-[11px] font-semibold">
+                            {m.viewer_enabled === false ? "3D Disabled" : "3D Model Ready"}
+                          </span>
+                          <Button size="sm" variant="secondary" onClick={() => setPreviewMediaItem(m)}>
+                            <Eye className="h-3.5 w-3.5 mr-1" aria-hidden="true" /> Preview 3D
+                          </Button>
+                        </div>
                       ) : (
                         <ImageIcon className="h-8 w-8 text-[var(--muted-text)]" />
                       )}
@@ -1033,6 +1144,21 @@ export function CataloguePage() {
                       <Badge tone="neutral">{m.media_type}</Badge>
                     </p>
                     <p className="text-xs text-[var(--muted-text)] truncate">Order #{m.sort_order} • {m.alt_text}</p>
+                    {m.media_type === "model_3d" ? (
+                      <div className="flex flex-wrap items-center justify-between gap-1 text-[11px]">
+                        <span className="text-[var(--muted-text)] truncate">
+                          {m.material_variant_name ? `Variant: ${m.material_variant_name}` : "All finishes"}
+                        </span>
+                        <Button
+                          size="sm"
+                          variant={m.viewer_enabled === false ? "secondary" : "primary"}
+                          onClick={() => handleToggleViewerEnabled(m)}
+                          disabled={!auth.can("catalogue:write")}
+                        >
+                          {m.viewer_enabled === false ? "Enable 3D" : "3D Active"}
+                        </Button>
+                      </div>
+                    ) : null}
                     <div className="flex justify-between items-center gap-1">
                       <div className="flex items-center gap-1">
                         {m.is_primary ? (
@@ -1055,11 +1181,14 @@ export function CataloguePage() {
                         </Button>
                       </div>
                       <div className="flex items-center gap-1">
-                        <label className="inline-flex h-8 w-8 items-center justify-center rounded-lg hover:bg-[var(--soft-surface)] cursor-pointer" title="Replace image">
+                        <label
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg hover:bg-[var(--soft-surface)] cursor-pointer"
+                          title={m.media_type === "model_3d" ? "Replace 3D model (.glb/.gltf)" : "Replace image"}
+                        >
                           <RefreshCw className="h-3.5 w-3.5" />
                           <input
                             type="file"
-                            accept="image/jpeg,image/png,image/webp,image/avif"
+                            accept={m.media_type === "model_3d" ? ".glb,.gltf" : "image/jpeg,image/png,image/webp,image/avif"}
                             className="sr-only"
                             disabled={!auth.can("catalogue:write") || modalUploading}
                             onChange={(e) => {
@@ -1410,6 +1539,27 @@ export function CataloguePage() {
               </Button>
             </div>
           </form>
+        ) : null}
+      </Modal>
+
+      <Modal
+        open={Boolean(previewMediaItem)}
+        onClose={() => setPreviewMediaItem(null)}
+        title={`Interactive 3D Preview — ${productTitleMap.get(previewMediaItem?.product_id) || "Model"}`}
+        maxWidth="max-w-2xl"
+      >
+        {previewMediaItem ? (
+          <Suspense fallback={<div className="aspect-square rounded-2xl bg-[var(--soft-surface)] animate-pulse" />}>
+            <Product3DAnd360Viewer
+              modelSrc={getPublicMediaUrl(previewMediaItem.storage_path)}
+              productTitle={productTitleMap.get(previewMediaItem.product_id) || "3D Asset Preview"}
+              materialVariantName={previewMediaItem.material_variant_name || previewMediaItem.metadata_json?.material_variant_name || ""}
+              defaultCameraOrbit={previewMediaItem.default_camera_orbit || previewMediaItem.metadata_json?.default_camera_orbit || "35deg 75deg 105%"}
+              autoRotateDefault={previewMediaItem.auto_rotate ?? previewMediaItem.metadata_json?.auto_rotate ?? true}
+              attributionText={previewMediaItem.attribution_text || previewMediaItem.metadata_json?.attribution_text || ""}
+              preferredMode="3d"
+            />
+          </Suspense>
         ) : null}
       </Modal>
 

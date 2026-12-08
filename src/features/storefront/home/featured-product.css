@@ -7,6 +7,8 @@
   color: #fff;
   background: #12131a;
   background: radial-gradient(ellipse at 26% 38%, color-mix(in srgb, var(--feature-accent) 27%, #161722), #12131a 68%);
+  border-top: 3px solid var(--brutalist-border-color);
+  border-bottom: 3px solid var(--brutalist-border-color);
   isolation: isolate;
   transition: --feature-accent .45s ease;
 }
@@ -64,10 +66,12 @@
 .featured-product button, .featured-product__size select {
   min-width: 2.75rem;
   min-height: 2.75rem;
-  border: 1px solid #aaa7b5;
-  border-radius: .5rem;
-  background: #20212b;
+  border: 2px solid #ffffff;
+  border-radius: 0;
+  background: #161616;
   color: #fff;
+  font-weight: 700;
+  text-transform: uppercase;
 }
 .featured-product button { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; cursor: pointer; }
 .featured-product button:disabled { opacity: .65; cursor: default; }

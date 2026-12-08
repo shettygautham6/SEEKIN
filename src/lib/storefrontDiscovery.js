@@ -175,21 +175,31 @@ export function buildRuleBasedRecommendations(currentProduct, pool = []) {
   }
   const basePrice = Number(currentProduct.min_price_paise || 0);
   const candidates = pool.filter((p) => p && p.id !== currentProduct.id);
+  const sameShoppingContext = (product) => {
+    const currentType = String(currentProduct.product_type_slug || "").trim().toLowerCase();
+    const candidateType = String(product.product_type_slug || "").trim().toLowerCase();
+    if (currentType && currentType !== candidateType) return false;
+
+    const currentDepartment = String(currentProduct.department || "").trim().toLowerCase();
+    const candidateDepartment = String(product.department || "").trim().toLowerCase();
+    return !currentDepartment || !candidateDepartment || currentDepartment === candidateDepartment ||
+      currentDepartment === "unisex" || candidateDepartment === "unisex";
+  };
 
   const sameBrand = candidates
-    .filter((p) => currentProduct.brand_slug && p.brand_slug === currentProduct.brand_slug)
+    .filter((p) => sameShoppingContext(p) && currentProduct.brand_slug && p.brand_slug === currentProduct.brand_slug)
     .slice(0, 4);
 
   const similarPrice = candidates
     .filter((p) => {
-      if (basePrice <= 0) return false;
+      if (basePrice <= 0 || !sameShoppingContext(p)) return false;
       const pPrice = Number(p.min_price_paise || 0);
       return pPrice >= basePrice * 0.75 && pPrice <= basePrice * 1.25;
     })
     .slice(0, 4);
 
   const relatedType = candidates
-    .filter((p) => p.product_type_slug && p.product_type_slug === currentProduct.product_type_slug)
+    .filter((p) => sameShoppingContext(p) && p.product_type_slug && p.product_type_slug === currentProduct.product_type_slug)
     .slice(0, 4);
 
   return { sameBrand, similarPrice, relatedType };

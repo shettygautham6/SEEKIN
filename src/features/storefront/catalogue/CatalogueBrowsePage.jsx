@@ -127,9 +127,9 @@ export function CatalogueBrowsePage({ routeMode = "shop" }) {
 
   return (
     <div className="mx-auto max-w-[1440px] space-y-5 px-4 py-8 md:px-8 lg:px-12">
-      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--subtle-border)] pb-4">
+      <header className="flex flex-wrap items-end justify-between gap-4 brutalist-border-b pb-4">
         <div>
-          <h1 className="font-display text-4xl font-bold capitalize md:text-5xl">
+          <h1 className="font-display text-4xl font-black uppercase md:text-5xl">
             {filters.q ? `Search: “${filters.q}”` : locked ? slug.replace(/-/g, " ") : "Shop sneakers"}
           </h1>
           <p role="status" className="mt-1 text-sm text-[var(--muted-text)]">
@@ -139,7 +139,7 @@ export function CatalogueBrowsePage({ routeMode = "shop" }) {
         <div className="flex flex-wrap items-center gap-2">
           <Button className="lg:hidden" variant="secondary" onClick={() => setDraft(filters)}><SlidersHorizontal size={16} aria-hidden="true" /> Filters</Button>
           <select aria-label="Sort products" value={filters.sort}
-            className="min-h-11 rounded-lg border border-[var(--control-border)] bg-[var(--surface)] px-3 py-2 text-sm leading-tight"
+            className="brutalist-input min-h-11 px-3 py-2 text-xs font-bold uppercase leading-tight"
             onChange={(event) => commit({ ...filters, sort: event.target.value, page: 1 })}>
             {sortOptions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select>
@@ -147,20 +147,20 @@ export function CatalogueBrowsePage({ routeMode = "shop" }) {
       </header>
       {chips.length > 0 && <div className="flex flex-wrap items-center gap-2">
         {chips.map(({ key, value, label }) => <button key={`${key}:${value || ""}`} type="button"
-          aria-label={`Remove ${label}`} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[var(--subtle-border)] px-3 text-sm"
+          aria-label={`Remove ${label}`} className="inline-flex min-h-11 items-center gap-2 border-2 border-[var(--brutalist-border-color)] bg-[var(--soft-surface)] px-3 text-xs font-bold uppercase hover:bg-[#f04485] hover:text-[#161616] cursor-pointer"
           onClick={() => commit({ ...filters, [key]: value ? toggle(filters[key], value) : "", page: 1 })}>
           {label}<X size={14} aria-hidden="true" />
         </button>)}
         <Button variant="ghost" onClick={clear}>Clear all</Button>
       </div>}
       <div className="flex items-start gap-8">
-        <aside className="hidden w-64 shrink-0 rounded-xl border border-[var(--subtle-border)] bg-[var(--surface)] p-4 lg:sticky lg:top-28 lg:block lg:max-h-[calc(100vh-8.5rem)] lg:overflow-y-auto sneakin-scroll-thin">
+        <aside className="hidden w-64 shrink-0 brutalist-border brutalist-shadow-sm bg-[var(--surface)] p-4 lg:sticky lg:top-28 lg:block lg:max-h-[calc(100vh-8.5rem)] lg:overflow-y-auto sneakin-scroll-thin">
           <FilterControls options={options} filters={filters} locked={locked} onChange={commit} />
         </aside>
         <div className="min-w-0 flex-1 space-y-5">
           {problem ? <ErrorState message={problem.message} onRetry={() => catalogue.error ? catalogue.refetch() : detail.refetch()} /> :
             loading ? <div aria-hidden="true" className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
-              {Array.from({ length: 8 }, (_, index) => <div key={index} className="aspect-square animate-pulse rounded-2xl border border-[var(--subtle-border)] bg-[var(--soft-surface)]" />)}
+              {Array.from({ length: 8 }, (_, index) => <div key={index} className="aspect-square animate-pulse brutalist-border bg-[var(--soft-surface)]" />)}
             </div> : shown.length === 0 ? <EmptyState title="No matching sneakers" description="Try another combination of filters." action={<Button onClick={clear}>Clear all</Button>} /> :
               <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
                 {shown.map((item) => <ProductCard key={item.id} product={item} />)}

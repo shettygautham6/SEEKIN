@@ -85,15 +85,19 @@ export function OrderConfirmationPage() {
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-start gap-3">
             {needsManualUpi ? (
-              <Clock className="h-8 w-8 text-[var(--warning)] shrink-0" aria-hidden="true" />
+              <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full brutalist-border bg-[var(--amber)] text-[#161616]">
+                <Clock className="h-6 w-6" aria-hidden="true" />
+              </span>
             ) : (
-              <CheckCircle2 className="h-8 w-8 text-[var(--success)] shrink-0" aria-hidden="true" />
+              <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full brutalist-border bg-[var(--blue)] text-[#161616]">
+                <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
+              </span>
             )}
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.06em] text-[var(--muted-text)]">
+              <p className="text-xs font-bold uppercase tracking-[0.06em] text-[var(--muted-text)]">
                 Order Reference: {order.order_number}
               </p>
-              <h1 className="font-display text-4xl font-bold uppercase mt-1">
+              <h1 className="font-display text-3xl md:text-4xl font-bold uppercase mt-1">
                 {needsManualUpi ? "Order Created — Awaiting Payment Verification" : "Order Confirmed (DEMO)"}
               </h1>
               <div className="mt-2 flex flex-wrap gap-2">
@@ -105,8 +109,23 @@ export function OrderConfirmationPage() {
           </div>
 
           <div className="text-right tabular-nums">
-            <p className="text-xs text-[var(--muted-text)]">Order Total</p>
-            <p className="text-2xl font-bold">{formatInrFromPaise(order.total_paise)}</p>
+            <p className="text-xs font-bold uppercase text-[var(--muted-text)]">Order Total</p>
+            <p className="text-2xl font-black">{formatInrFromPaise(order.total_paise)}</p>
+          </div>
+        </div>
+
+        <div className="mt-6 grid grid-cols-1 md:grid-cols-3 gap-0 brutalist-border text-xs uppercase">
+          <div className="p-3 brutalist-border-b md:border-b-0 md:brutalist-border-r space-y-1">
+            <p className="font-bold text-[var(--muted-text)]">01 // ORDER_STATUS</p>
+            <p className="font-bold text-[var(--ink)]">{formatStatusLabel(order.order_status)}</p>
+          </div>
+          <div className="p-3 brutalist-border-b md:border-b-0 md:brutalist-border-r space-y-1">
+            <p className="font-bold text-[var(--muted-text)]">02 // FULFILMENT & SHIPPING</p>
+            <p className="font-bold text-[var(--ink)]">{order.place_of_supply_state || "PAN-INDIA DISPATCH"}</p>
+          </div>
+          <div className="p-3 space-y-1">
+            <p className="font-bold text-[var(--muted-text)]">03 // PAYMENT_MODE</p>
+            <p className="font-bold text-[var(--ink)]">{formatStatusLabel(order.payment_status)}</p>
           </div>
         </div>
 
@@ -155,13 +174,19 @@ export function OrderConfirmationPage() {
       <div className="flex flex-wrap gap-3">
         <Link
           to={auth.session ? `/account/orders/${order.id}` : "/track-order"}
-          className="inline-flex min-h-[44px] items-center rounded-lg bg-[var(--ink)] px-5 text-sm font-semibold text-[var(--ink-inverse)]"
+          className="brutalist-btn inline-flex min-h-[44px] items-center bg-[var(--ink)] px-5 text-xs text-[var(--ink-inverse)] hover:bg-[var(--pink)] hover:text-[#161616]"
         >
-          {auth.session ? "View in My Orders" : "Track Order Status"}
+          {auth.session ? "View in My Orders / Invoices" : "Track Order Status"}
+        </Link>
+        <Link
+          to="/policies/returns_policy"
+          className="brutalist-btn inline-flex min-h-[44px] items-center bg-[var(--surface)] px-5 text-xs text-[var(--ink)] hover:bg-[var(--blue)] hover:text-[#161616]"
+        >
+          Return Policy
         </Link>
         <Link
           to="/shop"
-          className="inline-flex min-h-[44px] items-center rounded-lg border border-[var(--control-border)] px-5 text-sm font-semibold"
+          className="brutalist-btn inline-flex min-h-[44px] items-center bg-[var(--surface)] px-5 text-xs text-[var(--ink)] hover:bg-[var(--amber)] hover:text-[#161616]"
         >
           Continue Shopping
         </Link>

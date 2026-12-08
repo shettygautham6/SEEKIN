@@ -51,13 +51,13 @@ export function CartPage() {
               return (
                 <div
                   key={line.variant_id}
-                  className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 rounded-2xl border border-[var(--subtle-border)] bg-[var(--surface)] p-4"
+                  className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 brutalist-border brutalist-shadow-sm bg-[var(--surface)] p-4"
                 >
                   <div className="flex items-center gap-4 min-w-0">
                     <CatalogueImage
                       src={resolveProductImage(d.image_path)}
                       alt={d.product_title}
-                      className="h-20 w-20 shrink-0 rounded-xl bg-[var(--soft-surface)] object-contain p-1"
+                      className="h-20 w-20 shrink-0 brutalist-border bg-[var(--soft-surface)] object-contain p-1"
                     />
                     <div className="min-w-0 space-y-1">
                       <Link to={`/product/${d.product_slug}`} className="font-semibold hover:underline block truncate">

@@ -8,6 +8,7 @@ import { fetchProductDetail } from "../../../services/storefrontApi.js";
 import { formatInrFromPaise } from "../../../lib/money.js";
 import { RETAIL_MAX_LINE_QTY } from "../../../lib/storefrontHelpers.js";
 import { getPublicMediaUrl } from "../../../services/adminApi.js";
+import { mergeLocalHybridGallery, resolveCardMediaPaths } from "../../../lib/localProductMedia.js";
 import "./featured-product.css";
 
 function imageForColour(media, variants, colour) {
@@ -55,7 +56,7 @@ export function FeaturedProduct({ products, shipping }) {
   if (!products.length) return null;
   const product = detail.data?.product ?? listing;
   const variants = detail.data?.variants ?? [];
-  const media = detail.data?.media ?? [];
+  const media = mergeLocalHybridGallery(product, detail.data?.media ?? [], variants);
   const colours = [...new Map(variants.map((variant) => [variant.color_name, variant.color_hex])).entries()];
   const colour = colours.some(([name]) => name === colourChoice) ? colourChoice : colours[0]?.[0];
   const colourVariants = variants.filter((variant) => variant.color_name === colour);
@@ -63,7 +64,8 @@ export function FeaturedProduct({ products, shipping }) {
     ?? (colourVariants.length === 1 && colourVariants[0].size_label === "ONE_SIZE" ? colourVariants[0] : null);
   const art = imageForColour(media, variants, colour)
     ?? media.find((item) => item.media_type === "image" && !item.variant_id);
-  const image = getPublicMediaUrl(art?.storage_path || listing?.image_path);
+  const listingMedia = resolveCardMediaPaths(listing);
+  const image = getPublicMediaUrl(art?.storage_path || listingMedia.imagePath);
   const heroImage = image.replace(/^\/demo-assets\/sneakers-(obsidian|pink|sky|amber|violet)\.svg$/, "/demo-assets/cutout-sneakers-$1.svg");
   const accent = colours.find(([name]) => name === colour)?.[1];
   const threshold = shipping?.is_configured ? Number(shipping.free_threshold_paise) : 0;

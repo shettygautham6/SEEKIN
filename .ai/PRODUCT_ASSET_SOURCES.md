@@ -47,6 +47,8 @@ The Admin Catalogue media manager now stages multiple photos for local preview, 
 
 ## Blocker and next action
 
+- **Immersive 3D Technical Demo Assets (`2026-12-07`):**
+  - Integrated Shopify `MaterialsVariantsShoe` from Khronos Group `glTF-Sample-Assets` (**Creative Commons Attribution 4.0 International — CC-BY 4.0**, © 2021 Shopify; `https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/MaterialsVariantsShoe`) optimized cleanly with `@gltf-transform/cli` (Draco + `1024×1024` WebP, `7.83 MB` -> `485.15 KB`) into [`public/models/seekin-studio-sneaker-demo.glb`](../public/models/seekin-studio-sneaker-demo.glb), plus `66` derivative studio WebPs (`18` 6-angle gallery + `24f` Midnight / `12f` Street / `12f` Beach 360° frames = `815.5 KB`). Used strictly on Homepage 3D Hero Demo and `/product/seekin-3d-studio-demo` with visible CC-BY 4.0 attribution; never assigned to third-party branded products.
 - **Hybrid Product Photography Update (`2026-12-07`):**
   - Completed Phase 1 model verification & category audit across all `71` third-party branded products (`67` mapped to verified manufacturer families/style codes under `blocked_license`; `4` flagged `flagged_category_mismatch` — see [BRANDED_MODEL_IDENTIFICATION.md](BRANDED_MODEL_IDENTIFICATION.md)).
   - Generated and converted **`11` `1200×1200` studio WebP** AI Demonstration images (`seekin-apex-runner-demo` complete `6/6` gallery + `01-side.webp` for `demo-seed-p-001`..`004`, `demo-seed-p-009`) under `public/product-media/` and `product-media/`. Remaining `175` SEEKIN AI slots are queued in `product-media/ai-photo-prompts.md` (`queued_quota_exhausted` after `gemini-3.1-flash-image` `HTTP 429` ~2h20m reset).

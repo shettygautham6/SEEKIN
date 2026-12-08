@@ -427,6 +427,22 @@ export function CheckoutPage({ mode = "retail" }) {
         </div>
       ) : null}
 
+      {/* Brutalist 3-Step Indicator */}
+      <ol className="grid grid-cols-1 sm:grid-cols-3 brutalist-border brutalist-shadow-sm bg-[var(--surface)] divide-y-[3px] sm:divide-y-0 sm:divide-x-[3px] divide-[var(--brutalist-border-color)] text-xs font-bold uppercase tracking-[0.06em]" aria-label="Checkout progress steps">
+        <li className="px-4 py-3 flex items-center justify-between bg-[#f04485] text-[#161616]">
+          <span>01 // SHIPPING &amp; CONTACT</span>
+          <span>ACTIVE</span>
+        </li>
+        <li className={`px-4 py-3 flex items-center justify-between ${quote?.ready ? "bg-[#1eb2f8] text-[#161616]" : "bg-[var(--soft-surface)] text-[var(--ink)]"}`}>
+          <span>02 // DELIVERY &amp; PIN</span>
+          <span>{quote?.ready ? "VERIFIED" : "PENDING"}</span>
+        </li>
+        <li className="px-4 py-3 flex items-center justify-between bg-[var(--surface)] text-[var(--ink)]">
+          <span>03 // PAYMENT</span>
+          <span>READY</span>
+        </li>
+      </ol>
+
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -635,8 +651,8 @@ export function CheckoutPage({ mode = "retail" }) {
           <Card title="3. Payment Method (Academic Demo Safe Mode)">
             <div className="space-y-3">
               <label
-                className={`flex items-start gap-3 rounded-xl border border-[var(--subtle-border)] p-4 ${
-                  quote?.ready && !manualUpiEnabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer"
+                className={`flex items-start gap-3 brutalist-border p-4 ${
+                  quote?.ready && !manualUpiEnabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer hover:bg-[var(--soft-surface)]"
                 }`}
               >
                 <input
@@ -661,8 +677,8 @@ export function CheckoutPage({ mode = "retail" }) {
               </label>
 
               <label
-                className={`flex items-start gap-3 rounded-xl border border-[var(--subtle-border)] p-4 ${
-                  quote?.ready && !codSupported ? "opacity-50 cursor-not-allowed" : "cursor-pointer"
+                className={`flex items-start gap-3 brutalist-border p-4 ${
+                  quote?.ready && !codSupported ? "opacity-50 cursor-not-allowed" : "cursor-pointer hover:bg-[var(--soft-surface)]"
                 }`}
               >
                 <input
@@ -688,7 +704,7 @@ export function CheckoutPage({ mode = "retail" }) {
                 </div>
               </label>
 
-              <label className="flex items-start gap-3 rounded-xl border border-[var(--subtle-border)] p-4 cursor-pointer">
+              <label className="flex items-start gap-3 brutalist-border p-4 cursor-pointer hover:bg-[var(--soft-surface)]">
                 <input
                   type="radio"
                   name="pay_method"
@@ -710,8 +726,8 @@ export function CheckoutPage({ mode = "retail" }) {
               </label>
 
               <label
-                className={`flex items-start gap-3 rounded-xl border border-[var(--subtle-border)] p-4 ${
-                  liveRazorpayEnabled ? "cursor-pointer" : "bg-[var(--soft-surface)] cursor-not-allowed"
+                className={`flex items-start gap-3 brutalist-border p-4 ${
+                  liveRazorpayEnabled ? "cursor-pointer hover:bg-[var(--soft-surface)]" : "bg-[var(--soft-surface)] cursor-not-allowed"
                 }`}
               >
                 <input
@@ -742,7 +758,7 @@ export function CheckoutPage({ mode = "retail" }) {
           </Card>
         </div>
 
-        <Card title={isWholesale ? "Wholesale Order Summary" : "Order Summary"} className="lg:col-span-5 space-y-4">
+        <Card title={isWholesale ? "Wholesale Order Summary" : "Order Summary"} className="lg:col-span-5 lg:sticky lg:top-24 space-y-4">
           <ul className="divide-y divide-[var(--subtle-border)] text-xs">
             {hydratedCart.map((line) => {
               const unitPaise = line.detail?.selling_price_paise || 0;

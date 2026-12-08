@@ -1,8 +1,61 @@
+import { STUDIO_DEMO_HOTSPOTS } from "./web3d.js";
+
 /**
- * Verified local 1200x1200 WebP AI Demonstration assets generated for fictional SEEKIN products.
+ * Verified local 1200x1200 WebP AI Demonstration & CC-BY 4.0 3D Studio assets.
  * Served directly from `public/product-media/products/<slug>/...` when Supabase DB rows
  * still point to empty paths or legacy `/demo-assets/*.svg` illustrations.
  */
+const makeStudioGallery = (variantKey, colorName) => [
+  {
+    angle: "side",
+    color_name: colorName,
+    storage_path: `/product-media/products/seekin-3d-studio-demo/${variantKey}/gallery/01-side.webp`,
+    alt_text: `SEEKIN Studio Runner 3D Lab (${colorName}) — Lateral side profile (CC-BY 4.0 Studio Render)`,
+  },
+  {
+    angle: "three-quarter",
+    color_name: colorName,
+    storage_path: `/product-media/products/seekin-3d-studio-demo/${variantKey}/gallery/02-three-quarter.webp`,
+    alt_text: `SEEKIN Studio Runner 3D Lab (${colorName}) — Front three-quarter view (CC-BY 4.0 Studio Render)`,
+  },
+  {
+    angle: "opposite-side",
+    color_name: colorName,
+    storage_path: `/product-media/products/seekin-3d-studio-demo/${variantKey}/gallery/03-opposite-side.webp`,
+    alt_text: `SEEKIN Studio Runner 3D Lab (${colorName}) — Medial side profile (CC-BY 4.0 Studio Render)`,
+  },
+  {
+    angle: "rear",
+    color_name: colorName,
+    storage_path: `/product-media/products/seekin-3d-studio-demo/${variantKey}/gallery/04-rear.webp`,
+    alt_text: `SEEKIN Studio Runner 3D Lab (${colorName}) — Rear heel view (CC-BY 4.0 Studio Render)`,
+  },
+  {
+    angle: "top",
+    color_name: colorName,
+    storage_path: `/product-media/products/seekin-3d-studio-demo/${variantKey}/gallery/05-top.webp`,
+    alt_text: `SEEKIN Studio Runner 3D Lab (${colorName}) — Top-down view (CC-BY 4.0 Studio Render)`,
+  },
+  {
+    angle: "outsole",
+    color_name: colorName,
+    storage_path: `/product-media/products/seekin-3d-studio-demo/${variantKey}/gallery/06-outsole.webp`,
+    alt_text: `SEEKIN Studio Runner 3D Lab (${colorName}) — Outsole tread view (CC-BY 4.0 Studio Render)`,
+  },
+];
+
+const makeSpinSequence = (variantKey, colorName, frameCount) =>
+  Array.from({ length: frameCount }, (_, idx) => {
+    const num = String(idx + 1).padStart(2, "0");
+    const deg = Math.round((idx / frameCount) * 360);
+    return {
+      color_name: colorName,
+      frame_index: idx,
+      storage_path: `/product-media/products/seekin-3d-studio-demo/${variantKey}/spin/frame-${num}.webp`,
+      alt_text: `SEEKIN Studio Runner 3D Lab (${colorName}) — 360° frame ${idx + 1}/${frameCount} (${deg}°)`,
+    };
+  });
+
 export const LOCAL_AI_MEDIA_BY_SLUG = Object.freeze({
   "seekin-apex-runner-demo": [
     {
@@ -41,6 +94,11 @@ export const LOCAL_AI_MEDIA_BY_SLUG = Object.freeze({
       storage_path: "/product-media/products/seekin-apex-runner-demo/06-outsole.webp",
       alt_text: "SEEKIN Apex Runner (DEMO) Obsidian — Outsole tread view (AI demonstration)",
     },
+  ],
+  "seekin-3d-studio-demo": [
+    ...makeStudioGallery("midnight", "Midnight"),
+    ...makeStudioGallery("street", "Street"),
+    ...makeStudioGallery("beach", "Beach"),
   ],
   "demo-seed-p-001": [
     {
@@ -84,6 +142,80 @@ export const LOCAL_AI_MEDIA_BY_SLUG = Object.freeze({
   ],
 });
 
+export const LOCAL_3D_DEMO_CONFIG = Object.freeze({
+  "seekin-3d-studio-demo": {
+    modelSrc: "/models/seekin-studio-sneaker-demo.glb",
+    attributionText: "3D Model: © 2021 Shopify (Khronos glTF-Sample-Assets • MaterialsVariantsShoe) — CC-BY 4.0 Technical Demo",
+    defaultCameraOrbit: "35deg 75deg 105%",
+    autoRotate: true,
+    hotspots: STUDIO_DEMO_HOTSPOTS,
+    variantsMap: {
+      Midnight: { glbVariant: "midnight", spinFrames: makeSpinSequence("midnight", "Midnight", 24) },
+      Street: { glbVariant: "street", spinFrames: makeSpinSequence("street", "Street", 12) },
+      Beach: { glbVariant: "beach", spinFrames: makeSpinSequence("beach", "Beach", 12) },
+    },
+  },
+});
+
+export function buildLocal3DShowcaseFallback(slug) {
+  if (slug !== "seekin-3d-studio-demo") return null;
+  const demoVariants = [
+    ["Midnight", "#1D73C4"],
+    ["Street", "#F04485"],
+    ["Beach", "#C89598"],
+  ].flatMap(([colorName, colorHex], cIdx) =>
+    ["UK 7", "UK 8", "UK 9", "UK 10"].map((sizeLabel, sIdx) => ({
+      id: `local-3d-var-${cIdx}-${sIdx}`,
+      sku: `SKN-3DLAB-${colorName.toUpperCase()}-${sizeLabel.replace(/\s+/g, "")}`,
+      canonical_option_key: `${sizeLabel}|${colorName}`,
+      size_label: sizeLabel,
+      size_system: "UK",
+      color_name: colorName,
+      color_hex: colorHex,
+      mrp_paise: 799900,
+      selling_price_paise: 649900,
+      available_qty: 18,
+    }))
+  );
+
+  return {
+    isLocalPreviewOnly: true,
+    product: {
+      id: "local-seekin-3d-studio-demo",
+      slug: "seekin-3d-studio-demo",
+      title: "SEEKIN Studio Runner 3D Lab (CC-BY Demo)",
+      subtitle: "Interactive 3D GLB + 24/12-Frame 360° Technical Demonstration",
+      description:
+        "Technical showcase pairing a Draco + WebP compressed glTF 2.0 sneaker model (KHR_materials_variants) with matching ordered 360-degree photographic sequences and 6-angle studio views across Midnight, Street, and Beach colourways.",
+      department: "unisex",
+      material: "Breathable Open-Cell Knit + Sculpted Foam Midsole",
+      style_code: "SKN-3DLAB-001",
+      gender_target: "unisex",
+      specifications_json: {
+        asset_license: "CC-BY 4.0 (© 2021 Shopify)",
+        model_format: "GLB 2.0 (Draco + WebP, 485 KB)",
+        spin_sequences: "Midnight (24f), Street (12f), Beach (12f)",
+        interactive_variants: "Midnight, Street, Beach",
+      },
+      is_demo_data: true,
+      brand_name: "SEEKIN",
+      brand_slug: "seekin",
+      product_type_name: "Sneakers",
+      product_type_slug: "sneakers",
+      requires_shoe_size: true,
+      size_chart: null,
+      categories: [{ name: "Sneakers", slug: "sneakers" }],
+      activities: [{ name: "Running", slug: "running" }],
+    },
+    media: [],
+    variants: demoVariants,
+    wholesale_tiers: [],
+    reviews: [],
+    rating_summary: { avg_rating: 0, review_count: 0 },
+    related_products: [],
+  };
+}
+
 function isLegacyOrMissingPath(path) {
   return !path || String(path).startsWith("/demo-assets/");
 }
@@ -100,49 +232,130 @@ export function resolveCardMediaPaths(product) {
       isAiDemo: true,
     };
   }
+  const isThirdPartyBrand = Boolean(product.brand_slug && product.brand_slug !== "seekin");
+  if (isThirdPartyBrand && String(product.image_path || "").startsWith("/demo-assets/")) {
+    return { imagePath: "", imageAlt: product.title || "", hoverPath: "", hoverAlt: "", isAiDemo: false };
+  }
   return {
     imagePath: product.image_path || "",
     imageAlt: product.image_alt || product.title || "",
     hoverPath: product.hover_image_path || "",
     hoverAlt: product.hover_image_alt || "",
-    isAiDemo: product.image_classification === "ai_demonstration",
+    isAiDemo:
+      product.image_classification === "ai_demonstration" ||
+      product.image_classification === "licensed_sample_demo",
   };
 }
 
 export function mergeLocalHybridGallery(product, dbMedia = [], variants = []) {
   const slug = product?.slug;
   const localSet = LOCAL_AI_MEDIA_BY_SLUG[slug] || [];
-  const hasRealDbImages = (dbMedia || []).some(
+  const demo3d = LOCAL_3D_DEMO_CONFIG[slug];
+  const isThirdPartyBrand = Boolean(product?.brand_slug && product.brand_slug !== "seekin");
+  const eligibleDbMedia = isThirdPartyBrand
+    ? (dbMedia || []).filter((item) => !(item.media_type === "image" && isLegacyOrMissingPath(item.storage_path)))
+    : dbMedia || [];
+
+  const hasRealDbImages = eligibleDbMedia.some(
     (m) => m.media_type === "image" && !isLegacyOrMissingPath(m.storage_path)
   );
-  if (hasRealDbImages || localSet.length === 0) {
-    return dbMedia || [];
+  const hasDb3d = eligibleDbMedia.some((m) => m.media_type === "model_3d");
+  const hasDbSpin = eligibleDbMedia.some((m) => m.media_type === "spin_360");
+
+  const classification = demo3d ? "licensed_sample_demo" : "ai_demonstration";
+
+  const hydratedImages =
+    !hasRealDbImages && localSet.length > 0
+      ? localSet.map((item, idx) => {
+          const matchedVariant = variants.find(
+            (v) => v.color_name && item.color_name && v.color_name.toLowerCase() === item.color_name.toLowerCase()
+          );
+          return {
+            id: `local-${slug}-img-${idx}`,
+            variant_id: matchedVariant?.id || null,
+            color_name: item.color_name || null,
+            media_type: "image",
+            storage_path: item.storage_path,
+            alt_text: item.alt_text,
+            is_primary: idx === 0,
+            sort_order: idx,
+            angle: item.angle,
+            asset_classification: classification,
+            metadata_json: {
+              asset_classification: classification,
+              angle: item.angle,
+              color_name: item.color_name || null,
+            },
+          };
+        })
+      : [];
+
+  const hydrated3d =
+    !hasDb3d && demo3d
+      ? Object.entries(demo3d.variantsMap).map(([colorName, cfg], idx) => {
+          const matchedVariant = variants.find(
+            (v) => v.color_name && v.color_name.toLowerCase() === colorName.toLowerCase()
+          );
+          return {
+            id: `local-${slug}-3d-${cfg.glbVariant}`,
+            variant_id: matchedVariant?.id || null,
+            color_name: colorName,
+            media_type: "model_3d",
+            storage_path: demo3d.modelSrc,
+            alt_text: `${product?.title || "SEEKIN 3D Studio Demo"} interactive 3D model (${colorName})`,
+            is_primary: idx === 0,
+            sort_order: idx,
+            viewer_enabled: true,
+            default_camera_orbit: demo3d.defaultCameraOrbit,
+            auto_rotate: demo3d.autoRotate,
+            material_variant_name: cfg.glbVariant,
+            attribution_text: demo3d.attributionText,
+            hotspots_json: demo3d.hotspots,
+            asset_classification: "licensed_sample_demo",
+            metadata_json: {
+              asset_classification: "licensed_sample_demo",
+              material_variant_name: cfg.glbVariant,
+              color_name: colorName,
+              attribution_text: demo3d.attributionText,
+            },
+          };
+        })
+      : [];
+
+  const hydratedSpin =
+    !hasDbSpin && demo3d
+      ? Object.entries(demo3d.variantsMap).flatMap(([colorName, cfg]) => {
+          const matchedVariant = variants.find(
+            (v) => v.color_name && v.color_name.toLowerCase() === colorName.toLowerCase()
+          );
+          return cfg.spinFrames.map((f, fIdx) => ({
+            id: `local-${slug}-spin-${cfg.glbVariant}-${fIdx}`,
+            variant_id: matchedVariant?.id || null,
+            color_name: colorName,
+            media_type: "spin_360",
+            storage_path: f.storage_path,
+            alt_text: f.alt_text,
+            is_primary: fIdx === 0,
+            sort_order: fIdx,
+            asset_classification: "licensed_sample_demo",
+            metadata_json: {
+              asset_classification: "licensed_sample_demo",
+              color_name: colorName,
+              frame_index: fIdx,
+            },
+          }));
+        })
+      : [];
+
+  if (hydratedImages.length === 0 && hydrated3d.length === 0 && hydratedSpin.length === 0) {
+    return eligibleDbMedia;
   }
-  const hydratedLocal = localSet.map((item, idx) => {
-    const matchedVariant = variants.find(
-      (v) => v.color_name && item.color_name && v.color_name.toLowerCase() === item.color_name.toLowerCase()
-    );
-    return {
-      id: `local-${slug}-${idx}`,
-      variant_id: matchedVariant?.id || null,
-      color_name: item.color_name || null,
-      media_type: "image",
-      storage_path: item.storage_path,
-      alt_text: item.alt_text,
-      is_primary: idx === 0,
-      sort_order: idx,
-      angle: item.angle,
-      asset_classification: "ai_demonstration",
-      metadata_json: {
-        asset_classification: "ai_demonstration",
-        angle: item.angle,
-        color_name: item.color_name || null,
-      },
-    };
-  });
-  const matchedVariantIds = new Set(hydratedLocal.map((h) => h.variant_id).filter(Boolean));
-  const preservedDbMedia = (dbMedia || []).filter(
-    (m) => m.media_type !== "image" || (m.variant_id && !matchedVariantIds.has(m.variant_id))
+
+  const matchedImageVariantIds = new Set(hydratedImages.map((h) => h.variant_id).filter(Boolean));
+  const preservedDbMedia = eligibleDbMedia.filter(
+    (m) =>
+      !(hydratedImages.length > 0 && m.media_type === "image" && (!m.variant_id || matchedImageVariantIds.has(m.variant_id)))
   );
-  return [...hydratedLocal, ...preservedDbMedia];
+
+  return [...hydratedImages, ...hydrated3d, ...hydratedSpin, ...preservedDbMedia];
 }

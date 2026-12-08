@@ -1,4 +1,4 @@
-/* SEEKIN Kinetic Minimalism Design Tokens (ref/DESIGN.md v1.0 + Dark Mode Amendment) */
+/* SEEKIN Kinetic Minimalism + Brutalist Utility Design Tokens */
 
 :root {
   color-scheme: light;
@@ -13,11 +13,19 @@
   --subtle-border: #e1e2e6;
   --control-border: #777982;
 
+  /* Brutalist Utility Palette */
+  --charcoal: #161616;
+  --pink: #f04485;
+  --blue: #1eb2f8;
+  --amber: #efaa21;
+  --brutalist-border-color: #161616;
+  --brutalist-shadow-color: #161616;
+  --brutalist-frame-border: #161616;
+
   /* Accents & Swatches */
   --energy-pink: #f04485;
   --strong-accent: #b51e58;
   --sky: #1eb2f8;
-  --amber: #efaa21;
   --coral: #f56c64;
   --violet: #a18af8;
 
@@ -48,7 +56,7 @@
   --space-24: 96px;
   --max-content-width: 1440px;
 
-  /* Motion (DESIGN.md §10) */
+  /* Motion */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --duration-feedback: 140ms;
   --duration-hover: 180ms;
@@ -68,6 +76,9 @@
   --muted-text: #b4b6c0;
   --subtle-border: #2c2d35;
   --control-border: #7d808c;
+  --brutalist-border-color: #f5f5f7;
+  --brutalist-shadow-color: #000000;
+  --brutalist-frame-border: #2c2d35;
   --strong-accent: #ff6b9e;
   --focus-ring: #6ea8fe;
   --success: #3dd68c;
