@@ -1,5 +1,13 @@
 # SNEAKIN demo verification
 
+## Mobile AI Badge + Hero 3D Contrast Fix Verification (2026-12-09 IST, post-final code edit)
+
+- **ESLint (`pnpm.cmd lint`):** Passed (`0` errors, `0` warnings).
+- **Unit tests (`pnpm.cmd test`):** Passed **`57/57` tests across `9` files** (`987ms`).
+- **Production build (`pnpm.cmd build`):** Passed in `1.87s` (`dist/assets/index-SNxN8w5w.js` `239.73 kB` / `65.92 kB` gzip; lazy pre-bundled `@google/model-viewer` chunk `1,024.82 kB` / `290.40 kB` gzip).
+- **Full Playwright + `axe-core` E2E (`SEEKIN_E2E_FIXTURES=1 pnpm.cmd test:e2e --workers 2`):** Passed **`40/40` tests across `desktop-chrome` (`1440×900`) and `mobile-320` (`320×640`) in `1.6m`**, confirming zero `axe-core` contrast violations in `premium-storefront.css` and responsive `ProductCard` `"AI Demo"` badge behavior.
+- **Extended Live Browser QA (`http://localhost:5173/`):** Verified `0` console/page/HTTP errors and `0px` overflow across `/product/demo-seed-p-048` (`New Balance 574 Core (CC0 Demo)`, `1200×699` WebP), `4` published SEEKIN expansion SKUs (`care-seekin-essential-cleaning-kit`, `care-seekin-magnetic-shoe-storage-box`, `kids-tee-seekin-kinetic-oversized`, `men-tee-seekin-oversized-tech-mesh`), gated draft/submitted SKUs (`demo-seed-p-088`, `demo-seed-p-097`), `/sneaker-guide`, `/admin/login`, `/staff/login`, and `390×844` mobile `/shop?brand=seekin&sort=price_asc` compact `"AI Demo"` badge clearance (`final_step_62.png`).
+
 ## Live QA + ProductCard Mobile Badge Fix Verification (2026-12-09 IST, post-final code edit)
 
 - **ESLint (`pnpm.cmd lint`):** Passed (`0` errors, `0` warnings).

@@ -86,6 +86,76 @@
   border-radius: 4px;
   box-shadow: none !important;
 }
+.storefront-premium section:has(#campaign-hero-heading) > div {
+  min-height: clamp(34rem, 48vw, 42rem);
+  background: #f2efe8 !important;
+  color: #191817 !important;
+}
+.storefront-premium section:has(#campaign-hero-heading) > div > picture,
+.storefront-premium section:has(#campaign-hero-heading) > div > div[aria-hidden="true"] { display: none !important; }
+.storefront-premium section:has(#campaign-hero-heading) > div > div.relative {
+  min-height: inherit;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  padding: clamp(2rem, 5vw, 5rem) !important;
+}
+.storefront-premium section:has(#campaign-hero-heading) > div > div.relative > div:first-child { grid-column: span 5; }
+.storefront-premium section:has(#campaign-hero-heading) > div > div.relative > div:last-child { grid-column: span 7; }
+.storefront-premium section:has(#campaign-hero-heading) h1 { color: #191817; }
+.storefront-premium section:has(#campaign-hero-heading) p { color: #615d56; text-transform: none; letter-spacing: 0; }
+.storefront-premium section:has(#campaign-hero-heading) > div > div.relative > div:first-child > span {
+  border: 0 !important;
+  background: #e4dfd5 !important;
+  color: #514c43 !important;
+  padding: .55rem .75rem;
+  font-size: .68rem;
+}
+.storefront-premium section:has(#campaign-hero-heading) > div > div.relative > div:first-child > span svg { color: #9c2e25 !important; }
+.storefront-premium section:has(#campaign-hero-heading) > div > div.relative > div:first-child > div a:first-child {
+  border-color: #191817 !important;
+  background: #191817 !important;
+  color: #fff !important;
+}
+.storefront-premium section:has(#campaign-hero-heading) > div > div.relative > div:first-child > div a:first-child:hover { background: #9c2e25 !important; border-color: #9c2e25 !important; }
+.storefront-premium section:has(#campaign-hero-heading) > div > div.relative > div:first-child > div a:nth-child(2) {
+  border: 1px solid #c9c4ba !important;
+  background: transparent !important;
+  color: #191817 !important;
+}
+.storefront-premium section:has(#campaign-hero-heading) > div > div.relative > div:first-child > div a:nth-child(3) {
+  border: 0 !important;
+  background: transparent !important;
+  color: #625e59 !important;
+  text-decoration: underline;
+  text-underline-offset: .25em;
+}
+.storefront-premium section:has(#campaign-hero-heading) > div > div.relative > div:last-child > div {
+  min-height: 26rem;
+  border: 1px solid #e1ddd4 !important;
+  border-radius: 6px !important;
+  background: #eae6de !important;
+  color: #292723 !important;
+  box-shadow: 0 18px 48px #332c1c12;
+}
+.storefront-premium section:has(#campaign-hero-heading) > div > div.relative > div:last-child > div > div:first-child > span {
+  border-color: #d6d1c8 !important;
+  background: #f8f6f2 !important;
+  color: #393632 !important;
+}
+.storefront-premium section:has(#campaign-hero-heading) > div > div.relative > div:last-child > div > div:last-child,
+.storefront-premium section:has(#campaign-hero-heading) > div > div.relative > div:last-child .text-zinc-400 {
+  color: #49453f !important;
+}
+.storefront-premium section:has(#campaign-hero-heading) > div > div.relative > div:last-child > div > div:last-child { font-size: .7rem !important; }
+.storefront-premium section:has(#campaign-hero-heading) > div > div.relative > div:last-child button {
+  border-color: #c9c4ba !important;
+  background: #fff !important;
+  color: #292723 !important;
+}
+.storefront-premium section:has(#campaign-hero-heading) > div > div.relative > div:last-child button[aria-pressed="true"] {
+  border-color: #292723 !important;
+  background: #292723 !important;
+  color: #fff !important;
+}
 .storefront-premium section:has(#campaign-hero-heading) h1 { max-width: 12ch; font-size: clamp(2.6rem, 5.8vw, 5.6rem); line-height: .98; }
 .storefront-premium section:has(#campaign-hero-heading) p { max-width: 45ch; font-size: .95rem; line-height: 1.65; text-transform: none; }
 .storefront-premium section:has(#campaign-hero-heading) a { min-height: 48px; border-radius: 3px; text-transform: none; }
@@ -109,6 +179,48 @@ html[data-theme="dark"] .storefront-premium article.group > div:first-child { ba
   .storefront-premium .premium-hero { min-height: 520px; }
   .storefront-premium .premium-hero::after { background: linear-gradient(0deg, #171614d9 0%, #17161490 55%, #17161410 100%); }
   .storefront-premium .premium-hero-content { padding: 24px; }
+  .storefront-premium section:has(#campaign-hero-heading) > div { min-height: auto; }
+  .storefront-premium section:has(#campaign-hero-heading) > div > div.relative {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 1.25rem !important;
+  }
+  .storefront-premium section:has(#campaign-hero-heading) > div > div.relative > div:first-child,
+  .storefront-premium section:has(#campaign-hero-heading) > div > div.relative > div:last-child { grid-column: 1; }
+  .storefront-premium section:has(#campaign-hero-heading) > div > div.relative > div:first-child { order: 1; }
+  .storefront-premium section:has(#campaign-hero-heading) > div > div.relative > div:last-child { order: 2; }
+  .storefront-premium section:has(#campaign-hero-heading) > div > div.relative > div:last-child > div { min-height: 20rem; }
+  .storefront-premium section:has(#campaign-hero-heading) > div > div.relative > div:first-child > div a:nth-child(3) { margin-inline-start: auto; }
+}
+html[data-theme="dark"] .storefront-premium section:has(#campaign-hero-heading) > div {
+  background: #252320 !important;
+  color: #f5f3ef !important;
+}
+html[data-theme="dark"] .storefront-premium section:has(#campaign-hero-heading) h1 { color: #f5f3ef; }
+html[data-theme="dark"] .storefront-premium section:has(#campaign-hero-heading) p { color: #d0cbc2; }
+html[data-theme="dark"] .storefront-premium section:has(#campaign-hero-heading) > div > div.relative > div:first-child > span { background: #36332f !important; color: #ded9d0 !important; }
+html[data-theme="dark"] .storefront-premium section:has(#campaign-hero-heading) > div > div.relative > div:last-child > div {
+  border-color: #48443e !important;
+  background: #302e2b !important;
+  color: #f5f3ef !important;
+}
+html[data-theme="dark"] .storefront-premium section:has(#campaign-hero-heading) > div > div.relative > div:last-child > div > div:first-child > span {
+  border-color: #48443e !important;
+  background: #242321 !important;
+  color: #f5f3ef !important;
+}
+html[data-theme="dark"] .storefront-premium section:has(#campaign-hero-heading) > div > div.relative > div:last-child > div > div:last-child,
+html[data-theme="dark"] .storefront-premium section:has(#campaign-hero-heading) > div > div.relative > div:last-child .text-zinc-400 {
+  color: #d0cbc2 !important;
+}
+html[data-theme="dark"] .storefront-premium section:has(#campaign-hero-heading) > div > div.relative > div:last-child button {
+  border-color: #5d584f !important;
+  background: #242321 !important;
+  color: #f5f3ef !important;
+}
+html[data-theme="dark"] .storefront-premium section:has(#campaign-hero-heading) > div > div.relative > div:last-child button[aria-pressed="true"] {
+  border-color: #f5f3ef !important;
+  background: #f5f3ef !important;
+  color: #191817 !important;
 }
 @media (prefers-reduced-motion: reduce) {
   .storefront-premium *, .storefront-premium *::before, .storefront-premium *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }

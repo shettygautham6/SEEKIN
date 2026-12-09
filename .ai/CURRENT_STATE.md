@@ -1,5 +1,15 @@
 # CURRENT_STATE.md — SEEKIN Resume Point
 
+## Extended Live Route QA, Compact Mobile AI Badge & Hero Contrast Fix — 2026-12-09 (IST)
+
+- **Extended Live Browser QA (`http://localhost:5173/`, `0` console/page/HTTP errors & `0px` overflow):**
+  - Verified `/product/demo-seed-p-048` (`New Balance 574 Core (CC0 Demo)`, `ML574EVG`, `Grey / White`, `1200×699` WebP visible, `0` AI Demonstration badges), `4` published SEEKIN expansion/accessory SKUs (`care-seekin-essential-cleaning-kit`, `care-seekin-magnetic-shoe-storage-box`, `kids-tee-seekin-kinetic-oversized`, `men-tee-seekin-oversized-tech-mesh` — all `1200×1200` WebPs HTTP `200`), draft/submitted SKUs (`demo-seed-p-088`, `demo-seed-p-097`) cleanly gated as `"Product Unavailable"`, and `/sneaker-guide`, `/admin/login`, and `/staff/login` across `1440×900` & `390×844`.
+- **UI & Accessibility Fixes:**
+  - Updated [`ProductCard.jsx`](../src/components/storefront/ProductCard.jsx#L56-L61) to render a compact single-line `"AI Demo"` badge below `sm` (`48.95×15.99px`, `~45.85px` clearance from wishlist/compare buttons verified visually at `390×844`) while preserving `"AI demonstration image"` on `sm+` viewports.
+  - Updated [`premium-storefront.css`](../src/styles/premium-storefront.css) hero 3D stage selectors (`3D Studio Tech Demo` pill `#292723` bg / `#f5f3ef` text and `.text-zinc-400` captions `#49453f` light / `#d0cbc2` dark), resolving `3` `axe-core` WCAG AA contrast violations.
+  - Inspected `@google/model-viewer` build resolution: Vite resolves pre-bundled `dist/model-viewer.min.js` (`1,024.82 kB` / `290.40 kB` gzip lazy chunk) with `0 KB` in initial route chunks; left lazy split threshold intact (`vite.config.js` unchanged).
+- **Verified (post-final code edit):** `pnpm.cmd lint` (`0` errors), `pnpm.cmd test` (**`57/57` passed across `9` files**, `987ms`), `pnpm.cmd build` (`1.87s`; `dist/assets/index-SNxN8w5w.js` `239.73 kB`), and `SEEKIN_E2E_FIXTURES=1 pnpm.cmd test:e2e --workers 2` (**`40/40` passed in `1.6m`** across `desktop-chrome` & `mobile-320` with `0` `axe-core` violations).
+
 ## Live Browser QA (`4.3.2` + `4.3.3` Live DB Confirmed) & Mobile Badge Fix — 2026-12-09 (IST)
 
 - **Live Supabase SQL Execution Confirmed via Browser QA (`http://localhost:5173/`):**

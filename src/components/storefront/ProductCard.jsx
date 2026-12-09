@@ -53,7 +53,12 @@ export function ProductCard({ product, wholesale = false }) {
           ) : product.matched_discount > 0 ? (
             <Badge tone="accent">Up to {product.matched_discount}% off</Badge>
           ) : null}
-          {isAiDemo ? <Badge tone="neutral">AI demonstration image</Badge> : null}
+          {isAiDemo ? (
+            <Badge tone="neutral">
+              <span className="sm:hidden">AI Demo</span>
+              <span className="hidden sm:inline">AI demonstration image</span>
+            </Badge>
+          ) : null}
         </div>
 
         <div className="absolute top-2 right-2 flex flex-col gap-1.5">
