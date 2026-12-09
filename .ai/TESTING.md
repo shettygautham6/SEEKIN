@@ -1,5 +1,17 @@
 # TESTING.md — SEEKIN Verification & Test Log
 
+## Premium catalogue and navigation follow-up - 2026-12-09
+
+| Check | Actual result |
+|---|---|
+| Local browser `/shop` at 1440px | 156 published products; 4 loaded image elements and 13 Photo unavailable cards in the current rendered viewport. These figures are a viewport sample, not full catalogue image coverage. No overflow beyond viewport. |
+| Local browser homepage/mobile | At 390x844, document width was 390px. Mobile menu opened; full fixture E2E also exercises desktop/mobile workflows. |
+| `pnpm.cmd lint` | Passed, exit 0. |
+| `pnpm.cmd test` | Passed, 57/57 across 9 files. |
+| `pnpm.cmd build` | Passed. Existing lazy model-viewer chunk advisory: 1,024.82 kB (>650 kB). |
+| `$env:SEEKIN_E2E_FIXTURES='1'; pnpm.cmd test:e2e --workers 2` | Passed, 40/40 in 2.2m, exit 0; separately started local fixture server was stopped afterward. Vite emitted preload/Lit/rAF development warnings. |
+
+
 ## Website issue repair verification - 2026-12-08
 
 ### Final rerun after fixture and mobile selector fixes

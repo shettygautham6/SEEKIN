@@ -1,5 +1,14 @@
 # CURRENT_STATE.md — SEEKIN Resume Point
 
+## Premium Catalogue Fallback Follow-up - 2026-12-09 (IST)
+
+- Refined the existing premium storefront pass with clearer customer-facing navigation labels and a truthful simulated-pricing/stock disclosure. Improved missing catalogue-media handling: listing cards show a neutral "Photo unavailable" state and do not substitute unrelated or generated product imagery.
+- Live browser on `/shop`: 156 published products. In the current first-page viewport, 4 product image elements loaded and 13 cards showed the unavailable-image state; this is only the rendered viewport sample, not a catalogue-wide asset count. At 1440px, document width was 1425px (browser scrollbar; no overflow beyond viewport). Mobile home previously checked at 390px had document width 390px.
+- Verified after the latest component change: `pnpm.cmd lint` exit 0; `pnpm.cmd test` 57/57; `pnpm.cmd build` passed with the existing 1,024.82 kB lazy model-viewer advisory; fixture Playwright 40/40 across desktop 1440x900 and mobile 320x640, exit 0 (2.2m). Fixture Vite still logs preload/Lit/rAF warnings.
+- Modified application files in this working tree: `src/components/storefront/CatalogueImage.jsx`, `src/components/storefront/ProductCard.jsx`, and `src/styles/premium-storefront.css`. The header label polish is already reflected in the current source. No database, Storage, deployment, or production catalogue changes.
+- Next: continue polishing listing and product-detail presentation; resolving missing branded catalogue photography still requires authorized exact-SKU assets. Keep pending security/database gates unchanged.
+
+
 ## Edge Function Hardening, Vercel Asset Headers & Header Refinements — 2026-12-09 (IST)
 
 - **Supabase Edge Functions Hardened ([`_shared/razorpay.ts`](../supabase/functions/_shared/razorpay.ts), [`admin-process-razorpay-refund/index.ts`](../supabase/functions/admin-process-razorpay-refund/index.ts)):**

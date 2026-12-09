@@ -1,5 +1,15 @@
 # TASKS.md — SEEKIN Phase 1 Admin Panel & Database Backlog
 
+## Premium storefront continuation - 2026-12-09
+
+| Task | Status | Evidence / remaining dependency |
+|---|---|---|
+| Refine customer-facing header labels and disclosure | DONE LOCALLY | Desktop browser shows New arrivals, Sneakers, Accessories, SEEKIN Lab and simulated prices/stock notice; mega-menu still opens. |
+| Improve missing-photo state in product cards | DONE LOCALLY | ProductCard uses explicit Photo unavailable state without substituting imagery. Live `/shop` viewport sample: 4 loaded images and 13 unavailable slots among rendered cards; full catalogue coverage not counted. |
+| Responsive and regression verification | DONE LOCALLY | Homepage/mobile width, build, lint, 57 unit tests, and full fixture E2E 40/40 exit 0. |
+| Authorized exact-SKU photography | BLOCKED | Branded product images remain unavailable until rights-cleared files are supplied; no generated branded replacements. |
+
+
 ## Website issue repair follow-up - 2026-12-07
 
 | Task | Status | Evidence / remaining dependency |

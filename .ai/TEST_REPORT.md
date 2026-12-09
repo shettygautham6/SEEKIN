@@ -1,5 +1,13 @@
 # SNEAKIN demo verification
 
+## Premium storefront and unavailable-image handling - 2026-12-09
+
+- Header labels and demo data notice were verified in browser; mega-menu opened. Homepage hero was visually reviewed at desktop and mobile. Missing product photos now render as an explicit neutral "Photo unavailable" state.
+- `/shop` current viewport sample at 1440px: 156 published product records, 4 loaded photo elements and 13 unavailable photo slots in rendered cards. This is not a complete catalogue coverage count.
+- Lint passed; Vitest 57/57; build passed (existing 1,024.82 kB lazy `model-viewer` advisory); full fixture Playwright + axe passed 40/40 across desktop and mobile, clean exit 0.
+- No database or Storage changes. Authorized branded photography is still required. Fixture dev preload/Lit/rAF warnings remain.
+
+
 ## Edge Function Hardening, Vercel Headers & Header Polish Verification (2026-12-09 IST, post-final code edit)
 
 - **ESLint (`pnpm.cmd lint`):** Passed (`0` errors, `0` warnings).

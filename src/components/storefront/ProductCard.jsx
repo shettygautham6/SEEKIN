@@ -30,6 +30,7 @@ export function ProductCard({ product, wholesale = false }) {
           <CatalogueImage
             src={imgSrc}
             alt={cardMedia.imageAlt || product.title}
+            fallbackLabel="Photo unavailable"
             sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
             className={`h-full w-full object-contain transition-all duration-300 ease-out grayscale-[30%] group-hover:grayscale-0 ${
               hoverSrc ? "group-hover:opacity-0 group-focus-within:opacity-0" : "group-hover:scale-[1.03]"

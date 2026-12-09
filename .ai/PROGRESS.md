@@ -1,5 +1,12 @@
 # Storefront repair final verification — 2026-12-08 (IST)
 
+## Premium storefront continuation - 2026-12-09
+
+- Refined header labels and the simulated-commerce disclosure, and added an honest styled missing-photo state for catalogue cards without inventing or substituting product imagery.
+- Live `/shop` viewport sample: 4 loaded photos and 13 photo-unavailable cards in the current view; catalogue has 156 published product records. This sample is not a full media coverage audit.
+- Post-change checks: lint exit 0, unit tests 57/57, production build passed (existing lazy model-viewer size advisory), fixture E2E 40/40 desktop/mobile exit 0. Development preload/Lit/rAF warnings persist.
+
+
 - Managed fixture server and full desktop/mobile Playwright regression now pass 40/40; no separate manual server process is needed.
 - Final checks: lint exit 0; 56/56 unit tests across 9 files; build passes (optional `model-viewer` chunk 1,024.82 kB, above 650 kB advisory); local Chrome 390x844 shows zero overflow, no form id/name omissions, and no console errors.
 - Corrected the mobile regression target to use the visible product-title link after image links were intercepted by overlay actions. Product browsing, add-to-bag and checkout now pass on both viewports.

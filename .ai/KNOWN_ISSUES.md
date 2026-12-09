@@ -1,5 +1,11 @@
 # KNOWN_ISSUES.md — SEEKIN Known Bugs, Resolutions & Operational Constraints
 
+## Catalogue media and fixture warning follow-up - 2026-12-09
+
+- The current `/shop` viewport has many missing product photos: 4 loaded product images and 13 unavailable-image placeholders among rendered cards. This is a viewport sample only. Do not claim complete catalogue photography coverage or replace exact branded-product photos with generated/unrelated imagery; obtain authorized assets.
+- Fixture Vite still reports preload/Lit development-update and occasional rAF warnings. Full fixture E2E passes 40/40 with exit 0; the warnings remain for diagnosis.
+
+
 ## Immersive 3D Viewer & Asset Boundaries — 2026-12-07 (IST)
 
 - **3D & Category Cleanup Migrations Executed Live (`2026-12-08`):** Owner executed `seekin_3d_experience_upgrade.sql` and `category_mismatch_cleanup.sql` in Supabase SQL Editor. Verified live on `http://localhost:5173/`: `/product/seekin-3d-studio-demo` now adds `SKN-3DLAB-STREET-UK8` cleanly into Bag Drawer -> `/cart` -> `/checkout` (`0` SQL warnings), and `/shop?category=men-tshirts` (`14 published product(s)`) contains `0` sneaker-titled or Comet/Gully Labs T-shirt rows.
