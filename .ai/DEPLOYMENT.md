@@ -82,7 +82,7 @@ supabase secrets set `
   RESEND_API_KEY="re_..." `
   RESEND_FROM_EMAIL="SNEAKIN Orders <orders@sneakin.in>"
 ```
-*(Optional during initial staging without email: omit `RESEND_API_KEY` to keep emails queued cleanly in database without failing checkouts.)*
+*(Both `SENDER_EMAIL` and `RESEND_FROM_EMAIL` are supported by `_shared/razorpay.ts`. Optional during initial staging without email: omit `RESEND_API_KEY` to keep emails queued cleanly in database without failing checkouts.)*
 
 ### Deploy Edge Functions
 ```powershell

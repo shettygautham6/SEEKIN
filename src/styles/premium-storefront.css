@@ -35,6 +35,44 @@
 .storefront-premium > header nav a, .storefront-premium > header nav button { border-color: transparent !important; background: transparent !important; color: #252320 !important; border-radius: 3px; }
 .storefront-premium > header nav a:hover, .storefront-premium > header nav button:hover { background: var(--premium-warm) !important; }
 .storefront-premium > header [role="region"] { background: #fff; box-shadow: 0 12px 24px #19181712; }
+.storefront-premium > header nav a,
+.storefront-premium > header nav button {
+  min-height: 44px;
+  border: 0 !important;
+  border-radius: 3px;
+  padding-inline: .7rem;
+  font-size: .78rem;
+  font-weight: 650;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.storefront-premium > header > div:nth-child(2) > div:first-child > a {
+  border: 0 !important;
+  background: transparent !important;
+  padding-inline: .25rem;
+}
+.storefront-premium > header button[aria-label="Search catalogue"],
+.storefront-premium > header button[aria-label="Toggle color theme"],
+.storefront-premium > header a[aria-label^="Wishlist"],
+.storefront-premium > header > div:nth-child(2) > div:first-child > button,
+.storefront-premium > header > div:nth-child(2) > div:last-child > div > button {
+  border: 0 !important;
+  border-radius: 50%;
+  background: transparent !important;
+  transition: background-color .16s ease, color .16s ease;
+}
+.storefront-premium > header button[aria-label="Search catalogue"]:hover,
+.storefront-premium > header button[aria-label="Toggle color theme"]:hover,
+.storefront-premium > header a[aria-label^="Wishlist"]:hover,
+.storefront-premium > header > div:nth-child(2) > div:first-child > button:hover,
+.storefront-premium > header > div:nth-child(2) > div:last-child > div > button:hover { background: var(--premium-warm) !important; }
+.storefront-premium > header button[aria-label^="Bag"] {
+  border: 0 !important;
+  border-radius: 3px;
+  background: #191817 !important;
+  color: #fff !important;
+}
+.storefront-premium > header > div:nth-child(2) > div:first-child > a:hover { color: #191817 !important; }
 .storefront-premium main { flex: 1; }
 .storefront-premium article.group { border: 0 !important; background: #fff !important; padding: 0 !important; transition: transform .18s ease; }
 .storefront-premium article.group:hover { transform: translateY(-2px); }

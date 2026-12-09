@@ -38,16 +38,16 @@ export function BrutalistHeader({
   children,
 }) {
   const brutalNavItems = [
-    { id: "new_drops", to: newDropsHref, label: "[ NEW_DROPS ]", match: (item) => item === "new_drops" },
-    { id: "footwear", to: footwearHref, label: "FOOTWEAR", match: (item) => item === "footwear" },
-    { id: "accessories", to: accessoriesHref, label: "ACCESSORIES", match: (item) => item === "accessories" },
-    { id: "seekin_lab", to: labHref, label: "SEEKIN_LAB", match: (item) => item === "seekin_lab" },
+    { id: "new_drops", to: newDropsHref, label: "New arrivals", match: (item) => item === "new_drops" },
+    { id: "footwear", to: footwearHref, label: "Sneakers", match: (item) => item === "footwear" },
+    { id: "accessories", to: accessoriesHref, label: "Accessories", match: (item) => item === "accessories" },
+    { id: "seekin_lab", to: labHref, label: "SEEKIN Lab", match: (item) => item === "seekin_lab" },
   ];
 
   return (
     <header ref={headerRef} className="sticky top-0 z-30 brutalist-border-b bg-[var(--surface)]">
       <div className="brutalist-border-b bg-[var(--ink)] text-[var(--ink-inverse)] px-4 py-1.5 text-center text-[11px] font-bold uppercase tracking-[0.06em]">
-        <span>SNEAKIN™ — {t("brandTagline")} • {t("demoBadge")} • INR UTILITY STOREFRONT</span>
+        <span>SNEAKIN™ — {t("brandTagline")} • {t("demoBadge")} • SIMULATED PRICES &amp; STOCK &bull; INR</span>
       </div>
 
       <div className="mx-auto flex h-16 md:h-20 max-w-[1440px] items-center justify-between gap-2 px-3 sm:px-5 lg:px-4 xl:px-10">

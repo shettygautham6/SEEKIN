@@ -1,5 +1,15 @@
 # CURRENT_STATE.md — SEEKIN Resume Point
 
+## Edge Function Hardening, Vercel Asset Headers & Header Refinements — 2026-12-09 (IST)
+
+- **Supabase Edge Functions Hardened ([`_shared/razorpay.ts`](../supabase/functions/_shared/razorpay.ts), [`admin-process-razorpay-refund/index.ts`](../supabase/functions/admin-process-razorpay-refund/index.ts)):**
+  - Verify JWT via `sbAdmin.auth.getUser(jwt)` before inspecting `aal === "aal2"` claims, and decode JWT payloads with base64url normalization (`decodeJwtPayload`) so `-`/`_` tokens never fail `atob()`.
+  - Support both `SENDER_EMAIL` and `RESEND_FROM_EMAIL`, prevent double `Name <...>` header wrapping on `from`, and HTML-escape interpolated customer/order text (`escapeHtml`) inside transactional Resend emails.
+- **Vercel Asset Headers ([`vercel.json`](../vercel.json)) & Storefront Header Polish ([`BrutalistChrome.jsx`](../src/components/storefront/BrutalistChrome.jsx), [`premium-storefront.css`](../src/styles/premium-storefront.css)):**
+  - Added immutable/MIME headers for `.glb` (`model/gltf-binary`), `.wasm` (`application/wasm`), and `/product-media/*` while retaining the SPA rewrite `/(.*) -> /index.html`.
+  - Cleaned header nav labels (`New arrivals`, `Sneakers`, `Accessories`, `SEEKIN Lab`, `SIMULATED PRICES & STOCK • INR`) and rounded header icon buttons under `.storefront-premium`.
+- **Verified (post-final code edit):** `pnpm.cmd lint` (`0` errors), `pnpm.cmd test` (**`57/57` passed across `9` files**, `590ms`), `pnpm.cmd build` (`1.47s`; `dist/assets/index-BU-yWXYS.js` `239.72 kB`, lazy `model-viewer` `1,024.82 kB`), and `SEEKIN_E2E_FIXTURES=1 pnpm.cmd test:e2e --workers 2` (**`40/40` passed in `1.2m`** across `desktop-chrome` & `mobile-320` with `0` `axe-core` violations).
+
 ## Extended Live Route QA, Compact Mobile AI Badge & Hero Contrast Fix — 2026-12-09 (IST)
 
 - **Extended Live Browser QA (`http://localhost:5173/`, `0` console/page/HTTP errors & `0px` overflow):**

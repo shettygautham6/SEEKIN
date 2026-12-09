@@ -1,5 +1,12 @@
 # SNEAKIN demo verification
 
+## Edge Function Hardening, Vercel Headers & Header Polish Verification (2026-12-09 IST, post-final code edit)
+
+- **ESLint (`pnpm.cmd lint`):** Passed (`0` errors, `0` warnings).
+- **Unit tests (`pnpm.cmd test`):** Passed **`57/57` tests across `9` files** (`590ms`).
+- **Production build (`pnpm.cmd build`):** Passed in `1.47s` (`dist/assets/index-BU-yWXYS.js` `239.72 kB` / `65.90 kB` gzip; lazy `model-viewer` chunk `1,024.82 kB` / `290.40 kB` gzip).
+- **Full Playwright + `axe-core` E2E (`SEEKIN_E2E_FIXTURES=1 pnpm.cmd test:e2e --workers 2`):** Passed **`40/40` tests across `desktop-chrome` (`1440×900`) and `mobile-320` (`320×640`) in `1.2m`** (`BrutalistChrome.jsx` updated labels, `premium-storefront.css` header styling, `vercel.json`, and Edge Function edits on disk).
+
 ## Mobile AI Badge + Hero 3D Contrast Fix Verification (2026-12-09 IST, post-final code edit)
 
 - **ESLint (`pnpm.cmd lint`):** Passed (`0` errors, `0` warnings).

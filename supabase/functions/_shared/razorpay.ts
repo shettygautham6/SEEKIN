@@ -81,6 +81,27 @@ export function timingSafeEqualHex(a: string, b: string): boolean {
   return diff === 0;
 }
 
+export function decodeJwtPayload(jwt: string): Record<string, unknown> | null {
+  try {
+    const rawSegment = jwt.split(".")[1] || "";
+    if (!rawSegment) return null;
+    const base64 = rawSegment.replace(/-/g, "+").replace(/_/g, "/");
+    const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, "=");
+    return JSON.parse(atob(padded)) as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+}
+
+export function escapeHtml(value: unknown): string {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 export async function authorizeOrderCaller(
   sbAdmin: ReturnType<typeof createClient>,
   req: Request,
@@ -130,13 +151,21 @@ export async function sendOrderEmailIfConfigured(
 
   const customer = Array.isArray(order?.customers) ? order.customers[0] : order?.customers;
   const recipientEmail = customer?.email;
-  const senderEmail = (notifCfg?.value_json?.sender_email || Deno.env.get("SENDER_EMAIL") || "").trim();
+  const senderEmail = (
+    notifCfg?.value_json?.sender_email ||
+    Deno.env.get("SENDER_EMAIL") ||
+    Deno.env.get("RESEND_FROM_EMAIL") ||
+    ""
+  ).trim();
   const senderName = (notifCfg?.value_json?.sender_name || "SNEAKIN Orders").trim();
 
   if (!resendKey || !recipientEmail || !senderEmail) {
     return { sent: false, reason: "Email transport or sender not configured; recorded in-app notification." };
   }
 
+  const fromHeader = senderEmail.includes("<") && senderEmail.includes(">")
+    ? senderEmail
+    : `${senderName} <${senderEmail}>`;
   const orderUrl = appUrl ? `${appUrl}/account/orders/${params.orderId}` : `/account/orders/${params.orderId}`;
   const trackUrl = appUrl ? `${appUrl}/track-order` : `/track-order`;
 
@@ -147,10 +176,10 @@ export async function sendOrderEmailIfConfigured(
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      from: `${senderName} <${senderEmail}>`,
+      from: fromHeader,
       to: [recipientEmail],
       subject: params.subject,
-      html: `<p>Hi ${customer?.full_name || "Customer"},</p><p>${params.summaryText}</p><p><a href="${orderUrl}">View Order & Invoice</a> • <a href="${trackUrl}">Track Order</a></p>`,
+      html: `<p>Hi ${escapeHtml(customer?.full_name || "Customer")},</p><p>${escapeHtml(params.summaryText)}</p><p><a href="${escapeHtml(orderUrl)}">View Order & Invoice</a> • <a href="${escapeHtml(trackUrl)}">Track Order</a></p>`,
     }),
   });
   return { sent: res.ok, status: res.status };

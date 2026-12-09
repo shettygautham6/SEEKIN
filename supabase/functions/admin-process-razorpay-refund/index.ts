@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
 import {
   buildCorsHeaders,
+  decodeJwtPayload,
   getRazorpayCredentials,
   getSupabaseAdmin,
   jsonResponse,
@@ -16,16 +17,15 @@ serve(async (req) => {
     const jwt = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
     if (!jwt) return jsonResponse({ error: "Missing owner authorization header" }, 401, cors);
 
-    // Check AAL2 MFA claim from verified JWT payload
-    const claims = JSON.parse(atob(jwt.split(".")[1] || ""));
-    if (claims?.aal !== "aal2") {
-      return jsonResponse({ error: "Owner TOTP MFA (aal2) verification is required for refunds" }, 403, cors);
-    }
-
     const sbAdmin = getSupabaseAdmin();
     const { data: userData } = await sbAdmin.auth.getUser(jwt);
     const uid = userData?.user?.id;
     if (!uid) return jsonResponse({ error: "Invalid session" }, 401, cors);
+
+    const claims = decodeJwtPayload(jwt);
+    if (claims?.aal !== "aal2") {
+      return jsonResponse({ error: "Owner TOTP MFA (aal2) verification is required for refunds" }, 403, cors);
+    }
 
     const { data: ownerRole } = await sbAdmin
       .from("user_roles")
